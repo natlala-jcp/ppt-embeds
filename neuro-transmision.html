@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Transmisión eléctrica neuronal: axón y sinapsis</title>
+<style>
+:root{
+  --bg:#f6f7fb; --panel:#ffffff; --text:#1b1f27; --sub:#5b6472; --line:#e2e6ee;
+  --accent:#2f6fed; --exc:#2e9e5b; --inh:#d64545; --warn:#e08a1e; --axon:#9aa5b8;
+  --myelin:#f0c75e; --naopen:#2e9e5b; --nainact:#8a1f1f; --narecov:#e08a1e; --kopen:#2f6fed; --rest:#b7bfcc;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#13151a; --panel:#1b1e26; --text:#e8ecf4; --sub:#9aa3b2; --line:#2a2f3b; --axon:#4a5468; --myelin:#caa23c; --rest:#4a5468;} }
+:root[data-theme="dark"]{ --bg:#13151a; --panel:#1b1e26; --text:#e8ecf4; --sub:#9aa3b2; --line:#2a2f3b; --axon:#4a5468; --myelin:#caa23c; --rest:#4a5468;}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:env(safe-area-inset-bottom,0px);}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--panel);}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--panel);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+h1{font-size:15px;margin:0 10px 0 0;font-weight:700;}
+.tabbtn{background:none;border:1px solid var(--line);color:var(--sub);padding:7px 14px;border-radius:20px;cursor:pointer;font-size:13.5px;font-weight:600;}
+.tabbtn.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+main{max-width:1000px;margin:0 auto;padding:14px;}
+.view{display:none;} .view.active{display:block;}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;transition:background .4s;}
+.row{display:flex;flex-wrap:wrap;gap:14px;}
+.ctrl{flex:1 1 180px;min-width:150px;}
+label{font-size:12px;color:var(--sub);display:flex;justify-content:space-between;margin-bottom:3px;}
+input[type=range]{width:100%;}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;align-items:center;}
+button.act{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer;}
+button.exc{background:var(--exc);} button.inh{background:var(--inh);}
+button.ghost{background:none;border:1px solid var(--line);color:var(--text);}
+canvas{width:100%;display:block;border-radius:8px;background:var(--bg);}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-top:10px;}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;}
+.stat b{display:block;font-size:16px;} .stat span{font-size:11px;color:var(--sub);}
+.note{font-size:13px;color:var(--sub);line-height:1.5;margin-top:8px;}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--sub);margin-top:6px;}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:middle;}
+.alert{border-left:4px solid var(--warn);background:rgba(224,138,30,.12);padding:8px 10px;border-radius:6px;font-size:13px;margin-top:8px;}
+h3{font-size:14px;margin:0 0 8px;}
+.caption{font-size:16px;font-weight:700;text-align:center;padding:10px;border-radius:8px;margin-top:8px;transition:background .15s,color .15s;}
+.flex2{display:flex;gap:12px;flex-wrap:wrap;}
+.gaugeWrap{width:110px;flex:0 0 110px;}
+.dendWrap{flex:1 1 300px;min-width:260px;}
+.vmnum{font-size:22px;font-weight:800;text-align:center;}
+label.chk{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub);}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚡ Transmisión neuronal</h1>
+  <button class="tabbtn active" id="tabA" onclick="showTab('axon')">Axón: conducción</button>
+  <button class="tabbtn" id="tabB" onclick="showTab('syn')">Sinapsis: integración</button>
+</header>
+<main>
+
+<div class="view active" id="view-axon">
+  <div class="panel">
+    <h3>Parámetros de la membrana axónica</h3>
+    <div class="row">
+      <div class="ctrl"><label>Mielina <span id="lMy"></span></label>
+        <button class="act ghost" id="myBtn" onclick="toggleMy()" style="width:100%">Mielinizado</button></div>
+      <div class="ctrl"><label>Diámetro axonal (escala espacial) <span id="lD"></span>µm</label>
+        <input type="range" id="dia" min="1" max="20" value="6"></div>
+      <div class="ctrl"><label>Temperatura (escala temporal) <span id="lT"></span>°C</label>
+        <input type="range" id="temp" min="20" max="42" value="37"></div>
+      <div class="ctrl"><label>K⁺ extracelular - sobredosis <span id="lK"></span> mM</label>
+        <input type="range" id="kout" min="3" max="12" step="0.5" value="4"></div>
+    </div>
+    <div class="btnrow">
+      <label class="chk"><input type="checkbox" id="autoplay" checked> reproducir automáticamente</label>
+      <button class="act" onclick="fire('left')">Disparar 1 impulso</button>
+      <button class="act ghost" onclick="fire('mid')">Disparar en el medio (bidireccional)</button>
+    </div>
+  </div>
+
+  <div class="panel" id="axPanel">
+    <canvas id="axCanvas" height="150"></canvas>
+    <div class="caption" id="phaseCap">reposo</div>
+    <div class="legend">
+      <span><span class="dot" style="background:var(--naopen)"></span>Na⁺ abierto (entra Na⁺, despolariza)</span>
+      <span><span class="dot" style="background:var(--nainact)"></span>Na⁺ inactivado → <b>refractario absoluto</b></span>
+      <span><span class="dot" style="background:var(--kopen)"></span>K⁺ abierto (sale K⁺, repolariza/hiperpolariza) → <b>refractario relativo</b></span>
+      <span><span class="dot" style="background:var(--rest)"></span>reposo, canales disponibles</span>
+      <span><span class="dot" style="background:var(--myelin)"></span>mielina/nodo de Ranvier</span>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="sLambda">–</b><span>λ espacial (u.r.)</span></div>
+      <div class="stat"><b id="sTau">–</b><span>τ temporal (u.r.)</span></div>
+      <div class="stat"><b id="sVel">–</b><span>velocidad (u.r.)</span></div>
+      <div class="stat"><b id="sVm">–70</b><span>Vm reposo (mV)</span></div>
+    </div>
+    <p class="note">La bola brillante es la corriente del potencial de acción viajando. Justo detrás queda una franja roja (Na⁺ inactivado = <b>no puede reexcitarse pase lo que pase</b>: refractario absoluto) y luego naranja/azul (K⁺ aún abierto, hace falta más estímulo: refractario relativo). Por eso nunca retrocede → direccionalidad.</p>
+  </div>
+
+  <div class="panel">
+    <h3>Efecto del K⁺ extracelular sobre el corazón (mismo principio de membrana excitable)</h3>
+    <canvas id="ecgCanvas" height="100"></canvas>
+    <div class="alert" id="kAlert"></div>
+  </div>
+</div>
+
+<div class="view" id="view-syn">
+  <div class="panel">
+    <h3>Entradas sinápticas sobre la dendrita</h3>
+    <p class="note" style="margin-top:0">Canales postsinápticos <b>ligando-dependientes</b> (neurotransmisor = estímulo químico). Cada impulso viaja hacia el soma y mueve el nivel del depósito de la derecha. Pulsa varias veces el mismo botón rápido (temporal) o botones distintos casi a la vez (espacial) y mira cómo <b>sube o baja</b> el depósito.</p>
+    <div class="btnrow" id="synBtns"></div>
+    <div class="btnrow">
+      <button class="act ghost" onclick="resetSyn()">Reset</button>
+      <button class="act ghost" onclick="demoSpatial()">Demo: sumación espacial</button>
+      <button class="act ghost" onclick="demoTemporal()">Demo: sumación temporal</button>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="flex2">
+      <div class="dendWrap"><canvas id="dendCanvas" height="170"></canvas></div>
+      <div class="gaugeWrap">
+        <canvas id="gaugeCanvas" height="170"></canvas>
+        <div class="vmnum" id="vmNum">-70 mV</div>
+      </div>
+    </div>
+    <div class="legend">
+      <span><span class="dot" style="background:var(--exc)"></span>EPSP excitatoria (ej. Na⁺/glutamato)</span>
+      <span><span class="dot" style="background:var(--inh)"></span>IPSP inhibitoria (ej. Cl⁻/GABA)</span>
+    </div>
+    <div class="caption" id="synCap">en reposo</div>
+    <p class="note">El cono axónico tiene canales <b>voltaje-dependientes</b> (sensibles a lo eléctrico); los mecanorreceptores usan canales <b>mecanosensibles</b> (estímulo físico). El depósito suma algebraicamente todas las EPSP (+) e IPSP (−) que llegan: si rebasa el umbral, dispara un potencial de acción todo-o-nada y luego se vacía.</p>
+  </div>
+</div>
+
+</main>
+<script>
+function showTab(t){
+  document.getElementById('view-axon').classList.toggle('active',t==='axon');
+  document.getElementById('view-syn').classList.toggle('active',t==='syn');
+  document.getElementById('tabA').classList.toggle('active',t==='axon');
+  document.getElementById('tabB').classList.toggle('active',t==='syn');
+}
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+
+/* ===== AXON ===== */
+let myelin=true, pulses=[], lastAuto=0;
+const dia=document.getElementById('dia'),temp=document.getElementById('temp'),kout=document.getElementById('kout'),autoplay=document.getElementById('autoplay');
+function toggleMy(){myelin=!myelin;document.getElementById('myBtn').textContent=myelin?'Mielinizado':'Amielínico';}
+function fire(where){
+  const now=performance.now();
+  if(where==='left') pulses.push({start:0.03,dir:1,t0:now});
+  else { pulses.push({start:0.5,dir:1,t0:now}); pulses.push({start:0.5,dir:-1,t0:now}); }
+  if(pulses.length>10) pulses.splice(0,pulses.length-10);
+}
+function params(){
+  const d=+dia.value,t=+temp.value,k=+kout.value;
+  document.getElementById('lD').textContent=d; document.getElementById('lT').textContent=t; document.getElementById('lK').textContent=k;
+  document.getElementById('lMy').textContent=myelin?'(saltatoria)':'(continua)';
+  const lambda=Math.sqrt(d)*(myelin?2.6:1);
+  const tau=(myelin?1.6:1)*(1/(0.6+0.03*d));
+  const q10=Math.pow(1.3,(t-37)/10);
+  const vel=(lambda/tau)*q10*(myelin?1.8:1);
+  const vmRest=-70+Math.max(0,(k-4))*3.2;
+  const excitable=vmRest<-55;
+  const durMs=420/q10;
+  document.getElementById('sLambda').textContent=lambda.toFixed(1);
+  document.getElementById('sTau').textContent=tau.toFixed(2);
+  document.getElementById('sVel').textContent=(excitable?vel:vel*0.15).toFixed(1);
+  document.getElementById('sVm').textContent=vmRest.toFixed(0);
+  const panel=document.getElementById('axPanel');
+  const warm=Math.max(0,Math.min(1,(vmRest+70)/25));
+  panel.style.background=`color-mix(in srgb, var(--panel) ${100-warm*35}%, #d6453a ${warm*35}%)`;
+  const al=document.getElementById('kAlert');
+  if(k<=5){al.style.display='none';}
+  else{ al.style.display='block';
+    let msg="Hiperpotasemia leve: Vm de reposo algo más despolarizado, excitabilidad ligeramente ↑.";
+    if(k>7) msg="Hiperpotasemia moderada: despolarización sostenida → inactivación progresiva de Na⁺ → ↓ velocidad y amplitud, QRS ancho, ondas T picudas (ver trazo ECG arriba).";
+    if(k>9.5) msg="Hiperpotasemia grave: casi todos los canales Na⁺ quedan inactivados → pérdida de excitabilidad → bloqueos de conducción, arritmias malignas y riesgo de paro por fallo de bomba cardiaca.";
+    al.textContent="⚠ "+msg;
+  }
+  return {lambda,tau,vel,vmRest,excitable,durMs,k};
+}
+function apPhase(p,vmRest,excitable){
+  if(!excitable) return {mv:vmRest,state:'rest',amp:0.15};
+  if(p<0||p>1.15) return {mv:vmRest,state:'rest',amp:1};
+  if(p<0.18){const x=p/0.18;return {mv:vmRest+(30-vmRest)*(1-Math.cos(Math.PI*x))/2,state:'na_open',amp:1};}
+  if(p<0.48){const x=(p-0.18)/0.30;return {mv:30+(vmRest-30)*(1-Math.cos(Math.PI*x))/2,state:'na_inact',amp:1};}
+  if(p<0.8){const x=(p-0.48)/0.32;const under=vmRest-14;return {mv:vmRest+(under-vmRest)*Math.sin(Math.PI*x),state:'k_open',amp:1};}
+  const x=(p-0.8)/0.35; return {mv:vmRest-14*(1-x),state:'narecov',amp:1};
+}
+const stCol={rest:'--rest',na_open:'--naopen',na_inact:'--nainact',k_open:'--kopen',narecov:'--narecov'};
+const stTxt={rest:'En reposo — canales de Na⁺ disponibles',na_open:'Na⁺ se abre → entra Na⁺ → DESPOLARIZACIÓN',na_inact:'Na⁺ se inactiva → REFRACTARIO ABSOLUTO (no reexcitable)',k_open:'K⁺ sale → REPOLARIZACIÓN / hiperpolarización',narecov:'Na⁺ se recupera, K⁺ aún abierto → REFRACTARIO RELATIVO (umbral elevado)'};
+
+const axCv=document.getElementById('axCanvas'),axCx=axCv.getContext('2d');
+const N=28;
+function drawAxon(P){
+  const w=axCv.clientWidth,h=150; axCv.width=w*devicePixelRatio; axCv.height=h*devicePixelRatio;
+  axCx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0); axCx.clearRect(0,0,w,h);
+  const now=performance.now();
+  if(autoplay.checked && now-lastAuto>2200){ fire('left'); lastAuto=now; }
+  const speedPxMs=(w-50)/((420/Math.pow(1.3,(+temp.value-37)/10))/P.vel*2.1+1)*0.001*1000; // simplified below replaced
+  const trunkY=100, chanY=130;
+  if(myelin){ for(let i=0;i<8;i++){ axCx.fillStyle=css('--myelin'); axCx.fillRect(25+(w-50)*(i+0.08)/8,trunkY-16,(w-50)/8*0.84,32);} }
+  axCx.strokeStyle=css('--axon'); axCx.lineWidth=5; axCx.beginPath(); axCx.moveTo(25,trunkY); axCx.lineTo(w-25,trunkY); axCx.stroke();
+  const spd=(w-50)*0.00075*P.vel*(P.excitable?1:0.12); // px per ms
+  let frontCaption=null, frontX=null;
+  pulses=pulses.filter(pu=>{
+    const maxFrac=1.3;
+    const elapsedFrac=(now-pu.t0)*spd/(w-50);
+    if(elapsedFrac>maxFrac) return false;
+    const frontFracAbs = elapsedFrac;
+    const frontX_= 25+(w-50)*Math.min(1,Math.max(0,pu.start+pu.dir*frontFracAbs));
+    // trailing glow + bands along a window behind front
+    for(let s=0;s<N;s++){
+      const frac=s/(N-1);
+      const travelled=(frac-pu.start)*pu.dir;
+      if(travelled<0) continue;
+      const distPx=travelled*(w-50);
+      const dtLocal= now-(pu.t0+distPx/spd);
+      const p=dtLocal/P.durMs;
+      if(p<0||p>1.15) continue;
+      const ph=apPhase(p,P.vmRest,P.excitable);
+      const x=25+(w-50)*frac;
+      axCx.fillStyle=css(stCol[ph.state]); axCx.globalAlpha=0.9;
+      axCx.fillRect(x-((w-50)/N)/2,trunkY-6,(w-50)/N,12);
+      axCx.globalAlpha=1;
+      axCx.fillStyle=ph.state==='na_open'||ph.state==='na_inact'?css(stCol[ph.state]):css('--rest');
+      axCx.fillRect(x-4,chanY-16,8,10);
+      axCx.fillStyle=(ph.state==='k_open'||ph.state==='narecov')?css(stCol[ph.state]):css('--rest');
+      axCx.fillRect(x-4,chanY+6,8,10);
+      if(Math.abs(dtLocal)<60){ frontCaption=ph.state; frontX=x; }
+    }
+    if(elapsedFrac>=0 && elapsedFrac<=1){
+      const r=10*P.amp0;
+      axCx.save(); axCx.shadowColor=css('--accent'); axCx.shadowBlur=18;
+      axCx.fillStyle=css('--accent'); axCx.beginPath(); axCx.arc(frontX_,trunkY,P.excitable?10:4,0,7); axCx.fill(); axCx.restore();
+    }
+    return true;
+  });
+  axCx.fillStyle=css('--sub'); axCx.font='11px sans-serif'; axCx.fillText('Na⁺',4,chanY-9); axCx.fillText('K⁺',4,chanY+15);
+  const cap=document.getElementById('phaseCap');
+  const st=frontCaption||'rest';
+  cap.style.background=css(stCol[st]); cap.style.color='#fff';
+  cap.textContent=stTxt[st];
+}
+function ecgShape(k,t){
+  const cycle=900, ph=(t%cycle)/cycle;
+  let v=0;
+  if(ph>0.04&&ph<0.1) v=6*Math.sin((ph-0.04)*Math.PI/0.06);
+  if(ph>0.13&&ph<0.1+0.08){} 
+  if(ph>0.14&&ph<0.2){ const x=(ph-0.14)/0.06; v=-8*x; }
+  if(ph>0.2&&ph<0.23){ const x=(ph-0.2)/0.03; v=-8+68*x; }
+  if(ph>0.23&&ph<0.27){ const x=(ph-0.23)/0.04; v=60-70*x; }
+  const tHeight=12+Math.max(0,(k-4))*5; const tWidth=0.1+Math.max(0,(k-4))*0.01;
+  if(ph>0.35&&ph<0.35+tWidth){ const x=(ph-0.35)/tWidth; v=tHeight*Math.sin(Math.PI*x); }
+  return v;
+}
+const ecgCv=document.getElementById('ecgCanvas'),ecgCx=ecgCv.getContext('2d');
+function drawEcg(k){
+  const w=ecgCv.clientWidth,h=100; ecgCv.width=w*devicePixelRatio; ecgCv.height=h*devicePixelRatio;
+  ecgCx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0); ecgCx.clearRect(0,0,w,h);
+  ecgCx.strokeStyle=k>7?css('--warn'):css('--exc'); ecgCx.lineWidth=2; ecgCx.beginPath();
+  const now=performance.now();
+  for(let i=0;i<=300;i++){ const t=now-2400+2400*i/300; const v=ecgShape(k,t); const x=i/300*w; const y=h/2-v*2;
+    i===0?ecgCx.moveTo(x,y):ecgCx.lineTo(x,y); }
+  ecgCx.stroke();
+  ecgCx.fillStyle=css('--sub'); ecgCx.font='11px sans-serif'; ecgCx.fillText(k>9.5?'T picuda muy ancha, QRS ensanchado — riesgo de arritmia grave':(k>7?'onda T más picuda, QRS algo ancho':'trazo normal'),6,16);
+}
+function loopAxon(){ const P=params(); P.amp0=P.excitable?1:0.3; drawAxon(P); drawEcg(P.k); requestAnimationFrame(loopAxon); }
+loopAxon();
+
+/* ===== SYNAPSE ===== */
+const synDefs=[{id:1,type:'exc',pos:0.12},{id:2,type:'exc',pos:0.32},{id:3,type:'inh',pos:0.5},{id:4,type:'exc',pos:0.66},{id:5,type:'inh',pos:0.84}];
+const bRow=document.getElementById('synBtns');
+synDefs.forEach(s=>{ const b=document.createElement('button'); b.className='act '+(s.type==='exc'?'exc':'inh'); b.textContent=(s.type==='exc'?'Exc ':'Inh ')+s.id; b.onclick=()=>stim(s); bRow.appendChild(b); });
+let events=[];
+function travelMs(pos){return 400+(1-pos)*900;}
+function stim(s){ const t=performance.now(); events.push({pos:s.pos,type:s.type,t0:t,arrive:t+travelMs(s.pos)}); if(events.length>40) events.splice(0,events.length-40); }
+function resetSyn(){events=[];}
+function demoSpatial(){const t=performance.now(); [0.12,0.32,0.66].forEach((p,i)=>events.push({pos:p,type:'exc',t0:t+i*120,arrive:t+i*120+travelMs(p)}));}
+function demoTemporal(){const t=performance.now(); [0,450,900].forEach(dt=>events.push({pos:0.32,type:'exc',t0:t+dt,arrive:t+dt+travelMs(0.32)}));}
+const dCv=document.getElementById('dendCanvas'),dCx=dCv.getContext('2d');
+const gCv=document.getElementById('gaugeCanvas'),gCx=gCv.getContext('2d');
+const TAU_PEAK=380, PSP_WIN=2200;
+function pspAmp(type,pos){const base=type==='exc'?18:-14; return base*(0.35+0.65*pos);}
+let flashUntil=0;
+function somaVm(t){ let v=-70; events.forEach(e=>{ const dt=t-e.arrive; if(dt<0||dt>PSP_WIN) return; const shape=(dt/TAU_PEAK)*Math.exp(1-dt/TAU_PEAK); v+=pspAmp(e.type,e.pos)*shape; }); return v; }
+function drawSyn(){
+  const now=performance.now();
+  events=events.filter(e=>now-e.arrive<PSP_WIN+200);
+  let w=dCv.clientWidth,h=170; dCv.width=w*devicePixelRatio; dCv.height=h*devicePixelRatio;
+  dCx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0); dCx.clearRect(0,0,w,h);
+  const somaX=w-45,startX=14,midY=h/2;
+  dCx.strokeStyle=css('--axon'); dCx.lineWidth=10; dCx.beginPath(); dCx.moveTo(startX,midY); dCx.lineTo(somaX,midY); dCx.stroke();
+  dCx.fillStyle=css('--axon'); dCx.beginPath(); dCx.arc(somaX+22,midY,30,0,7); dCx.fill();
+  dCx.fillStyle=css('--panel'); dCx.font='11px sans-serif'; dCx.textAlign='center'; dCx.fillText('soma',somaX+22,midY+4); dCx.textAlign='left';
+  dCx.beginPath(); dCx.moveTo(somaX-16,midY); dCx.lineTo(somaX-4,midY-7); dCx.lineTo(somaX-4,midY+7); dCx.closePath(); dCx.fillStyle=css('--sub'); dCx.fill();
+  synDefs.forEach(s=>{ const x=startX+(somaX-startX-12)*s.pos; dCx.fillStyle=s.type==='exc'?css('--exc'):css('--inh'); dCx.beginPath(); dCx.arc(x,midY-30,8,0,7); dCx.fill(); dCx.fillRect(x-2,midY-23,4,19);
+    dCx.fillStyle=css('--text'); dCx.font='bold 11px sans-serif'; dCx.textAlign='center'; dCx.fillText(s.id,x,midY-41); dCx.textAlign='left'; });
+  let activeLabel=null;
+  events.forEach(e=>{ const x0=startX+(somaX-startX-12)*e.pos; const tt=travelMs(e.pos); const prog=(now-e.t0)/tt;
+    if(now<e.arrive && prog>=0 && prog<=1){
+      const x=x0+(somaX-x0-20)*prog;
+      dCx.fillStyle=e.type==='exc'?css('--exc'):css('--inh');
+      dCx.beginPath(); dCx.arc(x,midY,7,0,7); dCx.fill();
+      dCx.globalAlpha=0.4; dCx.strokeStyle=dCx.fillStyle; dCx.lineWidth=6; dCx.beginPath(); dCx.moveTo(x0,midY); dCx.lineTo(x,midY); dCx.stroke(); dCx.globalAlpha=1;
+      activeLabel=(e.type==='exc'?'EPSP viajando hacia el soma (despolariza)':'IPSP viajando hacia el soma (hiperpolariza)');
+    } else if(now>=e.arrive){ const dt=now-e.arrive; if(dt<350){ const r=10+dt/12; dCx.globalAlpha=Math.max(0,1-dt/350); dCx.strokeStyle=e.type==='exc'?css('--exc'):css('--inh'); dCx.lineWidth=3; dCx.beginPath(); dCx.arc(somaX+22,midY,r,0,7); dCx.stroke(); dCx.globalAlpha=1; if(dt<120) flashUntil=now+120; } }
+  });
+  // gauge
+  let gw=gCv.clientWidth,gh=170; gCv.width=gw*devicePixelRatio; gCv.height=gh*devicePixelRatio;
+  gCx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0); gCx.clearRect(0,0,gw,gh);
+  const vm=somaVm(now);
+  const fired = vm>-55;
+  const vmShow=fired?20:vm;
+  const yFor=(mv)=>gh-10-((mv+95)/60)*(gh-20);
+  gCx.strokeStyle=css('--line'); gCx.strokeRect(gw/2-18,10,36,gh-20);
+  const thY=yFor(-55);
+  gCx.strokeStyle=css('--warn'); gCx.setLineDash([3,3]); gCx.beginPath(); gCx.moveTo(gw/2-24,thY); gCx.lineTo(gw/2+24,thY); gCx.stroke(); gCx.setLineDash([]);
+  gCx.fillStyle=css('--sub'); gCx.font='10px sans-serif'; gCx.fillText('umbral',gw/2-16,thY-4);
+  const fillY=yFor(vmShow);
+  const grad=gCx.createLinearGradient(0,gh-10,0,10);
+  grad.addColorStop(0,css('--accent')); grad.addColorStop(1,fired?'#ffd34d':css('--accent'));
+  gCx.fillStyle=fired&&now<flashUntil+400?'#ffd34d':grad;
+  gCx.fillRect(gw/2-18,fillY,36,(gh-10)-fillY);
+  document.getElementById('vmNum').textContent=(fired?'+20':vm.toFixed(0))+' mV';
+  const sc=document.getElementById('synCap');
+  if(fired){ sc.textContent='¡Umbral superado! → POTENCIAL DE ACCIÓN'; sc.style.background=css('--accent'); sc.style.color='#fff'; }
+  else if(activeLabel){ sc.textContent=activeLabel; sc.style.background=events.length?'':''; sc.style.background='var(--bg)'; sc.style.color='var(--text)'; }
+  else { sc.textContent='En reposo — sin estímulos activos'; sc.style.background='var(--bg)'; sc.style.color='var(--text)'; }
+  requestAnimationFrame(drawSyn);
+}
+drawSyn();
+</script>
+</body>
+</html>

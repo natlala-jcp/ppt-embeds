@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Membrane currents: uncluttered</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #07101d;
+    color: #e9eef7;
+    font-family: Arial, sans-serif;
+    padding: 18px;
+  }
+  .wrap {
+    display: flex;
+    gap: 18px;
+    align-items: flex-start;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .stage { flex: 1 1 760px; max-width: 1080px; }
+  .panel {
+    flex: 0 1 320px;
+    background: #0e1b2d;
+    border: 1px solid #24405f;
+    border-radius: 12px;
+    padding: 16px;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  h1 {
+    font-size: 20px;
+    margin: 0 0 14px;
+    text-align: center;
+  }
+  .controls {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  button {
+    background: #17293f;
+    color: white;
+    border: 1px solid #3c5f8d;
+    border-radius: 7px;
+    padding: 8px 13px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  button:hover { background: #22406a; }
+  canvas {
+    width: 100%;
+    background: #07101d;
+    border-radius: 12px;
+    display: block;
+  }
+  .panel h2 {
+    font-size: 15px;
+    margin: 0 0 8px;
+  }
+  .panel p { margin: 0 0 10px; }
+  .key {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 7px;
+  }
+  .swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .active { color: #facc15; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<h1>Channel flux, axial current, and neighboring leak flux</h1>
+
+<div class="wrap">
+  <div class="stage">
+    <div class="controls">
+      <button onclick="setMode('na')">Open Na⁺ channel</button>
+      <button onclick="setMode('k')">Open K⁺ channel</button>
+      <button onclick="setMode('rest')">Reset</button>
+    </div>
+
+    <canvas id="c" width="1060" height="560"></canvas>
+  </div>
+
+  <div class="panel">
+    <h2>Reading the diagram</h2>
+
+    <div class="key"><span class="swatch" style="background:#4da3ff"></span> Na⁺ influx through Na⁺ channel</div>
+    <div class="key"><span class="swatch" style="background:#4ade80"></span> K⁺ efflux through K⁺ channel</div>
+    <div class="key"><span class="swatch" style="background:#a78bfa"></span> K⁺ flux through open leak channels</div>
+    <div class="key"><span class="swatch" style="background:#f472b6"></span> Axial current in cytoplasm</div>
+    <div class="key"><span class="swatch" style="background:#fbbf24"></span> Charge across bilayer: Cm</div>
+
+    <h2 style="margin-top:16px">Mechanism</h2>
+    <p>
+      Opening a selective channel creates electrodiffusive ion flux through that channel pore.
+    </p>
+    <p>
+      The resulting charge changes local membrane voltage. Axial current then spreads that change through the cytoplasm to neighboring patches.
+    </p>
+    <p>
+      At each neighbor, the changed voltage alters the electrochemical driving force across its already-open leak channels. Their changed net K⁺ flux is the purple transmembrane current.
+    </p>
+
+    <div id="status"></div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+const status = document.getElementById("status");
+
+const W = canvas.width;
+const H = canvas.height;
+const membraneY = 310;
+const N = 7;
+const spacing = 140;
+const startX = 110;
+
+let mode = "rest";
+let frame = 0;
+let ions = [];
+let V = Array(N).fill(-70);
+
+function setMode(newMode) {
+  mode = newMode;
+  frame = 0;
+  ions = [];
+
+  if (mode === "na") {
+    V = Array(N).fill(-70);
+    status.innerHTML = `
+      <p class="active">Na⁺ channel open</p>
+      <p>Na⁺ enters locally. Axial current depolarizes neighbors, increasing their K⁺ leak efflux.</p>`;
+  } else if (mode === "k") {
+    V = Array(N).fill(25);
+    status.innerHTML = `
+      <p class="active">K⁺ channel open</p>
+      <p>K⁺ leaves locally. Axial current repolarizes neighbors, reducing their K⁺ leak efflux.</p>`;
+  } else {
+    V = Array(N).fill(-70);
+    status.innerHTML = `<p>Resting state: selective channels closed; background leak channels remain open.</p>`;
+  }
+}
+
+function patchX(i) {
+  return startX + i * spacing;
+}
+
+function drawBase() {
+  ctx.fillStyle = "#0d1b2f";
+  ctx.fillRect(0, 0, W, membraneY - 22);
+
+  ctx.fillStyle = "#112540";
+  ctx.fillRect(0, membraneY + 22, W, H - membraneY - 22);
+
+  ctx.fillStyle = "#9db1c7";
+  ctx.font = "15px Arial";
+  ctx.fillText("Outside", 20, 34);
+  ctx.fillText("Inside", 20, H - 22);
+
+  const grad = ctx.createLinearGradient(0, membraneY - 22, 0, membraneY + 22);
+  grad.addColorStop(0, "#f8d68d");
+  grad.addColorStop(.5, "#f0b23a");
+  grad.addColorStop(1, "#f8d68d");
+
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, membraneY - 22, W, 44);
+
+  ctx.fillStyle = "#07101d";
+  ctx.font = "bold 14px Arial";
+  ctx.fillText("Bilayer = Cm", W / 2 - 42, membraneY + 5);
+}
+
+function drawCapacitor(i) {
+  const x = patchX(i);
+  const charge = Math.min(1, Math.max(0, (V[i] + 80) / 120));
+
+  ctx.strokeStyle = "#fbbf24";
+  ctx.lineWidth = 4;
+  ctx.globalAlpha = .3 + .7 * charge;
+
+  ctx.beginPath();
+  ctx.moveTo(x - 45, membraneY - 30);
+  ctx.lineTo(x + 45, membraneY - 30);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(x - 45, membraneY + 30);
+  ctx.lineTo(x + 45, membraneY + 30);
+  ctx.stroke();
+
+  ctx.globalAlpha = 1;
+}
+
+function drawNaChannel() {
+  const x = patchX(1);
+  const open = mode === "na";
+
+  ctx.fillStyle = open ? "#4da3ff" : "#334155";
+  ctx.fillRect(x - 14, membraneY - 22, 28, 44);
+
+  ctx.fillStyle = "#e9eef7";
+  ctx.font = "bold 13px Arial";
+  ctx.fillText("Na⁺", x - 15, membraneY - 30);
+
+  if (open) {
+    ctx.fillStyle = "#4da3ff";
+    ctx.font = "bold 12px Arial";
+    ctx.fillText("Na⁺ in", x - 20, membraneY + 55);
+  }
+}
+
+function drawKChannel() {
+  const x = patchX(5);
+  const open = mode === "k";
+
+  ctx.fillStyle = open ? "#4ade80" : "#334155";
+  ctx.fillRect(x - 14, membraneY - 22, 28, 44);
+
+  ctx.fillStyle = "#e9eef7";
+  ctx.font = "bold 13px Arial";
+  ctx.fillText("K⁺", x - 11, membraneY - 30);
+
+  if (open) {
+    ctx.fillStyle = "#4ade80";
+    ctx.font = "bold 12px Arial";
+    ctx.fillText("K⁺ out", x - 22, membraneY + 55);
+  }
+}
+
+function drawLeak(i) {
+  const x = patchX(i) + 55;
+  const leakConductance = .05;
+  const leakReversal = -75;
+  const leakCurrent = leakConductance * (V[i] - leakReversal);
+
+  const outward = leakCurrent > 0;
+  const strength = Math.min(1, Math.abs(leakCurrent) / .012);
+
+  // Leak-channel pore
+  ctx.fillStyle = "#a78bfa";
+  ctx.fillRect(x - 6, membraneY - 22, 12, 44);
+
+  // Flux arrow: no text label, avoiding overlap.
+  const length = 16 + 34 * strength;
+  const dir = outward ? 1 : -1;
+  const y1 = membraneY - dir * (22 + length);
+  const y2 = membraneY + dir * 22;
+
+  ctx.strokeStyle = "#a78bfa";
+  ctx.lineWidth = 2 + 4 * strength;
+  ctx.globalAlpha = .35 + .65 * strength;
+
+  ctx.beginPath();
+  ctx.moveTo(x, y1);
+  ctx.lineTo(x, y2);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(x - 6, y2 - dir * 9);
+  ctx.lineTo(x, y2);
+  ctx.lineTo(x + 6, y2 - dir * 9);
+  ctx.stroke();
+
+  ctx.globalAlpha = 1;
+
+  // Small fixed ion symbol beside the leak pore.
+  ctx.fillStyle = "#a78bfa";
+  ctx.font = "bold 11px Arial";
+  ctx.fillText("K⁺", x - 8, membraneY + 55);
+}
+
+function drawAxial(i) {
+  if (i >= N - 1) return;
+
+  const x1 = patchX(i) + 45;
+  const x2 = patchX(i + 1) - 45;
+  const y = membraneY + 110;
+
+  const deltaV = V[i] - V[i + 1];
+  const strength = Math.min(1, Math.abs(deltaV) / 35);
+
+  ctx.globalAlpha = strength < .04 ? .16 : .3 + .7 * strength;
+
+  ctx.strokeStyle = "#f472b6";
+  ctx.lineWidth = 3 + 5 * strength;
+
+  ctx.beginPath();
+  ctx.moveTo(x1, y);
+  ctx.lineTo(x2, y);
+  ctx.stroke();
+
+  const dir = deltaV > 0 ? 1 : -1;
+  const arrowX = dir > 0 ? x2 - 8 : x1 + 8;
+
+  ctx.beginPath();
+  ctx.moveTo(arrowX - dir * 9, y - 6);
+  ctx.lineTo(arrowX, y);
+  ctx.lineTo(arrowX - dir * 9, y + 6);
+  ctx.stroke();
+
+  // Fixed compact Ri label, centered beneath each connector.
+  ctx.fillStyle = "#f472b6";
+  ctx.font = "bold 12px Arial";
+  ctx.fillText("Ri", (x1 + x2) / 2 - 7, y + 24);
+
+  ctx.globalAlpha = 1;
+}
+
+function updatePhysics() {
+  frame++;
+
+  const ENa = 60;
+  const EK = -90;
+  const ELeak = -75;
+
+  const gNa = mode === "na" ? .55 : 0;
+  const gK = mode === "k" ? .55 : 0;
+  const gLeak = .05;
+  const gAxial = .20;
+
+  const newV = [...V];
+
+  for (let i = 0; i < N; i++) {
+    const localNa = i === 1 ? gNa : 0;
+    const localK = i === 5 ? gK : 0;
+
+    const iNa = localNa * (V[i] - ENa);
+    const iK = localK * (V[i] - EK);
+    const iLeak = gLeak * (V[i] - ELeak);
+
+    let iAxial = 0;
+
+    if (i > 0) iAxial += gAxial * (V[i - 1] - V[i]);
+    if (i < N - 1) iAxial += gAxial * (V[i + 1] - V[i]);
+
+    newV[i] = V[i] + (iNa + iK + iLeak + iAxial) * .22;
+  }
+
+  V = newV;
+
+  if (mode === "na" && frame % 2 === 0) {
+    ions.push({
+      x: patchX(1) + (Math.random() - .5) * 12,
+      y: membraneY - 55,
+      vx: (Math.random() - .5) * .7,
+      vy: 6,
+      type: "na",
+      crossed: false
+    });
+  }
+
+  if (mode === "k" && frame % 2 === 0) {
+    ions.push({
+      x: patchX(5) + (Math.random() - .5) * 12,
+      y: membraneY + 55,
+      vx: (Math.random() - .5) * .7,
+      vy: -6,
+      type: "k",
+      crossed: false
+    });
+  }
+
+  ions = ions.filter(ion => {
+    ion.x += ion.vx;
+    ion.y += ion.vy;
+
+    if (ion.type === "na" && !ion.crossed && ion.y > membraneY + 22) {
+      ion.crossed = true;
+      ion.vx = (Math.random() < .5 ? -1 : 1) * (2.2 + Math.random() * 2.2);
+      ion.vy = 1.1;
+    }
+
+    if (ion.type === "k" && !ion.crossed && ion.y < membraneY - 22) {
+      ion.crossed = true;
+      ion.vx = (Math.random() < .5 ? -1 : 1) * (1.8 + Math.random() * 1.8);
+      ion.vy = -1.1;
+    }
+
+    return ion.y > 30 && ion.y < H - 30 && ion.x > 20 && ion.x < W - 20;
+  });
+}
+
+function drawIons() {
+  for (const ion of ions) {
+    ctx.beginPath();
+    ctx.arc(ion.x, ion.y, 6, 0, Math.PI * 2);
+    ctx.fillStyle = ion.type === "na" ? "#4da3ff" : "#4ade80";
+    ctx.fill();
+
+    ctx.strokeStyle = "#07101d";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(ion.x - 3, ion.y);
+    ctx.lineTo(ion.x + 3, ion.y);
+    ctx.moveTo(ion.x, ion.y - 3);
+    ctx.lineTo(ion.x, ion.y + 3);
+    ctx.stroke();
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  drawBase();
+
+  for (let i = 0; i < N; i++) {
+    drawCapacitor(i);
+    drawLeak(i);
+  }
+
+  drawNaChannel();
+  drawKChannel();
+
+  for (let i = 0; i < N - 1; i++) {
+    drawAxial(i);
+  }
+
+  drawIons();
+  updatePhysics();
+  requestAnimationFrame(draw);
+}
+
+setMode("rest");
+draw();
+</script>
+
+</body>
+</html>

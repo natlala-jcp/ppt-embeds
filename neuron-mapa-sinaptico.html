@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Neuron: mapa sináptico y decisión del soma</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f7f9;--card:#fff;--tx:#1b2430;--mut:#667085;--bd:#dde1e8;--a:#1c7ed6;--b:#d9480f;--c:#2f9e44;--d:#9c36b5}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161c;--card:#1b222b;--tx:#e6e9ee;--mut:#98a2b3;--bd:#2b3441;--a:#5aa9ff;--b:#ff8a5b;--c:#5fd07a;--d:#d48bf0}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:900px;margin:0 auto;padding:16px}h1{font-size:21px;margin:0 0 4px}.s{color:var(--mut);font-size:13px;margin:0 0 10px}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+.pr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+button{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit}
+button.go{background:var(--a);color:#fff;border-color:var(--a)}
+.r{display:grid;grid-template-columns:200px 1fr 60px;gap:8px;align-items:center;margin:4px 0;font-size:13px}
+.r output{text-align:right;font-variant-numeric:tabular-nums}input[type=range]{width:100%}
+canvas{width:100%;display:block}#c1{height:270px;cursor:crosshair}#c2{height:170px}#c3{height:120px}
+#msg{font-weight:600;min-height:1.4em;margin:6px 0 0}ul{margin:4px 0 0;padding-left:18px;font-size:13px;color:var(--mut)}
+</style></head><body><main>
+<h1>Mapa sináptico y decisión del soma</h1>
+<p class="s">Haz clic en la dendrita para formar una sinapsis (clic sobre una existente la silencia o la reactiva). Después pulsa «Activar».</p>
+<div class="c"><div class="pr"><button id="m1">Mapa proximal</button><button id="m2">Mapa distal</button><button id="m3">Mapa mixto</button><button id="m0">Vaciar</button><button class="go" id="go">▶ Activar sinapsis</button></div>
+<div class="r"><label>λ: constante de espacio (µm)</label><input id="lam" type="range" min="60" max="400" step="10" value="150"><output>150</output></div>
+<div class="r"><label>Compensación distal (escalado)</label><input id="sc" type="range" min="0" max="1" step=".05" value="0"><output>0</output></div>
+<div class="r"><label>Umbral de disparo (mV)</label><input id="th" type="range" min="5" max="20" step="1" value="10"><output>10</output></div></div>
+<div class="c"><canvas id="c1"></canvas></div>
+<div class="c"><canvas id="c2"></canvas><div id="msg"></div></div>
+<div class="c"><b style="font-size:13px">Función del mapa:</b> cada cuadro es una combinación de sinapsis activas (verde = el soma dispara)<canvas id="c3"></canvas><div id="pat" style="font-size:13px;color:var(--mut)"></div></div>
+<div class="c"><b style="font-size:13px">Cómo leerlo</b><ul>
+<li>El PPSE se atenúa con la distancia: una sinapsis a 300 µm con λ=150 µm llega al soma con ~14 % de su amplitud local, y más lenta y ancha.</li>
+<li>Con «compensación distal» las sinapsis lejanas pesan más (escalado sináptico), de modo que su efecto en el soma se iguala. Es una forma de que la propia neurona reajuste el valor de cada posición.</li>
+<li>El mapa (posición × peso de cada sinapsis) fija qué combinaciones de entradas hacen disparar la neurona: es su «función». Modelo pasivo simplificado, no datos del curso.</li></ul></div>
+<script>
+const $=s=>document.querySelector(s),css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const LEN=400,V0=60,AM=8,al=(s,w)=>s>0?s/w*Math.exp(1-s/w):0;
+let syn=[],act0=null,P={lam:150,sc:0,th:10};
+const W=x=>1+P.sc*(Math.exp(x/P.lam)-1),A=s=>AM*W(s.x)*Math.exp(-s.x/P.lam);
+function fit(cv){const d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(cv.width!=Math.round(w*d)||cv.height!=Math.round(h*d)){cv.width=w*d;cv.height=h*d}const g=cv.getContext("2d");g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);return[g,w,h]}
+const sorted=()=>syn.slice().sort((a,b)=>a.x-b.x);
+function add(x,ts){syn.push({x,on:true,born:ts??performance.now()})}
+function preset(xs){syn=[];xs.forEach((x,i)=>add(x,performance.now()-5000));act0=null}
+$("#m1").onclick=()=>preset([20,50,80,110]);$("#m2").onclick=()=>preset([280,310,340,370]);$("#m3").onclick=()=>preset([30,100,190,280,360]);$("#m0").onclick=()=>{syn=[];act0=null};
+$("#go").onclick=()=>{act0=performance.now()};
+[["lam","lam"],["sc","sc"],["th","th"]].forEach(([i,k])=>{const g=$("#"+i);g.oninput=()=>{P[k]=+g.value;g.nextElementSibling.textContent=g.value}});
+const cv=$("#c1");let geo={X0:100,X1:0,Y:140};
+cv.onclick=e=>{const r=cv.getBoundingClientRect(),px=e.clientX-r.left,x=(px-geo.X0)/(geo.X1-geo.X0)*LEN;if(x<0||x>LEN)return;
+ const hit=syn.find(s=>Math.abs(geo.X0+s.x/LEN*(geo.X1-geo.X0)-px)<9);if(hit)hit.on=!hit.on;else if(syn.length<8)add(x)};
+function frame(now){
+ const[g,w,h]=fit(cv);geo.X1=w-24;const X=x=>geo.X0+x/LEN*(geo.X1-geo.X0),Y=geo.Y,e=act0==null?40:Math.min(40,(now-act0)/100);
+ const on=syn.filter(s=>s.on),T=Array.from({length:301},(_,i)=>i*40/300),Vm=T.map(t=>on.reduce((a,s)=>a+A(s)*al(t-5-s.x/V0,2+s.x/V0),0)),pk=Math.max(0,...Vm),ts=T[Vm.findIndex(v=>v>P.th)]??null;
+ const fire=ts!=null&&e>=ts&&e<ts+4;
+ g.strokeStyle=css("--mut");g.lineWidth=6;g.lineCap="round";g.beginPath();g.moveTo(80,Y);g.lineTo(geo.X1,Y);g.stroke();
+ g.fillStyle=fire?css("--b"):css("--bd");g.strokeStyle=css("--mut");g.lineWidth=2;g.beginPath();g.arc(50,Y,32,0,7);g.fill();g.stroke();
+ g.fillStyle=css("--mut");g.font="12px system-ui";g.textAlign="center";g.fillText("soma",50,Y+4);g.fillText("proximal",X(40),Y+62);g.fillText("distal",X(360),Y+62);
+ g.strokeStyle=css("--bd");g.lineWidth=1;g.beginPath();g.moveTo(X(0),Y+48);g.lineTo(X(LEN),Y+48);g.stroke();
+ g.fillText("0 µm",X(0),Y+48-4);g.fillText(LEN+" µm",X(LEN),Y+44);
+ syn.forEach(s=>{const x=X(s.x),age=Math.min(1,(now-s.born)/900),ap=Math.min(1,age*2),sp=Math.max(0,(age-.5)*2),a=A(s);
+  g.strokeStyle=css("--c");g.lineWidth=2;g.beginPath();g.moveTo(x,10);g.lineTo(x,10+(Y-26-10)*ap);g.stroke();
+  g.fillStyle=css("--c");g.globalAlpha=s.on?1:.3;g.beginPath();g.arc(x,10+(Y-26-10)*ap,6,0,7);g.fill();
+  g.fillStyle=css("--a");g.beginPath();g.arc(x,Y-9,1+7*sp*Math.min(1.6,Math.sqrt(W(s.x))),0,7);g.fill();g.globalAlpha=1;
+  g.fillStyle=css("--tx");g.fillText(s.on?a.toFixed(1)+" mV":"—",x,Y+24);
+  if(s.on&&e>5){const el=(e-5)*V0,d=Math.min(s.x,el);if(el<s.x+8){const p=s.x-d,rad=2+.6*AM*W(s.x)*Math.exp(-(s.x-p)/P.lam)*Math.exp(-d/P.lam)*0+ .6*AM*W(s.x)*Math.exp(-d/P.lam);
+   g.fillStyle=css("--d");g.globalAlpha=.8;g.beginPath();g.arc(X(p),Y,rad,0,7);g.fill();g.globalAlpha=1}}});
+ if(!syn.length){g.fillStyle=css("--mut");g.textAlign="center";g.fillText("Haz clic en la dendrita para formar sinapsis",w/2,Y-60)}
+ // trace
+ const[h2,w2,hh]=fit($("#c2")),L=44,B=22,T0=8,pw=w2-L-10,ph=hh-B-T0,Xt=t=>L+t/40*pw,Yt=v=>T0+(1-(v+2)/(Math.max(25,pk+4)+2))*ph;
+ h2.strokeStyle=css("--bd");h2.fillStyle=css("--mut");h2.font="11px system-ui";h2.strokeRect(L,T0,pw,ph);h2.textAlign="right";
+ for(let v=0;v<=20;v+=10)h2.fillText(v,L-4,Yt(v)+4);h2.textAlign="center";for(let t=0;t<=40;t+=10)h2.fillText(t,Xt(t),hh-8);h2.fillText("ms · ΔVm en el soma (mV)",L+pw-90,hh-8);
+ h2.setLineDash([5,4]);h2.beginPath();h2.moveTo(L,Yt(P.th));h2.lineTo(L+pw,Yt(P.th));h2.stroke();h2.setLineDash([]);h2.textAlign="left";h2.fillText("umbral",L+4,Yt(P.th)-3);
+ h2.strokeStyle=css("--d");h2.lineWidth=2;h2.beginPath();T.forEach((t,i)=>{if(t>e)return;i?h2.lineTo(Xt(t),Yt(Vm[i])):h2.moveTo(Xt(t),Yt(Vm[i]))});h2.stroke();
+ $("#msg").textContent=e<40?"":!on.length?"Sin sinapsis activas":pk>P.th?"El soma dispara: suma de "+pk.toFixed(1)+" mV en el soma":"Sin disparo: la suma llega a "+pk.toFixed(1)+" mV";
+ // patterns
+ const so=sorted(),n=so.length,[g3,w3,h3]=fit($("#c3")),tot=1<<n;let k=0;
+ if(n){const cs=8,cols=Math.floor((w3-4)/(cs+2));for(let m=0;m<tot;m++){let sum=0;for(let i=0;i<n;i++)if(m>>i&1)sum+=A(so[i]);const f=sum>P.th;if(f)k++;g3.fillStyle=f?css("--c"):css("--bd");g3.fillRect(2+(m%cols)*(cs+2),2+Math.floor(m/cols)*(cs+2),cs,cs)}}
+ $("#pat").textContent=n?k+" de "+tot+" combinaciones de entrada hacen disparar la neurona (sinapsis ordenadas de proximal a distal).":"Añade sinapsis para ver qué combinaciones disparan la neurona.";
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script></main></body></html>

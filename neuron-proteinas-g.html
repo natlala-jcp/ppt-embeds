@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Neuron: receptores metabotrópicos y proteínas G</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f7f9;--card:#fff;--tx:#1b2430;--mut:#667085;--bd:#dde1e8;--a:#1c7ed6;--b:#d9480f;--c:#2f9e44;--d:#9c36b5}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161c;--card:#1b222b;--tx:#e6e9ee;--mut:#98a2b3;--bd:#2b3441;--a:#5aa9ff;--b:#ff8a5b;--c:#5fd07a;--d:#d48bf0}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:900px;margin:0 auto;padding:16px}h1{font-size:21px;margin:0 0 10px}
+nav,.pr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+button{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit}
+nav button.on{background:var(--a);color:#fff;border-color:var(--a)}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+.r{display:grid;grid-template-columns:200px 1fr 60px;gap:8px;align-items:center;margin:4px 0;font-size:13px}
+.r output{text-align:right;font-variant-numeric:tabular-nums}input[type=range]{width:100%}
+canvas{width:100%;height:230px;display:block}#c0{height:200px}
+#msg{font-weight:600;min-height:1.4em;margin:6px 0 0}.nt{color:var(--mut);font-size:13px;margin:0 0 8px}
+</style></head><body><main>
+<h1>Neuron: receptores metabotrópicos y proteínas G</h1><nav id="nav"></nav>
+<div class="c"><p class="nt" id="nt"></p><div class="pr" id="pr"></div><div id="ctl"></div><button id="pl">▶ Reproducir</button></div>
+<div class="c" id="b0"><canvas id="c0"></canvas></div>
+<div class="c"><canvas id="c1"></canvas><div id="msg"></div></div>
+<div class="c" id="b2"><canvas id="c2"></canvas></div>
+<script>
+const $=s=>document.querySelector(s),css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim(),lin=(a,b,n)=>Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1)),mx=a=>Math.max(...a),al=(s,w)=>s>0?s/w*Math.exp(1-s/w):0;
+function fit(cv){const d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(cv.width!=Math.round(w*d)||cv.height!=Math.round(h*d)){cv.width=w*d;cv.height=h*d}const g=cv.getContext("2d");g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);return[g,w,h]}
+function plot(cv,x,S,y0,y1,H=[],pr=1,xl="ms"){const[c,w,h]=fit(cv),L=44,B=22,T=8,R=10,pw=w-L-R,ph=h-B-T,xa=x[0],xm=x[x.length-1],X=v=>L+(v-xa)/(xm-xa)*pw,Y=v=>T+(1-(v-y0)/(y1-y0))*ph;
+ c.strokeStyle=css("--bd");c.fillStyle=css("--mut");c.font="11px system-ui";c.strokeRect(L,T,pw,ph);c.textAlign="right";
+ for(let i=0;i<=4;i++){const v=y0+(y1-y0)*i/4;c.fillText(v.toFixed(y1-y0<4?1:0),L-4,Y(v)+4)}c.textAlign="center";
+ for(let i=0;i<=5;i++){const v=xa+(xm-xa)*i/5;c.fillText(v.toFixed(xm-xa<10?1:0),X(v),h-8)}c.fillText(xl,w-80,h-8);
+ for(const l of H){c.setLineDash([5,4]);c.strokeStyle=css("--mut");c.beginPath();c.moveTo(L,Y(l.v));c.lineTo(L+pw,Y(l.v));c.stroke();c.setLineDash([]);c.textAlign="left";c.fillText(l.l,L+4,Y(l.v)-3)}
+ S.forEach((s,k)=>{c.strokeStyle=css(s.c);c.lineWidth=2;c.beginPath();const N=Math.floor(pr*s.y.length);
+  for(let i=0;i<N;i++)i?c.lineTo(X(x[i]),Y(s.y[i])):c.moveTo(X(x[i]),Y(s.y[i]));c.stroke();c.fillStyle=css(s.c);c.textAlign="left";c.fillText(s.l||"",L+6+k*140,T+13)})}
+// Receptor ionotrópico vs G-canal
+function r1(p){const dt=.5,x=[],oi=[],og=[],V=[];let G=0,o=0,v=-65;
+ for(let i=0;i<4000;i++){const t=i*dt,Ag=t>100?p.ag*Math.exp(-(t-100)/10):0,R=Ag/(Ag+1);
+  o+=dt*(R-o)/(R>o?1:10);G+=dt*(.1*R*(1-G)-.004*G);const O=G*G/(G*G+.04);
+  v+=dt*(-(v+65)-.8*o*v-.5*O*(v-p.er))/10;if(i%5==0){x.push(t);oi.push(o);og.push(O);V.push(v)}}
+ const nm=y=>{const m=mx(y);return y.map(v=>v/m)},info=y=>{const m=mx(y),ip=y.indexOf(m);let j=ip;while(j<y.length&&y[j]>m/2)j++;return[(x[ip]-100).toFixed(0),(x[j]-x[ip]).toFixed(0)]},a=info(oi),b=info(og);
+ return{x,A:[{y:nm(oi),c:"--b",l:"Canal ionotrópico"},{y:nm(og),c:"--a",l:"Canal activado por proteína G"}],ya:[0,1.1],xl:"ms (agonista en 100 ms)",
+ B:{x,S:[{y:V,c:"--d",l:"Vm"}],y:[-95,-30],H:[{v:-65,l:"reposo"}],xl:"ms"},
+ m:"Ionotrópico: pico ≈"+a[0]+" ms tras el agonista, semivida ≈"+a[1]+" ms · G-canal: pico ≈"+b[0]+" ms, semivida ≈"+b[1]+" ms."}}
+// Cascada Gs → AC → cAMP → PKA → canal K+
+function r2(p){const dt=.01,N=2000,x=[],Ag=[],R=[],G=[],AC=[],cA=[],PK=[],P=[];let g=0,c=0,ph=0;
+ const kG=p.chol?.02:2,kP=p.ibmx?.2:1;
+ for(let i=0;i<N;i++){const t=i*dt,a=t>1&&t<3?p.ag:0,r=a*(1-p.ant/100)/(a*(1-p.ant/100)+1);
+  g+=dt*(5*r*(1-g)-kG*g);const ac=Math.min(1,.8*g+.5*p.fo);c+=dt*(10*ac-kP*c);const pk=c/(c+3);ph+=dt*(2*pk*(1-ph)-.3*ph);
+  x.push(t);Ag.push(a);R.push(r);G.push(g);AC.push(ac);cA.push(c);PK.push(pk);P.push(ph)}
+ let i3=300,h=P.findIndex((v,i)=>i>i3&&v<mx(P)/2);const hl=h<0?"> "+(20-3).toFixed(0):(x[h]-3).toFixed(1);
+ return{x,A:[{y:R,c:"--a",l:"Receptor activo"},{y:G,c:"--b",l:"Proteína G"},{y:cA.map(v=>v/10),c:"--c",l:"cAMP"},{y:P,c:"--d",l:"Canal fosforilado"}],ya:[0,1.1],xl:"s (agonista de 1 a 3 s)",
+ B:{x,S:[{y:P.map(v=>-65+8*v),c:"--d",l:"Vm (K⁺ cerrado por PKA)"}],y:[-70,-50],H:[{v:-65,l:"reposo"}],xl:"s"},
+ m:"cAMP máx "+mx(cA).toFixed(1)+" µM · canal modulado hasta "+(100*mx(P)).toFixed(0)+" % · tras retirar el agonista, semivida ≈"+hl+" s",
+ d0(pr,cv){const[g2,w,hh]=fit(cv),i=Math.min(N-1,Math.floor(pr*(N-1))),my=hh*.4,cl=n=>css(n),box=(x0,y0,w0,h0,al,c)=>{g2.globalAlpha=al;g2.fillStyle=cl(c);g2.fillRect(x0,y0,w0,h0);g2.globalAlpha=1},lab=(t,x0,y0)=>{g2.fillStyle=cl("--mut");g2.font="11px system-ui";g2.textAlign="center";g2.fillText(t,x0,y0)};
+  box(0,my-5,w,10,1,"--bd");lab("extracelular",50,14);lab("citoplasma",50,hh-6);
+  for(let j=0;j<Math.round(Ag[i]*3);j++){g2.fillStyle=cl("--b");g2.beginPath();g2.arc(w*.12+((j*37)%60)-30,my-40+((j*17)%26),3,0,7);g2.fill()}
+  box(w*.12-10,my-24,20,40,.25+.75*R[i],"--a");lab("Receptor",w*.12,my-30);
+  g2.globalAlpha=.25+.75*G[i];g2.fillStyle=cl("--b");g2.beginPath();g2.arc(w*.28,my+34,15,0,7);g2.fill();g2.globalAlpha=1;lab("Proteína G",w*.28,my+64);
+  box(w*.46-12,my-18,24,36,.25+.75*AC[i],"--c");lab("Adenilil ciclasa",w*.46,my-24);
+  for(let j=0;j<Math.round(cA[i]/10*16);j++){g2.fillStyle=cl("--c");g2.beginPath();g2.arc(w*.46+((j*29)%70)-10,my+30+((j*13)%34),3,0,7);g2.fill()}lab("cAMP",w*.55,my+78);
+  g2.globalAlpha=.25+.75*PK[i];g2.fillStyle=cl("--d");g2.beginPath();g2.moveTo(w*.74,my+22);g2.lineTo(w*.74+16,my+54);g2.lineTo(w*.74-16,my+54);g2.fill();g2.globalAlpha=1;lab("PKA",w*.74,my+68);
+  const gap=16*(1-.7*P[i]);box(w*.9-14,my-12,14-gap/2,24,1,"--mut");box(w*.9+gap/2,my-12,14-gap/2,24,1,"--mut");lab("Canal K⁺",w*.9,my-18)}}}
+const TABS=[{n:"Ionotrópico vs proteína G",nt:"Un canal ionotrópico es receptor y canal a la vez (ms). En un receptor acoplado a proteína G el canal se abre de forma indirecta (Gβγ): la respuesta aparece con latencia y dura cientos de ms. Cambia el potencial de inversión para ver un PPSI lento (K⁺) o un PPSE lento.",
+ p:[["ag","Agonista (conc. relativa)",.2,10,.1,3],["er","E de inversión del canal G (mV)",-95,10,1,-90]],pr:[["PPSI lento (K⁺)",{er:-90}],["PPSE lento",{er:0}]],run:r1},
+{n:"Cascada de segundo mensajero",nt:"Receptor → proteína G → adenilil ciclasa → cAMP → PKA → fosforilación del canal. Cada paso amplifica y alarga la señal. Prueba la toxina colérica (Gs bloqueada activa), forskolina (activa la ciclasa), IBMX/cafeína (inhibe la fosfodiesterasa) y un antagonista.",
+ p:[["ag","Agonista (conc. relativa)",.2,10,.1,3],["ant","Antagonista del receptor %",0,100,1,0],["chol","Toxina colérica",0,1,1,0],["fo","Forskolina",0,1,.1,0],["ibmx","IBMX / cafeína",0,1,1,0]],
+ pr:[["Control",{}],["Toxina colérica",{chol:1}],["Forskolina",{fo:1}],["IBMX",{ibmx:1}],["Antagonista 90 %",{ant:90}]],run:r2}];
+
+let cur=0,S={},res,t0=0,raf,IN={};
+function setv(k,v){S[k]=v;const g=IN[k];if(g){g.value=v;g.nextElementSibling.textContent=v}}
+function build(i){cur=i;const T=TABS[i];S={};IN={};$("#nt").textContent=T.nt;$("#ctl").innerHTML="";$("#pr").innerHTML="";
+ document.querySelectorAll("nav button").forEach((b,k)=>b.classList.toggle("on",k==i));
+ T.p.forEach(([k,l,a,b,st,v])=>{S[k]=v;const r=document.createElement("div");r.className="r";r.innerHTML=`<label>${l}</label><input type=range min=${a} max=${b} step=${st} value=${v}><output>${v}</output>`;
+  const g=r.querySelector("input");IN[k]=g;g.oninput=()=>{setv(k,+g.value);play()};$("#ctl").append(r)});
+ T.pr.forEach(([n,v])=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>{T.p.forEach(q=>setv(q[0],q[5]));for(const k in v)setv(k,v[k]);play()};$("#pr").append(b)});play()}
+function draw(pr,now){const r=res;$("#b0").style.display=r.d0?"":"none";if(r.d0)r.d0(pr,$("#c0"),now);
+ plot($("#c1"),r.x,r.A,r.ya[0],r.ya[1],r.H||[],pr,r.xl);$("#b2").style.display=r.B?"":"none";if(r.B)plot($("#c2"),r.B.x,r.B.S,r.B.y[0],r.B.y[1],r.B.H||[],pr,r.B.xl);$("#msg").textContent=pr>=1?r.m:""}
+function play(){res=TABS[cur].run(S);t0=performance.now();cancelAnimationFrame(raf);const live=TABS[cur].live,f=n=>{const p=live?1:Math.min(1,(n-t0)/2400);draw(p,n);if(p<1||live)raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
+TABS.forEach((t,i)=>{const b=document.createElement("button");b.textContent=t.n;b.onclick=()=>build(i);$("#nav").append(b)});
+$("#pl").onclick=play;addEventListener("resize",()=>res&&draw(1,performance.now()));build(0);
+</script></main></body></html>
