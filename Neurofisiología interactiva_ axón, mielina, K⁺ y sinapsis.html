@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Neurofisiología interactiva: axón, mielina, K⁺ y sinapsis</title>
+<style>
+:root{--bg:#f4f6fb;--panel:#fff;--text:#1b1f27;--sub:#5b6472;--line:#dde2ec;--accent:#2f6fed;--exc:#2e9e5b;--inh:#d64545;--warn:#e08a1e;--myelin:#e9bd45;--naopen:#2e9e5b;--nainact:#8a1f1f;--narecov:#e08a1e;--kopen:#2f6fed;--rest:#aab3c2;--prot:#8b7bb5;color-scheme:light dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101319;--panel:#1a1e27;--text:#e8ecf4;--sub:#9aa3b2;--line:#2b3140;--myelin:#c79c2e;--rest:#4b5568;--prot:#6d5f99}}
+:root[data-theme="dark"]{--bg:#101319;--panel:#1a1e27;--text:#e8ecf4;--sub:#9aa3b2;--line:#2b3140;--myelin:#c79c2e;--rest:#4b5568;--prot:#6d5f99}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,Segoe UI,Roboto,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:20;background:var(--panel)}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--panel);border-bottom:1px solid var(--line);display:flex;gap:6px;padding:8px 10px;overflow-x:auto;white-space:nowrap}
+nav button{border:1px solid var(--line);background:none;color:var(--sub);padding:8px 13px;border-radius:18px;font-size:13px;font-weight:600;cursor:pointer;flex:0 0 auto}
+nav button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+main{max-width:1020px;margin:0 auto;padding:12px}
+.view{display:none}.view.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+h2{font-size:16px;margin:0 0 4px}.lead{font-size:13px;color:var(--sub);line-height:1.5;margin:0 0 8px}
+.ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}.ctl>div{flex:1 1 150px;min-width:140px}
+label{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin-bottom:2px}label b{color:var(--text)}
+input[type=range]{width:100%}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}
+button.b{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer}
+button.g{background:transparent;color:var(--text);border:1px solid var(--line)}button.e{background:var(--exc)}button.i{background:var(--inh)}button.sel{outline:3px solid var(--warn)}
+canvas{width:100%;display:block;border-radius:8px;background:var(--bg)}
+.banner{font-weight:700;font-size:15px;text-align:center;padding:9px;border-radius:8px;margin:8px 0;color:#fff;background:var(--rest);transition:background .12s}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-top:8px}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px}.stat b{display:block;font-size:17px}.stat span{font-size:11px;color:var(--sub)}
+.note{font-size:12.5px;color:var(--sub);line-height:1.5;margin-top:8px}
+.alert{border-left:4px solid var(--warn);background:rgba(224,138,30,.12);padding:8px 10px;border-radius:6px;font-size:13px;margin-top:8px;line-height:1.45}
+.lg{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--sub);margin-top:6px}.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.two{display:flex;gap:10px;flex-wrap:wrap}.two>*{flex:1 1 300px;min-width:0}
+.chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:8px}.chip{border:1px solid var(--line);border-radius:8px;padding:8px;font-size:12px;color:var(--sub);background:var(--bg)}.chip b{color:var(--text);display:block}
+label.ck{display:flex;gap:6px;align-items:center;justify-content:flex-start}
+</style></head><body>
+<nav id="nav">
+<button data-t="t1" class="on">1 · Potencial de acción y refractarios</button><button data-t="t2">2 · Propagación y direccionalidad</button><button data-t="t3">3 · Mielina y esclerosis múltiple</button><button data-t="t4">4 · Intoxicación por K⁺</button><button data-t="t5">5 · Integración sináptica</button></nav>
+<main>
+
+<section class="view on" id="t1">
+<div class="card"><h2>El potencial de acción a escala molecular (Hodgkin-Huxley real)</h2>
+<p class="lead">Mira los canales: la <b>compuerta de activación</b> (verde, arriba) abre el Na⁺; la <b>bola de inactivación</b> (roja, abajo) lo tapona después. Mientras la bola está dentro del poro, ningún estímulo puede reabrirlo: eso es el <b>refractario absoluto</b>. Luego los K⁺ siguen abiertos y hay que empujar más fuerte: <b>refractario relativo</b>. Prueba tú: elige el retardo Δ del segundo estímulo y su intensidad.</p>
+<div class="ctl">
+<div><label>Retardo Δ entre S1 y S2 <b><span id="v_d1"></span> ms</b></label><input type="range" id="d1" min="0.5" max="8" step="0.25" value="3"></div>
+<div><label>Intensidad de S2 <b><span id="v_i1"></span> µA/cm²</b></label><input type="range" id="i1" min="10" max="400" step="10" value="60"></div>
+<div><label>Temperatura <b><span id="v_T1"></span> °C</b></label><input type="range" id="T1" min="20" max="42" value="36"></div>
+<div><label>Cámara lenta <b><span id="v_s1"></span> ms/s</b></label><input type="range" id="s1" min="0.3" max="6" step="0.1" value="1.2"></div></div>
+<div class="btns"><button class="b" id="run1">▶ Repetir S1 → S2</button><button class="b g" id="poke1">⚡ Estímulo manual (con la intensidad de S2)</button><label class="ck"><input type="checkbox" id="auto1" checked> repetir en bucle</label></div></div>
+<div class="card"><canvas id="c1a"></canvas><div class="banner" id="ph1">reposo</div>
+<canvas id="c1b" style="margin-top:6px"></canvas>
+<div class="lg"><span><i style="background:var(--naopen)"></i>m: activación Na⁺</span><span><i style="background:var(--nainact)"></i>h: inactivación Na⁺ (rojo oscuro = refractario ABSOLUTO)</span><span><i style="background:var(--kopen)"></i>n: apertura K⁺</span><span><i style="background:var(--narecov)"></i>franja naranja = refractario RELATIVO</span></div>
+<div class="alert" id="r1">–</div></div></section>
+
+<section class="view" id="t2">
+<div class="card"><h2>Propagación, escala espacial/temporal y direccionalidad</h2>
+<p class="lead">Axón sin mielina de 60 segmentos. Las flechas <b>amarillas</b> son la corriente axial (circuitos locales) que despolariza el segmento siguiente; las <b>naranjas</b> el Na⁺ que entra; las <b>azules</b> el K⁺ que sale. Las bandas inferiores muestran dónde están inactivados los Na⁺ (rojo) y abiertos los K⁺ (azul). Prueba el estímulo por <b>ambos extremos</b>: las ondas se aniquilan al chocar.</p>
+<div class="ctl"><div><label>Diámetro del axón (↑ corriente axial) <b><span id="v_d2"></span> µm</b></label><input type="range" id="d2" min="1" max="6" step=".5" value="4"></div>
+<div><label>Cámara lenta <b><span id="v_s2"></span> ms/s</b></label><input type="range" id="s2" min="0.5" max="8" step=".1" value="2.5"></div></div>
+<div class="btns"><button class="b" data-k="L">Estimular izquierda (ortodrómico)</button><button class="b g" data-k="M">Estimular en el medio</button><button class="b g" data-k="LR">Ambos extremos → colisión</button><label class="ck"><input type="checkbox" id="auto2" checked> repetir</label></div></div>
+<div class="card"><canvas id="c2"></canvas>
+<div class="stats"><div class="stat"><b id="s2v">–</b><span>velocidad medida (m/s)</span></div><div class="stat"><b id="s2l">–</b><span>longitud del PA (mm) · escala espacial</span></div><div class="stat"><b id="s2t">–</b><span>duración del PA (ms) · escala temporal</span></div><div class="stat"><b id="s2lam">–</b><span>λ pasiva = √(gaxial/gfuga) (mm)</span></div><div class="stat"><b>3.3 ms</b><span>τ pasiva = Cm/gL</span></div></div>
+<p class="note">Dirección: aunque la corriente axial despolariza ambos vecinos, el de atrás tiene Na⁺ inactivado (refractario) y el de delante está listo. Por eso el impulso sólo avanza. Velocidad ∝ √diámetro porque λ crece como √(gaxial/gfuga). Longitud del PA = velocidad × duración.</p></div></section>
+
+<section class="view" id="t3">
+<div class="card"><h2>Mielina y esclerosis múltiple: carrera entre un axón sano y uno con placa</h2>
+<p class="lead">Arriba, axón mielinizado sano; abajo, el mismo axón con una <b>placa desmielinizante</b> en el centro. Sin mielina, el internodo vuelve a tener capacitancia alta y fugas: λ y τ cambian y la corriente ya no llega al siguiente nodo con fuerza suficiente. Sube la gravedad, sube la fiebre (<b>fenómeno de Uhthoff</b>) o redistribuye canales Na⁺ para ver el rescate parcial.</p>
+<div class="ctl"><div><label>Gravedad de la desmielinización <b><span id="v_sev"></span>%</b></label><input type="range" id="sev" min="0" max="100" value="50"></div>
+<div><label>Temperatura corporal <b><span id="v_T3"></span> °C</b></label><input type="range" id="T3" min="36" max="41" step=".1" value="36.5"></div>
+<div><label>Diámetro <b><span id="v_d3"></span> µm</b></label><input type="range" id="d3" min="2" max="6" step=".5" value="5"></div>
+<div><label>Cámara lenta <b><span id="v_s3"></span> ms/s</b></label><input type="range" id="s3" min="0.5" max="8" step=".1" value="2.5"></div></div>
+<div class="btns"><button class="b" id="go3">▶ Lanzar impulso en ambos</button><label class="ck"><input type="checkbox" id="red3"> canales Na⁺ redistribuidos en la placa</label><label class="ck"><input type="checkbox" id="auto3" checked> repetir</label></div></div>
+<div class="card"><canvas id="c3"></canvas>
+<div class="stats"><div class="stat"><b id="s3a">–</b><span>llegada al final · sano (ms)</span></div><div class="stat"><b id="s3b">–</b><span>llegada al final · placa (ms)</span></div><div class="stat"><b id="s3c">–</b><span>τ internodo sano → placa (ms)</span></div><div class="stat"><b id="s3d">–</b><span>λ internodo sano → placa (segmentos)</span></div><div class="stat"><b id="s3e">–</b><span>λ/longitud internodo (placa; &lt;1,5 = riesgo)</span></div></div>
+<div class="alert" id="a3">–</div></div></section>
+
+<section class="view" id="t4">
+<div class="card"><h2>Sobredosis de K⁺: de la membrana al ECG y a la bomba cardiaca</h2>
+<p class="lead">Al subir el K⁺ extracelular, E<sub>K</sub> se hace menos negativo y el reposo se despolariza, acercándose al umbral. Primero la célula es más excitable (T picudas, extrasístoles); después los canales de Na⁺ quedan inactivados (<b>h↓</b>): el PA se encoge y se enlentece (QRS ancho) hasta desaparecer (bloqueo, onda sinusoidal, fibrilación/asistolia). Un PA pequeño entra menos Ca²⁺ y la contractilidad cae.</p>
+<div class="ctl"><div><label>[K⁺] extracelular <b><span id="v_k4"></span> mM</b> (normal 3,5–5)</label><input type="range" id="k4" min="3" max="10" step=".1" value="4"></div><div><label>Cámara lenta <b><span id="v_s4"></span> ms/s</b></label><input type="range" id="s4" min="2" max="20" step=".5" value="8"></div></div>
+<div class="btns"><button class="b" id="ramp4">💉 Simular sobredosis (4 → 10 mM)</button><button class="b g" data-k4="4">Normal 4</button><button class="b g" data-k4="6">Leve 6</button><button class="b g" data-k4="7.5">Moderada 7,5</button><button class="b g" data-k4="9">Grave 9</button></div></div>
+<div class="card"><div class="two"><div style="flex:0 0 250px"><canvas id="c4a"></canvas></div><div><canvas id="c4b"></canvas></div></div>
+<div class="stats"><div class="stat"><b id="s4r">–</b><span>Vm de reposo (mV)</span></div><div class="stat"><b id="s4a">–</b><span>pico del PA (mV)</span></div><div class="stat"><b id="s4d">–</b><span>dV/dt máx (V/s) ~ velocidad de conducción</span></div><div class="stat"><b id="s4h">–</b><span>Na⁺ disponibles (h/h₀)</span></div></div></div>
+<div class="card"><div class="two"><div><canvas id="c4c"></canvas></div><div style="flex:0 0 190px"><canvas id="c4d"></canvas></div></div><div class="alert" id="a4">–</div>
+<canvas id="c4e" style="margin-top:8px"></canvas><p class="note">Curva calculada con el mismo modelo: pico del PA evocado (estímulo estándar) frente a [K⁺]. ECG y corazón son esquemáticos y se derivan de esas magnitudes.</p></div></section>
+
+<section class="view" id="t5">
+<div class="card"><h2>Integración de potenciales subumbrales en dendrita y soma</h2>
+<p class="lead"><b>Haz clic sobre la dendrita</b> para colocar una sinapsis y dispararla (elige antes excitatoria o inhibitoria). El neurotransmisor cruza la hendidura, se une al receptor, el canal ligando-dependiente se abre y entra Na⁺ (EPSP) o Cl⁻ (IPSP). La señal decae con la distancia (λ) y con el tiempo (τ) mientras viaja al soma, donde se suma. Si la suma pasa de −55 mV, el cono axónico dispara.</p>
+<div class="ctl"><div><label>λ: constante de espacio <b><span id="v_l5"></span> seg.</b></label><input type="range" id="l5" min="4" max="16" value="10"></div><div><label>τ: constante de tiempo <b><span id="v_t5"></span> ms</b></label><input type="range" id="t5s" min="5" max="40" value="15"></div><div><label>Tren a la última sinapsis <b><span id="v_h5"></span> Hz</b></label><input type="range" id="h5" min="5" max="120" value="80"></div><div><label>Cámara lenta <b><span id="v_s5"></span> ms/s</b></label><input type="range" id="s5" min="5" max="60" value="20"></div></div>
+<div class="btns"><button class="b e sel" id="toolE">Colocar excitatoria (glutamato)</button><button class="b i" id="toolI">Colocar inhibitoria (GABA)</button><button class="b g" id="fireAll">Disparar todas</button><button class="b g" id="fireE">Solo excitatorias</button><label class="ck"><input type="checkbox" id="train5"> tren de pulsos</label><button class="b g" id="clr5">Borrar</button></div>
+<div class="btns"><button class="b g" id="pSp">Preset: sumación espacial</button><button class="b g" id="pTe">Preset: sumación temporal</button><button class="b g" id="pSh">Preset: inhibición en el camino (shunt)</button></div></div>
+<div class="card"><canvas id="c5a"></canvas><canvas id="c5b" style="margin-top:8px"></canvas>
+<div class="stats"><div class="stat"><b id="s5v">–</b><span>Vm del soma (mV)</span></div><div class="stat"><b id="s5s">–</b><span>PA disparados</span></div></div>
+<div class="chips"><div class="chip"><b>Ligando-dependientes</b>Se abren por neurotransmisor (químico): lo que ves aquí (AMPA/NMDA, GABA-A).</div><div class="chip"><b>Voltaje-dependientes</b>Se abren por cambio de potencial: Na⁺/K⁺ del axón y del cono (pestañas 1–3).</div><div class="chip"><b>Mecanosensibles</b>Se abren por estiramiento/presión (tacto, audición).</div><div class="chip"><b>Térmicos/químicos</b>Canales TRP (calor, frío, pH, capsaicina).</div></div></div></section>
+</main>
+<script>
+function vt(x,y){return Math.abs(x/y)<1e-6? y*(1-x/y/2): x/(1-Math.exp(-x/y));}
+function mk(N){const f=(v)=>new Float64Array(N).fill(v);return {N,V:f(-65),m:f(.0529),h:f(.5961),n:f(.3177),gNa:f(120),gK:f(36),gL:f(.3),Cm:f(1),gx:f(8),I:f(0),dV:f(0),phi:3,EK:-77,t:0};}
+function step(S,dt){const {N,V,m,h,n,dV}=S;
+ for(let i=0;i<N;i++){const v=V[i];let ion=S.gL[i]*(v+54.387);
+  if(S.gNa[i]>0||S.gK[i]>0){
+   const am=.1*vt(v+40,10),bm=4*Math.exp(-(v+65)/18),ah=.07*Math.exp(-(v+65)/20),bh=1/(1+Math.exp(-(v+35)/10)),an=.01*vt(v+55,10),bn=.125*Math.exp(-(v+65)/80);
+   const p=S.phi*dt;m[i]+=p*(am*(1-m[i])-bm*m[i]);h[i]+=p*(ah*(1-h[i])-bh*h[i]);n[i]+=p*(an*(1-n[i])-bn*n[i]);
+   const mm=m[i];ion+=S.gNa[i]*mm*mm*mm*h[i]*(v-50)+S.gK[i]*n[i]*n[i]*n[i]*n[i]*(v-S.EK);}
+  let ax=0;if(i>0)ax+=S.gx[i-1]*(V[i-1]-v);if(i<N-1)ax+=S.gx[i]*(V[i+1]-v);
+  dV[i]=(S.I[i]-ion+ax)/S.Cm[i];}
+ for(let i=0;i<N;i++)V[i]+=dt*dV[i];S.t+=dt;}
+
+const $=id=>document.getElementById(id);let C={};
+function refreshC(){const s=getComputedStyle(document.documentElement);['bg','panel','text','sub','line','accent','exc','inh','warn','myelin','naopen','nainact','narecov','kopen','rest','prot'].forEach(k=>C[k]=s.getPropertyValue('--'+k).trim());}
+function fit(id,H){const c=$(id),w=c.clientWidth||600,d=Math.min(2,window.devicePixelRatio||1);if(c.width!==Math.round(w*d)||c.height!==Math.round(H*d)){c.width=Math.round(w*d);c.height=Math.round(H*d);}c.style.height=H+'px';const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,H);return [x,w,H];}
+const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+function vcol(V){const t=cl((V+80)/120);return 'hsl('+(230-200*t)+',75%,'+(32+28*t)+'%)';}
+function arrow(x,x1,y1,x2,y2,col,lw){x.strokeStyle=col;x.fillStyle=col;x.lineWidth=lw||2;x.beginPath();x.moveTo(x1,y1);x.lineTo(x2,y2);x.stroke();const a=Math.atan2(y2-y1,x2-x1);x.beginPath();x.moveTo(x2,y2);x.lineTo(x2-6*Math.cos(a-.5),y2-6*Math.sin(a-.5));x.lineTo(x2-6*Math.cos(a+.5),y2-6*Math.sin(a+.5));x.closePath();x.fill();}
+function txt(x,s,px,py,col,sz,al){x.fillStyle=col||C.sub;x.font=(sz||11)+'px sans-serif';x.textAlign=al||'left';x.fillText(s,px,py);x.textAlign='left';}
+function bind(ids){ids.forEach(id=>{const e=$(id),u=()=>{const v=$('v_'+id);if(v)v.textContent=e.value.toString().replace('.',',');};e.addEventListener('input',u);u();});}
+bind(['d1','i1','T1','s1','d2','s2','sev','T3','d3','s3','k4','s4','l5','h5','s5']);$('v_t5').textContent=$('t5s').value;$('t5s').addEventListener('input',()=>$('v_t5').textContent=$('t5s').value);
+let RT=0;const T={};let cur='t1';
+/* ============ TAB 1 ============ */
+let A={};const phi1=()=>3*Math.pow(2.5,(+$('T1').value-36)/10);
+function reset1(){const S=mk(1);const d=+$('d1').value,I2=+$('i1').value;A={S,hist:[],ions:[],spk:[],snap:null,done:false,stim:[{t0:2,t1:3,I:20,tag:'S1'},{t0:2+d,t1:3+d,I:I2,tag:'S2'}]};$('r1').textContent='Ejecutando S1 → S2…';}
+['d1','i1'].forEach(i=>$(i).addEventListener('input',reset1));$('run1').onclick=reset1;$('poke1').onclick=()=>{A.stim.push({t0:A.S.t,t1:A.S.t+1,I:+$('i1').value,tag:'M'});};
+const bgIons=[];for(let i=0;i<60;i++)bgIons.push([(i*0.6180339)%1,(i*0.3819)%1,i%2]);
+function phase1(S){const V=S.V[0],h=S.h[0],n=S.n[0],dV=S.dV[0];if(dV>8&&V>-60)return['DESPOLARIZACIÓN: se abre la activación y entra Na⁺','naopen'];if(V>-55)return['PICO / REPOLARIZACIÓN: el Na⁺ se inactiva y sale K⁺','kopen'];if(h<.25)return['REFRACTARIO ABSOLUTO: bola de inactivación dentro del poro (h='+h.toFixed(2)+')','nainact'];if(h<.5||n>.42)return['REFRACTARIO RELATIVO: Na⁺ recuperándose, K⁺ aún abierto (h='+h.toFixed(2)+')','narecov'];return['REPOSO: canales cerrados y listos','rest'];}
+function chan1(x,cx,y0,type,S){const m=S.m[0],h=S.h[0],n=S.n[0];x.fillStyle=C.prot;x.beginPath();x.roundRect?x.roundRect(cx-36,y0-16,27,74,6):x.rect(cx-36,y0-16,27,74);x.fill();x.beginPath();x.roundRect?x.roundRect(cx+9,y0-16,27,74,6):x.rect(cx+9,y0-16,27,74);x.fill();x.lineWidth=5;x.lineCap='round';
+ if(type==='na'){const o=cl(m/.8);x.strokeStyle=C.naopen;x.beginPath();x.moveTo(cx-9,y0-16);x.lineTo(cx-9+9*(1-o),y0-16);x.moveTo(cx+9,y0-16);x.lineTo(cx+9-9*(1-o),y0-16);x.stroke();
+  const pl=cl((.6-h)/.5),bx=cx-24+24*pl,by=y0+78-18*pl;x.strokeStyle=C.sub;x.lineWidth=1.5;x.beginPath();x.moveTo(cx-12,y0+58);x.lineTo(bx,by-6);x.stroke();x.fillStyle=pl>.6?C.nainact:'#c98a8a';x.beginPath();x.arc(bx,by,9,0,7);x.fill();}
+ else{const o=cl((n-.25)/.5);x.strokeStyle=C.kopen;x.beginPath();x.moveTo(cx-9,y0+58);x.lineTo(cx-9+9*(1-o),y0+58);x.moveTo(cx+9,y0+58);x.lineTo(cx+9-9*(1-o),y0+58);x.stroke();}x.lineCap='butt';}
+T.t1={enter(){if(!A.S)reset1();},frame(dt){const S=A.S;S.phi=phi1();const adv=dt/1000*(+$('s1').value);const n=Math.min(200,Math.max(1,Math.round(adv/.005)));
+ for(let k=0;k<n;k++){let I=0;A.stim.forEach(s=>{if(S.t>=s.t0&&S.t<s.t1)I+=s.I;if(s.tag==='S2'&&!A.snap&&S.t>=s.t0)A.snap={h:S.h[0],n:S.n[0]};});S.I[0]=I;const pv=S.V[0];step(S,.005);if(pv<0&&S.V[0]>=0)A.spk.push(S.t);if(k%10===0)A.hist.push([S.t,S.V[0],S.m[0],S.h[0],S.n[0]]);}
+ if(A.hist.length>800)A.hist.splice(0,A.hist.length-800);
+ const d=+$('d1').value;if(!A.done&&S.t>2+d+9){A.done=true;const two=A.spk.some(t=>t>=2+d);const h=A.snap?A.snap.h:.6,nn=A.snap?A.snap.n:.3;const cls=h<.25?'refractario ABSOLUTO (h='+h.toFixed(2)+': Na⁺ inactivados)':(h<.5||nn>.42)?'refractario RELATIVO (h='+h.toFixed(2)+', n='+nn.toFixed(2)+')':'membrana ya recuperada';$('r1').textContent=(two?'✔ S2 generó un 2º potencial de acción. Estado de la membrana en S2: ':'✘ S2 NO generó potencial. Estado en S2: ')+cls+(two&&cls.indexOf('RELATIVO')>0?' · hizo falta más corriente que en reposo.':'')+(!two&&cls.indexOf('ABSOLUTO')>0?' · ni con 400 µA/cm² se reabre.':'')+(!two&&cls.indexOf('RELATIVO')>0?' · sube la intensidad de S2 y verás que sí dispara.':'');}
+ if(A.done&&$('auto1').checked&&S.t>2+d+14)reset1();
+ const V=S.V[0],m=S.m[0],h=S.h[0],nn=S.n[0];const [x,w,H]=fit('c1a',330),y0=150;
+ x.fillStyle='rgba(224,138,30,.07)';x.fillRect(0,0,w,y0-16);x.fillStyle='rgba(47,111,237,.07)';x.fillRect(0,y0+58,w,H);
+ const xs=[w*.12,w*.3,w*.58,w*.78],ty=['na','na','k','k'];
+ bgIons.forEach(b=>{const out=b[2]===0;x.globalAlpha=.3;x.fillStyle=out?C.narecov:C.kopen;x.beginPath();x.arc(b[0]*w,out?10+b[1]*(y0-50):y0+100+b[1]*(H-y0-110),5,0,7);x.fill();});x.globalAlpha=1;
+ for(let px=7;px<w;px+=13){if(xs.some(c=>Math.abs(px-c)<40))continue;x.fillStyle='#c9a85b';x.beginPath();x.arc(px,y0-12,5,0,7);x.fill();x.beginPath();x.arc(px,y0+54,5,0,7);x.fill();x.strokeStyle='#c9a85b';x.lineWidth=1;x.beginPath();x.moveTo(px-2,y0-7);x.lineTo(px-2,y0+49);x.moveTo(px+2,y0-7);x.lineTo(px+2,y0+49);x.stroke();}
+ xs.forEach((c,i)=>chan1(x,c,y0,ty[i],S));
+ const nIn=V<0;x.font='bold 13px sans-serif';for(let px=20;px<w;px+=34){x.fillStyle=nIn?C.exc:C.inh;x.globalAlpha=.55;x.fillText(nIn?'+':'−',px,y0-24);x.fillStyle=nIn?C.inh:C.exc;x.fillText(nIn?'−':'+',px,y0+82);}x.globalAlpha=1;
+ txt(x,'EXTRACELULAR · Na⁺ alto',8,16,C.sub,12);txt(x,'INTRACELULAR · K⁺ alto',8,H-8,C.sub,12);txt(x,'Vm = '+V.toFixed(0)+' mV',w-8,22,C.text,18,'right');
+ txt(x,'canal Na⁺ voltaje-dep.',xs[0]-34,y0-30,C.sub,11);txt(x,'canal K⁺ voltaje-dep.',xs[2]-34,y0-30,C.sub,11);txt(x,'● activación (m)',xs[1]+40,y0-12,C.naopen,11);txt(x,'● inactivación (h)',xs[1]+40,y0+78,C.nainact,11);txt(x,'compuerta K⁺ (n)',xs[3]+40,y0+62,C.kopen,11);
+ const gN=120*m*m*m*h,fN=gN*(50-V),fK=36*nn*nn*nn*nn*(V-S.EK);
+ [0,1].forEach(i=>{if(Math.random()<cl(fN/900,0,.8))A.ions.push({x:xs[i]+(Math.random()-.5)*10,y:y0-85,vy:3.2,c:'narecov',s:'+'});if(Math.random()<cl(fK/500,0,.7))A.ions.push({x:xs[i+2]+(Math.random()-.5)*10,y:y0+130,vy:-3.2,c:'kopen',s:'+'});});
+ A.ions=A.ions.filter(p=>p.y>y0-95&&p.y<y0+140).slice(-140);A.ions.forEach(p=>{p.y+=p.vy;x.fillStyle=C[p.c];x.beginPath();x.arc(p.x,p.y,6,0,7);x.fill();txt(x,'+',p.x,p.y+4,'#fff',11,'center');});
+ const ph=phase1(S);const b=$('ph1');b.textContent=ph[0];b.style.background=C[ph[1]];
+ /* traces */
+ const [y,W,HH]=fit('c1b',270),win=16,tn=S.t,yV=v=>10+(50-v)/130*150,yG=g=>262-g*80,X=t=>W*(t-(tn-win))/win;
+ const hs=A.hist;for(let i=1;i<hs.length;i++){const p=hs[i];if(p[0]<tn-win)continue;const x0=X(hs[i-1][0]),x1=X(p[0]);if(p[3]<.25){y.fillStyle='rgba(138,31,31,.28)';y.fillRect(x0,0,x1-x0+1,HH);}else if(p[3]<.5||p[4]>.42){y.fillStyle='rgba(224,138,30,.2)';y.fillRect(x0,0,x1-x0+1,HH);}}
+ y.setLineDash([4,4]);y.strokeStyle=C.sub;y.lineWidth=1;y.beginPath();y.moveTo(0,yV(-55));y.lineTo(W,yV(-55));y.stroke();y.setLineDash([]);txt(y,'umbral ≈ −55 mV',6,yV(-55)-4);txt(y,'Vm (mV)',6,14,C.text,11);txt(y,'variables de compuerta (0–1)',6,178,C.text,11);
+ A.stim.forEach(s=>{if(s.t0<tn-win)return;const xx=X(s.t0);y.strokeStyle=C.warn;y.beginPath();y.moveTo(xx,0);y.lineTo(xx,HH);y.stroke();txt(y,s.tag+' ('+s.I+' µA)',xx+3,28,C.warn,11);});
+ [[1,C.accent,yV,2.2],[2,C.naopen,yG,1.6],[3,C.nainact,yG,1.8],[4,C.kopen,yG,1.6]].forEach(q=>{y.strokeStyle=q[1];y.lineWidth=q[3];y.beginPath();let st=false;hs.forEach(p=>{if(p[0]<tn-win)return;const px=X(p[0]),py=q[2](p[q[0]]);st?y.lineTo(px,py):(y.moveTo(px,py),st=true);});y.stroke();});}};
+/* ============ TAB 2 ============ */
+const DX=.25;let B={};
+function reset2(){const S=mk(60);S.phi=3;B={S,stim:[],arr:new Array(60).fill(null),t0:-9,idle:0};setG2();}
+function setG2(){B.S.gx.fill(.6*(+$('d2').value));}$('d2').addEventListener('input',setG2);
+function launch2(k){const S=B.S;B.arr.fill(null);B.t0=S.t;B.k=k;B.stim.push({t0:S.t,t1:S.t+1,idx:k==='L'?[0,1,2]:k==='M'?[28,29,30,31]:[0,1,2,57,58,59]});B.idle=0;}
+document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>launch2(b.dataset.k));
+function hc(f,a,b){return 'rgb('+Math.round(a[0]+(b[0]-a[0])*f)+','+Math.round(a[1]+(b[1]-a[1])*f)+','+Math.round(a[2]+(b[2]-a[2])*f)+')';}
+T.t2={enter(){if(!B.S)reset2();},frame(dt){const S=B.S,N=60;const n=Math.min(300,Math.max(1,Math.round(dt/1000*(+$('s2').value)/.01)));let act=false;
+ for(let k=0;k<n;k++){S.I.fill(0);B.stim.forEach(s=>{if(S.t>=s.t0&&S.t<s.t1)s.idx.forEach(i=>S.I[i]=40);});step(S,.01);for(let i=0;i<N;i++){if(B.arr[i]==null&&S.V[i]>0&&S.t>B.t0+.3)B.arr[i]=S.t-B.t0;}}
+ for(let i=0;i<N;i++)if(S.V[i]>-45)act=true;B.idle=act?0:B.idle+dt;if($('auto2').checked&&B.idle>1400)launch2('L');
+ const [x,w,H]=fit('c2',400),x0=18,x1=w-18,cw=(x1-x0)/N,ty=95;
+ x.fillStyle=C.bg;txt(x,'MEDIO EXTRACELULAR',x0,22,C.sub,11);
+ for(let i=0;i<N;i++){x.fillStyle=vcol(S.V[i]);x.fillRect(x0+i*cw,ty-24,cw+.6,48);}x.strokeStyle=C.line;x.lineWidth=2;x.strokeRect(x0,ty-24,x1-x0,48);
+ for(let i=0;i<N;i++){const cx=x0+(i+.5)*cw,gN=120*S.m[i]**3*S.h[i],fN=gN*(50-S.V[i]),fK=36*S.n[i]**4*(S.V[i]-S.EK);if(fN>200){const l=cl(fN/80,8,30);arrow(x,cx,ty-24-l,cx,ty-26,C.narecov,2.5);}if(fK>150){const l=cl(fK/60,8,26);arrow(x,cx,ty+26,cx,ty+26+l,C.kopen,2.5);}
+  if(i<N-1){const a=S.gx[i]*(S.V[i]-S.V[i+1]);if(Math.abs(a)>6){const L=cl(Math.abs(a)*.9,5,cw*3),dir=a>0?1:-1;arrow(x,cx+cw/2-dir*L/2,ty,cx+cw/2+dir*L/2,ty,'#fff3a0',2.4);}}}
+ txt(x,'↓ Na⁺ entra',x0,ty-48,C.narecov,11);txt(x,'↓ K⁺ sale',x0+80,ty+60,C.kopen,11);txt(x,'→ corriente axial (circuito local)',x0+170,ty-48,C.text,11);
+ [[150,'h: Na⁺ disponible (verde) / inactivado = refractario ABSOLUTO (rojo)',i=>hc(cl(S.h[i]/.6),[110,20,20],[46,158,91])],[186,'n: K⁺ abierto (azul) = refractario RELATIVO',i=>hc(cl((S.n[i]-.3)/.5),[200,205,215],[47,111,237])]].forEach(r=>{txt(x,r[1],x0,r[0]-3,C.sub,11);for(let i=0;i<N;i++){x.fillStyle=r[2](i);x.fillRect(x0+i*cw,r[0],cw+.6,16);}});
+ const py=v=>345-(v+80)/130*110;x.fillStyle='rgba(47,111,237,.14)';x.beginPath();x.moveTo(x0,345);for(let i=0;i<N;i++)x.lineTo(x0+(i+.5)*cw,py(S.V[i]));x.lineTo(x1,345);x.fill();x.strokeStyle=C.accent;x.lineWidth=2;x.beginPath();for(let i=0;i<N;i++){const px=x0+(i+.5)*cw;i?x.lineTo(px,py(S.V[i])):x.moveTo(px,py(S.V[i]));}x.stroke();
+ x.setLineDash([4,4]);x.strokeStyle=C.sub;x.beginPath();x.moveTo(x0,py(-55));x.lineTo(x1,py(-55));x.stroke();x.setLineDash([]);txt(x,'perfil espacial de Vm a lo largo del axón (instantánea) · línea: umbral',x0,222,C.text,11);
+ const cnt=S.V.reduce((a,v)=>a+(v>-30?1:0),0),len=cnt*DX;let vel=null;const a15=B.arr[15],a45=B.arr[45];if(a15!=null&&a45!=null&&B.k!=='LR')vel=30*DX/Math.abs(a45-a15);
+ $('s2v').textContent=vel?vel.toFixed(2):'–';$('s2l').textContent=cnt?len.toFixed(1):'–';$('s2t').textContent=(cnt&&vel)?(len/vel).toFixed(2):'–';$('s2lam').textContent=(Math.sqrt(S.gx[0]/.3)*DX).toFixed(2);}};
+/* ============ TAB 3 ============ */
+let P3={};function mk3(){const S=mk(60);for(let i=0;i<60;i++)if(i%5){S.gNa[i]=0;S.gK[i]=0;S.Cm[i]=.05;S.gL[i]=.003;}return S;}
+function apply3(){const sev=+$('sev').value/100,inL=sev*.4,Rr=$('red3').checked?3:0,gx=.6*(+$('d3').value),ph=3*Math.pow(2.5,(+$('T3').value-36)/10);
+ [P3.H,P3.P].forEach(S=>{S.gx.fill(gx);S.phi=ph;});const S=P3.P;for(let i=0;i<60;i++)if(i%5){const les=i>=20&&i<40,l=les?inL:0;S.Cm[i]=.05+.95*l;S.gL[i]=.003+.297*l;S.gNa[i]=les?Rr*l*2.5:0;S.gK[i]=les?Rr*l*.75:0;}
+ const g=gx,tauH=.05/.003,lamH=Math.sqrt(g/.003),gl=.003+.297*inL,tauP=(.05+.95*inL)/gl,lamP=Math.sqrt(g/gl);P3.lamP=lamP;
+ $('s3c').textContent=tauH.toFixed(1)+' → '+tauP.toFixed(1);$('s3d').textContent=lamH.toFixed(0)+' → '+lamP.toFixed(1);$('s3e').textContent=(lamP/5).toFixed(2);}
+['sev','T3','d3','red3'].forEach(i=>$(i).addEventListener('input',()=>P3.H&&apply3()));$('red3').addEventListener('change',()=>P3.H&&apply3());
+function launch3(){P3.arrH.fill(null);P3.arrP.fill(null);P3.t0=P3.H.t;P3.stim={t0:P3.H.t,t1:P3.H.t+1};P3.idle=0;}$('go3').onclick=()=>P3.H&&launch3();
+function axon3(x,S,arr,y,lab,les,sev,w){const x0=18,x1=w-18,cw=(x1-x0)/60;txt(x,lab,x0,y-36,C.text,12);
+ for(let k=0;k<12;k++){const a=5*k+1,inL=les&&a>=20&&a<40,th=inL?1.5+9*(1-sev):10;x.fillStyle=inL&&sev>.05?hc(sev,[233,189,69],[214,69,69]):C.myelin;x.globalAlpha=inL&&sev>.05?.35+.65*(1-sev):1;x.fillRect(x0+a*cw,y-14-th,4*cw,th);x.fillRect(x0+a*cw,y+14,4*cw,th);x.globalAlpha=1;}
+ for(let i=0;i<60;i++){x.fillStyle=vcol(S.V[i]);x.fillRect(x0+i*cw,y-14,cw+.6,28);}
+ for(let i=0;i<60;i+=5){x.strokeStyle=C.text;x.globalAlpha=.4;x.lineWidth=1;x.strokeRect(x0+i*cw,y-14,cw,28);x.globalAlpha=1;}
+ for(let i=0;i<60;i++){const cx=x0+(i+.5)*cw;if(S.gNa[i]>0){const fN=S.gNa[i]*S.m[i]**3*S.h[i]*(50-S.V[i]);if(fN>(S.gNa[i]>100?200:25))arrow(x,cx,y-50,cx,y-30,C.narecov,2.5);}
+  if(i<59){const a=S.gx[i]*(S.V[i]-S.V[i+1]);if(Math.abs(a)>3){const L=cl(Math.abs(a)*.8,4,cw*4),d=a>0?1:-1;arrow(x,cx+cw/2-d*L/2,y,cx+cw/2+d*L/2,y,'#fff3a0',2.2);}}}
+ if(les){x.setLineDash([5,4]);x.strokeStyle=C.inh;x.lineWidth=1.5;x.strokeRect(x0+20*cw,y-30,20*cw,60+0);x.setLineDash([]);txt(x,'placa desmielinizante',x0+20*cw+4,y+44,C.inh,11);}
+ const py=v=>y+110-(v+80)/130*52;x.strokeStyle=C.accent;x.lineWidth=1.8;x.beginPath();for(let i=0;i<60;i++){const px=x0+(i+.5)*cw;i?x.lineTo(px,py(S.V[i])):x.moveTo(px,py(S.V[i]));}x.stroke();txt(x,'perfil de Vm (saltos nodo a nodo)',x0,y+118,C.sub,10);
+ let reach=-1;arr.forEach((v,i)=>{if(v!=null)reach=i;});return reach;}
+T.t3={enter(){if(!P3.H){P3={H:mk3(),P:mk3(),arrH:new Array(60).fill(null),arrP:new Array(60).fill(null),t0:-9,stim:{t0:-9,t1:-9},idle:0};apply3();launch3();}},
+ frame(dt){const {H,P}=P3;const n=Math.min(300,Math.max(1,Math.round(dt/1000*(+$('s3').value)/.005)));let act=false;
+ for(let k=0;k<n;k++){[H,P].forEach(S=>{S.I.fill(0);if(H.t>=P3.stim.t0&&H.t<P3.stim.t1)for(let i=0;i<3;i++)S.I[i]=40;step(S,.005);});for(let i=0;i<60;i++){if(P3.arrH[i]==null&&H.V[i]>0&&H.t>P3.t0+.3)P3.arrH[i]=H.t-P3.t0;if(P3.arrP[i]==null&&P.V[i]>0&&P.t>P3.t0+.3)P3.arrP[i]=P.t-P3.t0;}}
+ for(let i=0;i<60;i++)if(H.V[i]>-45||P.V[i]>-45)act=true;P3.idle=act?0:P3.idle+dt;if($('auto3').checked&&P3.idle>1200)launch3();
+ const sev=+$('sev').value/100;const [x,w]=fit('c3',390);const rH=axon3(x,H,P3.arrH,80,'Axón sano (mielina íntegra)',false,0,w);const rP=axon3(x,P,P3.arrP,255,'Axón con placa de esclerosis múltiple',true,sev,w);
+ const aH=P3.arrH[59],aP=P3.arrP[59],el=H.t-P3.t0;$('s3a').textContent=aH!=null?aH.toFixed(1):'…';
+ let st;if(aP!=null){const r=aP/aH;$('s3b').textContent=aP.toFixed(1)+(r>1.04?' (+'+Math.round((r-1)*100)+'%)':'');st=r>1.04?'enlentecida':'normal';}else if(el>22){$('s3b').textContent='BLOQUEADO';st='bloqueo';}else{$('s3b').textContent='…';st='';}
+ const a=$('a3');if(st==='bloqueo')a.textContent='⛔ Bloqueo de conducción en el nodo '+(Math.floor(rP/5))+' de 12: la corriente axial no llega al siguiente nodo (λ del internodo ≈ '+P3.lamP.toFixed(1)+' segm. frente a 5 de longitud). Clínica: déficit funcional (neuritis óptica, debilidad, parestesias). '+(+$('T3').value>37.5?'La fiebre/calor acorta el PA y reduce la corriente disponible en cada nodo: fenómeno de Uhthoff. Baja la temperatura y vuelve a lanzar.':'');else if(st==='enlentecida')a.textContent='🐢 Conducción enlentecida: la placa añade capacitancia y fuga, cada nodo tarda más en llegar a umbral. Clínica: ↑ latencia de potenciales evocados (p. ej. visuales). Sube la gravedad o la temperatura para ver el bloqueo.';else if(st==='normal')a.textContent='✔ Conducción normal: λ largo y Cm bajo del internodo mielinizado permiten el salto nodo a nodo (conducción saltatoria).';else a.textContent='Impulso en marcha…';}};
+/* ============ TAB 4 ============ */
+let K={S:mk(1),hist:[],ko:4,ramp:null,met:{rest:-65,pk:38,dv:90,h:.6},trk:{pk:-99,dv:0},prevPh:0,curve:null};K.S.phi=3;
+function ecg(t,ko){const Pd=1.4,tb=((t%Pd)+Pd)%Pd,g=(c,w,a)=>a*Math.exp(-Math.pow((tb-c)/w,2)),z=(a,b)=>cl((ko-a)/(b-a));
+ const pr=.16+z(6,8)*.14,pA=1-z(6.3,8),qrs=.08+z(6.5,9)*.16,qA=1-.3*z(7,10),tA=1+1.6*z(4.5,7)-.8*z(7.5,9),tW=.05-.02*z(4.5,7)+.06*z(7.5,9),qc=.1+pr;
+ let v=g(.1,.03,.15*pA)+g(qc-qrs*.35,qrs*.15,-.15)+g(qc,qrs*.22,qA)+g(qc+qrs*.35,qrs*.15,-.25*qA)+g(qc+qrs*.5+.17,tW,.3*tA);
+ const b=z(8.2,9.2);v=(1-b)*v+b*.9*Math.sin(2*Math.PI*t/.5);const f=z(9.6,10);v=(1-f)*v+f*(.5*Math.sin(2*Math.PI*5.3*t+Math.sin(t*3))+.4*Math.sin(2*Math.PI*8.1*t));return v;}
+function relax4(ko){const S=mk(1);S.phi=3;S.EK=-77+61.5*Math.log10(ko/4);for(let i=0;i<30000;i++)step(S,.01);const r={V:S.V[0],m:S.m[0],h:S.h[0],n:S.n[0]};const U=mk(1);U.phi=3;U.EK=S.EK;U.V[0]=r.V;U.m[0]=r.m;U.h[0]=r.h;U.n[0]=r.n;let pk=-99;for(let i=0;i<2500;i++){U.I[0]=U.t<1?20:0;step(U,.01);pk=Math.max(pk,U.V[0]);}return pk;}
+document.querySelectorAll('[data-k4]').forEach(b=>b.onclick=()=>{K.ramp=null;$('k4').value=b.dataset.k4;$('k4').dispatchEvent(new Event('input'));});$('ramp4').onclick=()=>{K.ramp=0;};
+const zone4=k=>k<=5.2?['normal','--exc']:k<=6.5?['hiperpotasemia LEVE','--warn']:k<=8?['hiperpotasemia MODERADA','--narecov']:['hiperpotasemia GRAVE','--inh'];
+T.t4={enter(){if(!K.curve){K.curve=[];for(let k=3;k<=10.01;k+=.5)K.curve.push([k,relax4(k)]);}},frame(dt){const S=K.S;if(K.ramp!=null){K.ramp+=dt/1000;const f=Math.min(1,K.ramp/25);K.ko=4+6*f;$('k4').value=K.ko.toFixed(1);$('v_k4').textContent=K.ko.toFixed(1).replace('.',',');if(f>=1)K.ramp=null;}else K.ko=+$('k4').value;
+ S.EK=-77+61.5*Math.log10(K.ko/4);const n=Math.min(200,Math.max(1,Math.round(dt/1000*(+$('s4').value)/.01)));
+ for(let k=0;k<n;k++){const ph=S.t%12;S.I[0]=ph<1?20:0;step(S,.01);if(S.V[0]>K.trk.pk)K.trk.pk=S.V[0];if(S.dV[0]>K.trk.dv)K.trk.dv=S.dV[0];if(ph<K.prevPh){K.met={rest:S.V[0],pk:K.trk.pk,dv:K.trk.dv,h:S.h[0]};K.trk={pk:-99,dv:0};}K.prevPh=ph;if(k%10===0){K.hist.push([S.t,S.V[0]]);}}
+ if(K.hist.length>450)K.hist.splice(0,K.hist.length-450);const M=K.met,ko=K.ko;
+ $('s4r').textContent=M.rest.toFixed(0);$('s4a').textContent=M.pk.toFixed(0);$('s4d').textContent=M.dv.toFixed(0);$('s4h').textContent=Math.round(M.h/.6*100)+' %';
+ const [x,w,H]=fit('c4a',270),yL=v=>20+(50-v)/140*230;x.strokeStyle=C.line;x.lineWidth=1;[[50,'E_Na +50',C.narecov],[-55,'umbral −55',C.warn],[S.EK,'E_K '+S.EK.toFixed(0),C.kopen]].forEach(l=>{x.strokeStyle=l[2];x.lineWidth=2;x.setLineDash(l[1][0]==='u'?[4,4]:[]);x.beginPath();x.moveTo(10,yL(l[0]));x.lineTo(w-70,yL(l[0]));x.stroke();txt(x,l[1],12,yL(l[0])-4,l[2],11);});x.setLineDash([]);
+ x.fillStyle=C.accent;x.beginPath();x.arc(w/2-20,yL(M.rest),9,0,7);x.fill();txt(x,'Vm reposo '+M.rest.toFixed(0),w/2-5,yL(M.rest)+4,C.text,11);arrow(x,w/2-20,yL(S.EK)-2,w/2-20,yL(M.rest)+12,C.sub,1.5);
+ x.strokeStyle=C.line;x.strokeRect(w-48,20,22,230);const hf=cl(M.h/.6);x.fillStyle=hf>.5?C.naopen:hf>.2?C.narecov:C.nainact;x.fillRect(w-48,250-230*hf,22,230*hf);txt(x,'h',w-42,266,C.text,12);txt(x,'Na⁺ libres',w-62,14,C.sub,10);
+ const [y,W,HH]=fit('c4b',270),yV=v=>20+(50-v)/130*220,win=40,tn=S.t;y.setLineDash([4,4]);y.strokeStyle=C.warn;y.beginPath();y.moveTo(0,yV(-55));y.lineTo(W,yV(-55));y.stroke();y.setLineDash([]);txt(y,'umbral',6,yV(-55)-4,C.warn);y.strokeStyle=C.kopen;y.beginPath();y.moveTo(0,yV(S.EK));y.lineTo(W,yV(S.EK));y.stroke();txt(y,'E_K',6,yV(S.EK)-4,C.kopen);
+ for(let k=Math.floor((tn-win)/12);k<=Math.ceil(tn/12);k++){const xx=W*(k*12-(tn-win))/win;y.strokeStyle=C.line;y.beginPath();y.moveTo(xx,10);y.lineTo(xx,HH);y.stroke();txt(y,'S',xx+2,HH-4,C.sub,10);}
+ y.strokeStyle=C.accent;y.lineWidth=2.2;y.beginPath();let st=false;K.hist.forEach(p=>{if(p[0]<tn-win)return;const px=W*(p[0]-(tn-win))/win,py=yV(p[1]);st?y.lineTo(px,py):(y.moveTo(px,py),st=true);});y.stroke();txt(y,'Vm con estímulo estándar cada 12 ms (S): fíjate en el pico y en el nivel de reposo',6,12,C.text,11);
+ const [e,EW,EH]=fit('c4c',180),rt=RT/1000,zn=zone4(ko);e.strokeStyle=C.line;e.beginPath();e.moveTo(0,EH*.6);e.lineTo(EW,EH*.6);e.stroke();e.strokeStyle=ko>8.2?C.inh:ko>5.2?C.warn:C.exc;e.lineWidth=2;e.beginPath();for(let i=0;i<=EW;i+=2){const t=rt-5+5*i/EW,py=EH*.6-ecg(t,ko)*EH*.45;i?e.lineTo(i,py):e.moveTo(i,py);}e.stroke();
+ txt(e,'ECG esquemático · '+zn[0]+(ko>9.6?' · FV/asistolia':ko>8.2?' · onda sinusoidal':ko>6.5?' · QRS ancho, P aplanada':ko>5.2?' · T picudas':''),6,14,C.text,11);
+ const [h,HW,HHt]=fit('c4d',180),Pd=1.4,tb=((rt%Pd)+Pd)%Pd,contr=cl((M.pk+12)/50),vf=ko>9.6,pulse=vf?.03*Math.sin(rt*40):contr*.14*Math.exp(-Math.pow((tb-.3)/.09,2));h.save();h.translate(HW/2,HHt/2+4);h.scale(1.25+pulse*1.6,1.25+pulse*1.6);h.fillStyle=vf?C.inh:hc(contr,[120,60,60],[214,69,69]);h.beginPath();h.moveTo(0,-10);h.bezierCurveTo(0,-40,-45,-40,-45,-8);h.bezierCurveTo(-45,22,-10,35,0,52);h.bezierCurveTo(10,35,45,22,45,-8);h.bezierCurveTo(45,-40,0,-40,0,-10);h.fill();h.restore();txt(h,'contractilidad ≈ '+Math.round(vf?0:contr*100)+' %',HW/2,16,C.text,12,'center');txt(h,vf?'sin bombeo eficaz':'latido esquemático',HW/2,HHt-6,C.sub,11,'center');
+ const [q,QW,QH]=fit('c4e',190),X=k=>40+(QW-60)*(k-3)/7,Y=v=>QH-30-(v+50)/100*(QH-50);[[3,5.2,'rgba(46,158,91,.15)'],[5.2,6.5,'rgba(224,138,30,.15)'],[6.5,8,'rgba(224,138,30,.28)'],[8,10,'rgba(214,69,69,.2)']].forEach(b=>{q.fillStyle=b[2];q.fillRect(X(b[0]),10,X(b[1])-X(b[0]),QH-40);});
+ q.setLineDash([4,4]);q.strokeStyle=C.sub;q.beginPath();q.moveTo(40,Y(0));q.lineTo(QW-20,Y(0));q.stroke();q.setLineDash([]);txt(q,'0 mV: por debajo no hay verdadero PA',44,Y(0)-4,C.sub,10);txt(q,'pico (mV)',4,12,C.text,10);for(let k=3;k<=10;k++)txt(q,k+'',X(k),QH-14,C.sub,10,'center');txt(q,'[K⁺]o (mM)',QW/2,QH-2,C.sub,11,'center');
+ if(K.curve){q.strokeStyle=C.accent;q.lineWidth=2.4;q.beginPath();K.curve.forEach((p,i)=>{i?q.lineTo(X(p[0]),Y(p[1])):q.moveTo(X(p[0]),Y(p[1]));});q.stroke();}q.strokeStyle=C.text;q.lineWidth=2;q.beginPath();q.moveTo(X(ko),10);q.lineTo(X(ko),QH-30);q.stroke();
+ const am={'normal':'Reposo ≈ −65 mV, h alto, PA completo. ECG normal.','hiperpotasemia LEVE':'E_K y Vm se acercan al umbral: ↑ excitabilidad inicial (ectopias), repolarización más rápida → ondas T altas y picudas.','hiperpotasemia MODERADA':'Despolarización sostenida inactiva Na⁺ (h↓): PA más pequeño y con subida lenta → conducción lenta: QRS ancho, PR largo, P aplanada. Menor entrada de Ca²⁺ → menor contractilidad.','hiperpotasemia GRAVE':'Casi todos los Na⁺ inactivados: bloqueo de despolarización → onda sinusoidal, bradiarritmia, fibrilación o asistolia; sin bombeo eficaz (fallo agudo de la función cardiaca).'};$('a4').textContent='⚠ '+am[zn[0]];}};
+/* ============ TAB 5 ============ */
+const N5=50,D={V:new Float64Array(N5).fill(-70),syn:[],ev:[],sched:[],t:0,ref:0,spk:[],hist:[],tool:'exc',sel:null,sp:0,last:0},GE=.55,GI=.8;
+function addSyn(i,type){const s={i,type,rel:[]};D.syn.push(s);return s;}function fire5(s){s.rel.push(D.t);D.ev.push({t:D.t,type:s.type,i:s.i});D.sel=s;}
+function clear5(){D.syn.length=0;D.ev.length=0;D.sched.length=0;D.sel=null;}
+$('toolE').onclick=()=>{D.tool='exc';$('toolE').classList.add('sel');$('toolI').classList.remove('sel');};$('toolI').onclick=()=>{D.tool='inh';$('toolI').classList.add('sel');$('toolE').classList.remove('sel');};
+$('fireAll').onclick=()=>D.syn.forEach(fire5);$('fireE').onclick=()=>D.syn.filter(s=>s.type==='exc').forEach(fire5);$('clr5').onclick=clear5;
+$('pSp').onclick=()=>{clear5();[38,41,44,47].forEach(i=>addSyn(i,'exc'));D.syn.forEach(fire5);};
+$('pTe').onclick=()=>{clear5();const s=addSyn(46,"exc"),T=1000/(+$('h5').value);for(let k=0;k<6;k++)D.sched.push({t:D.t+k*T,s});};
+$('pSh').onclick=()=>{clear5();const e=addSyn(41,"exc"),i=addSyn(44,"inh");fire5(e);fire5(i);};
+$('c5a').addEventListener('pointerdown',ev=>{const c=$('c5a'),r=c.getBoundingClientRect(),px=ev.clientX-r.left,w=r.width,x0=30,x1=w-150;const i=Math.round((px-x0)/(x1-x0)*(N5-1));if(i<0||i>N5-3)return;let s=D.syn.find(q=>Math.abs(q.i-i)<=2);if(!s)s=addSyn(i,D.tool);fire5(s);});
+function adv5(ms){const lam=+$('l5').value,tau=+$('t5s').value,Dc=lam*lam/tau,dt=Math.min(.05,.35/Dc),cs=3;let rem=ms;const d=new Float64Array(N5),V=D.V;
+ while(rem>0){const h=Math.min(dt,rem);rem-=h;while(D.sched.length&&D.sched[0].t<=D.t){fire5(D.sched[0].s);D.sched.shift();}
+  if($('train5').checked&&D.sel&&D.t-D.last>=1000/(+$('h5').value)){fire5(D.sel);D.last=D.t;}
+  const gE=new Float64Array(N5),gI=new Float64Array(N5);D.syn.forEach(s=>{s.rel=s.rel.filter(r=>D.t-r<40);s.rel.forEach(r=>{const q=D.t-r;if(q>0){const ts=s.type==='exc'?2:4,a=(q/ts)*Math.exp(1-q/ts);s.type==='exc'?gE[s.i]+=GE*a:gI[s.i]+=GI*a;}});});
+  for(let i=0;i<N5;i++){const l=i>0?V[i-1]:V[0],r=i<N5-1?V[i+1]:V[i];let q=(-70-V[i])/tau+Dc*(l+r-2*V[i]);if(i===N5-1)q=((-70-V[i])/tau+Dc*(l-V[i]))/cs;d[i]=q+gE[i]*(0-V[i])+gI[i]*(-85-V[i]);}
+  for(let i=0;i<N5;i++)V[i]+=h*d[i];D.t+=h;if(V[N5-1]>-55&&D.t>D.ref){D.sp++;D.spk.push(D.t);D.ref=D.t+18;V[N5-1]=-80;}
+  if((D.t*2)%1<h*2)D.hist.push([D.t,V[N5-1],D.sel?V[D.sel.i]:V[25]]);}
+ if(D.hist.length>600)D.hist.splice(0,D.hist.length-600);D.ev=D.ev.filter(e=>D.t-e.t<200);D.spk=D.spk.filter(t=>D.t-t<200);}
+function gnow(s){let g=0;s.rel.forEach(r=>{const q=D.t-r;if(q>0){const ts=s.type==='exc'?2:4;g+=(q/ts)*Math.exp(1-q/ts);}});return cl(g);}
+T.t5={frame(dt){adv5(dt/1000*(+$('s5').value));const V=D.V,[x,w,H]=fit('c5a',330),x0=30,x1=w-150,ty=190,X=i=>x0+(x1-x0)*i/(N5-1),lam=+$('l5').value;
+ txt(x,'DENDRITA (haz clic para colocar/disparar una sinapsis)',x0,16,C.text,12);
+ for(let i=0;i<N5-1;i++){const t=cl((V[i]+72)/22);x.fillStyle='hsl('+(240-190*t)+',70%,'+(28+30*t)+'%)';x.fillRect(X(i),ty-14,X(1)-X(0)+.7,28);}x.strokeStyle=C.line;x.strokeRect(x0,ty-14,x1-x0,28);
+ const sx=x1+50,sv=V[N5-1],st=cl((sv+72)/22);x.fillStyle='hsl('+(240-190*st)+',70%,'+(28+30*st)+'%)';x.beginPath();x.arc(sx,ty,44,0,7);x.fill();x.strokeStyle=C.line;x.stroke();txt(x,'SOMA',sx,ty-4,'#fff',12,'center');txt(x,sv.toFixed(0)+' mV',sx,ty+14,'#fff',12,'center');
+ x.strokeStyle=C.rest;x.lineWidth=7;x.beginPath();x.moveTo(sx+44,ty);x.lineTo(w-6,ty);x.stroke();txt(x,'cono axónico → axón',sx+44,ty-14,C.sub,11);
+ D.spk.forEach(t=>{const pr=(D.t-t)/8;if(pr<1){x.fillStyle=C.warn;x.shadowColor=C.warn;x.shadowBlur=14;x.beginPath();x.arc(sx+44+pr*(w-sx-60),ty,9,0,7);x.fill();x.shadowBlur=0;}});
+ txt(x,'⚡ '+D.sp+' PA',w-8,16,C.warn,13,'right');
+ D.syn.forEach(s=>{const sx2=X(s.i),by=ty-82,g=gnow(s),col=s.type==='exc'?C.exc:C.inh;x.fillStyle=col;x.beginPath();x.arc(sx2,by,13,0,7);x.fill();txt(x,s.type==='exc'?'Glu':'GABA',sx2,by+4,'#fff',9,'center');x.fillRect(sx2-3,by+12,6,20);
+  x.fillStyle=C.prot;x.fillRect(sx2-17,ty-20,10,8);x.fillRect(sx2+7,ty-20,10,8);x.strokeStyle=col;x.lineWidth=3;const o=g*7;x.beginPath();x.moveTo(sx2-7,ty-14);x.lineTo(sx2-7+(7-o)*0+ (g>.1?-0:0),ty-14);x.stroke();x.fillStyle=g>.1?col:'rgba(0,0,0,0)';if(g>.1)x.fillRect(sx2-7,ty-20,14,8);
+  s.rel.forEach(r=>{const a=D.t-r;if(a<.5){x.globalAlpha=1-a*2;x.fillStyle=col;x.beginPath();x.arc(sx2,by,13+a*30,0,7);x.fill();x.globalAlpha=1;}if(a<3){const f=cl(a/1.4);for(let k=0;k<4;k++){x.fillStyle=s.type==='exc'?'#d9e84a':'#b07be0';x.beginPath();x.arc(sx2+(k-1.5)*5,by+34+f*(ty-by-60),3,0,7);x.fill();}}});
+  if(g>.08){for(let k=0;k<3;k++){const f=((RT/160+k/3+s.i)%1);x.fillStyle=s.type==='exc'?C.narecov:C.exc;x.beginPath();x.arc(sx2+(k-1)*4,ty-60+f*55,4,0,7);x.fill();txt(x,s.type==='exc'?'+':'−',sx2+(k-1)*4,ty-57+f*55,'#fff',9,'center');}}
+  if(s===D.sel)txt(x,'●',sx2,by-18,C.warn,12,'center');});
+ if(D.syn.length){txt(x,'Na⁺ entra (EPSP) / Cl⁻ entra (IPSP) por canales abiertos por el neurotransmisor',x0,H-8-0,C.sub,10);}
+ const py=v=>H-30-cl((v+80)/40)*70;x.strokeStyle=C.accent;x.lineWidth=2;x.beginPath();for(let i=0;i<N5;i++){i?x.lineTo(X(i),py(V[i])):x.moveTo(X(i),py(V[i]));}x.stroke();x.setLineDash([4,4]);x.strokeStyle=C.warn;x.beginPath();x.moveTo(x0,py(-55));x.lineTo(x1,py(-55));x.stroke();x.setLineDash([]);txt(x,'perfil espacial de Vm (decae con la distancia)',x0,H-76-0,C.text,11);txt(x,'umbral −55',x1-70,py(-55)-4,C.warn,10);
+ if(D.sel){const a=X(D.sel.i);arrow(x,a,H-8,a+X(lam)-X(0),H-8,C.text,1.5);txt(x,'λ',a+(X(lam)-X(0))/2,H-12,C.text,11,'center');}
+ const [y,W,HH]=fit('c5b',230),win=160,tn=D.t,yV=v=>12+(-35-v)/50*170,X2=t=>W*(t-(tn-win))/win;y.setLineDash([4,4]);y.strokeStyle=C.warn;y.beginPath();y.moveTo(0,yV(-55));y.lineTo(W,yV(-55));y.stroke();y.setLineDash([]);txt(y,'umbral del cono (−55 mV)',6,yV(-55)-4,C.warn);y.strokeStyle=C.line;y.beginPath();y.moveTo(0,yV(-70));y.lineTo(W,yV(-70));y.stroke();txt(y,'reposo −70',6,yV(-70)-4,C.sub);
+ [[2,C.exc,1.2],[1,C.accent,2.6]].forEach(q=>{y.strokeStyle=q[1];y.lineWidth=q[2];if(q[0]===2)y.globalAlpha=.6;y.beginPath();let s=false;D.hist.forEach(p=>{if(p[0]<tn-win)return;const px=X2(p[0]),py2=yV(Math.min(-34,p[q[0]]));s?y.lineTo(px,py2):(y.moveTo(px,py2),s=true);});y.stroke();y.globalAlpha=1;});
+ D.spk.forEach(t=>{const xx=X2(t);y.strokeStyle=C.warn;y.lineWidth=2;y.beginPath();y.moveTo(xx,10);y.lineTo(xx,yV(-60));y.stroke();txt(y,'⚡PA',xx+2,22,C.warn,10);});
+ D.ev.forEach(e=>{const xx=X2(e.t);y.fillStyle=e.type==='exc'?C.exc:C.inh;y.beginPath();y.moveTo(xx,HH-4);y.lineTo(xx-5,HH-16);y.lineTo(xx+5,HH-16);y.fill();});
+ txt(y,'Vm del soma (azul) · Vm local en la última sinapsis (verde) · ▲ = liberación de neurotransmisor',6,HH-22,C.sub,10);
+ $('s5v').textContent=V[N5-1].toFixed(1);$('s5s').textContent=D.sp;}};
+/* ============ ROUTER ============ */
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#nav button').forEach(q=>q.classList.toggle('on',q===b));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===b.dataset.t));cur=b.dataset.t;if(T[cur].enter)T[cur].enter();window.scrollTo(0,0);});
+let last=0,fc=0;function loop(now){const dt=Math.min(60,now-last||16);last=now;RT=now;if(fc++%25===0)refreshC();try{T[cur].frame(dt);}catch(e){console.error(e);}requestAnimationFrame(loop);}
+refreshC();reset1();reset2();T.t3.enter();requestAnimationFrame(loop);
+</script></body></html>

@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Interacciones moleculares: de los iones al pulmón</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Public+Sans:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#EDF1F4; --surface:#FFFFFF; --ink:#12202B; --muted:#56687A; --line:#D0DAE2; --soft:#F4F7F9;
+  --blue:#3157E6; --red:#D8323A; --violet:#7B45E8; --green:#12996A; --orange:#D9781A; --magenta:#B12FC6;
+  --stage:#0A1520; --stage2:#12202D; --stage-ink:#C9D6E2;
+  --radius:10px;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#0B131A; --surface:#141F29; --ink:#E5EDF3; --muted:#8FA3B3; --line:#263846; --soft:#101A22;
+   --blue:#7C98FF; --red:#FF6B72; --violet:#A47DFF; --green:#3ED6A0; --orange:#FFA24A; --magenta:#DA6BEB; }
+}
+:root[data-theme="dark"]{ --bg:#0B131A; --surface:#141F29; --ink:#E5EDF3; --muted:#8FA3B3; --line:#263846; --soft:#101A22;
+   --blue:#7C98FF; --red:#FF6B72; --violet:#A47DFF; --green:#3ED6A0; --orange:#FFA24A; --magenta:#DA6BEB; }
+html{height:auto;scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.55 "Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:"Bricolage Grotesque","Public Sans",system-ui,sans-serif;line-height:1.15;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:18px 16px 60px}
+header{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:14px}
+header h1{font-size:clamp(26px,4vw,40px);font-weight:700;letter-spacing:-.01em}
+header p{margin:6px 0 0;color:var(--muted);max-width:62ch}
+.speedctl{display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+.speedctl>span{font-size:12.5px;font-weight:600;color:var(--muted)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 16px;border-bottom:1px solid var(--line);padding-bottom:0}
+.tabs button{appearance:none;border:1px solid transparent;border-bottom:none;background:transparent;color:var(--muted);font:600 14px "Public Sans",system-ui,sans-serif;padding:10px 16px;border-radius:9px 9px 0 0;cursor:pointer;margin-bottom:-1px;white-space:nowrap}
+.tabs button small{display:block;font-weight:400;font-size:11.5px;opacity:.85}
+.tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.tabs button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.panel{display:none}.panel.on{display:block}
+.grid2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:16px;align-items:start}
+.grid3{display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,1fr) minmax(0,1.05fr);gap:16px;align-items:start}
+@media (max-width:1020px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+.stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 14px 12px;min-width:0}
+.card h2{font-size:18px;margin-bottom:4px}
+.card h3{font-size:15px;margin:12px 0 4px}
+.card p{margin:6px 0}
+.sub{color:var(--muted);font-size:13.5px}
+.stagewrap{overflow-x:auto;border-radius:8px;background:var(--stage)}
+#cvRad{max-width:520px;margin:0 auto}
+canvas{display:block;width:100%;height:auto;background:var(--stage);border-radius:8px}
+.ctl{display:block;margin:10px 0}
+.ctl>span{display:flex;justify-content:space-between;font-weight:600;font-size:13.5px;margin-bottom:2px}
+.ctl b{font-weight:600;color:var(--blue)}
+input[type=range]{width:100%;accent-color:var(--blue);margin:4px 0}
+select{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.seg button,.btn{appearance:none;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:500 13px "Public Sans",system-ui,sans-serif;padding:7px 11px;border-radius:8px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.seg button:disabled{opacity:.4;cursor:not-allowed}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn:hover{filter:brightness(.96)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.checks{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:13.5px}
+.checks label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px;margin-top:8px}
+.kv dt{color:var(--muted);min-width:0}.kv dd{margin:0;font-weight:600;text-align:right}
+.callout{border-left:4px solid var(--blue);background:var(--soft);padding:9px 12px;border-radius:0 8px 8px 0;font-size:13.5px;margin:10px 0}
+.callout.warn{border-color:var(--orange)}
+.callout b{font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.cap{font-size:13px;color:var(--muted);margin:8px 2px 2px}
+.atomcap{min-height:8.4em;font-size:13.5px;margin-top:8px}
+.capdim{color:var(--muted);margin:0}
+.capsteps{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+.capsteps li{color:var(--muted);opacity:.5}
+.capsteps li.past{color:var(--ink);opacity:1}
+.capsteps li.now{color:var(--blue);opacity:1;font-weight:600}
+.capsteps li.next{color:var(--muted);opacity:.5}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--muted);font-size:12.5px}
+.slide{display:inline-block;font-size:11.5px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:0 5px;margin-left:4px;white-space:nowrap}
+.formula{font-family:"Public Sans",system-ui;background:var(--soft);border-radius:8px;padding:8px 12px;margin:8px 0;font-size:14.5px}
+.res{font-weight:600;color:var(--blue)}
+details{margin-top:14px}
+summary{cursor:pointer;font-weight:600}
+.gloss{columns:2 240px;font-size:13.5px;margin-top:8px}
+.gloss div{break-inside:avoid;margin-bottom:4px}
+footer{margin-top:26px;color:var(--muted);font-size:12.5px;max-width:90ch}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{appearance:none;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:500 12.5px "Public Sans",system-ui,sans-serif;padding:6px 10px;border-radius:999px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.chip small{display:block;font-weight:400;opacity:.85;font-size:10.5px}
+.pill{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--soft);border:1px solid var(--line);color:var(--muted)}
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:640px){.twocol{grid-template-columns:1fr}}
+.molgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+.molcard{border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--soft);text-align:center;cursor:pointer}
+.molcard[aria-pressed="true"]{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue) inset}
+.molcard b{display:block;font-size:13.5px}
+.molcard .f{color:var(--muted);font-size:12px;display:block}
+.molcard .p{margin-top:4px;font-size:12px;font-weight:700;color:var(--blue);display:block}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Interacciones moleculares: de los iones al pulmón</h1>
+    <p>Segunda parte de <em>T1 · L3</em>: energía de los enlaces, interacción iónica, dipolos y fuerzas de Van der Waals, disolución, puente de hidrógeno y tensión superficial — hasta el surfactante pulmonar y el síndrome de distrés respiratorio (RDS). Cada bloque indica la diapositiva correspondiente.</p>
+  </div>
+  <div class="speedctl">
+    <span>Velocidad de las animaciones</span>
+    <div class="seg" id="speedSeg">
+      <button data-s="0.25" aria-pressed="false">0,25×</button>
+      <button data-s="0.5" aria-pressed="false">0,5×</button>
+      <button data-s="1" aria-pressed="true">1×</button>
+    </div>
+  </div>
+</header>
+<nav class="tabs" role="tablist" aria-label="Módulos del simulador">
+  <button role="tab" aria-selected="true" data-tab="en">1 · Energía de enlace<small>diap. 19, 21</small></button>
+  <button role="tab" aria-selected="false" data-tab="ion">2 · Interacción iónica<small>diap. 22–24</small></button>
+  <button role="tab" aria-selected="false" data-tab="dip">3 · Dipolos y Van der Waals<small>diap. 25–27</small></button>
+  <button role="tab" aria-selected="false" data-tab="sol">4 · Disolución<small>diap. 28–31</small></button>
+  <button role="tab" aria-selected="false" data-tab="hb">5 · Puente de hidrógeno<small>diap. 33</small></button>
+  <button role="tab" aria-selected="false" data-tab="st">6 · Tensión superficial y RDS<small>diap. 34–36</small></button>
+  <button role="tab" aria-selected="false" data-tab="bio">7 · Ejemplos biológicos<small>contenido ampliado</small></button>
+</nav>
+
+<!-- ============ TAB 1: ENERGÍA DE ENLACE ============ -->
+<section id="tab-en" class="panel on" role="tabpanel">
+ <div class="grid2">
+  <div class="card">
+    <h2>¿Qué tan fuerte es cada tipo de enlace? <span class="slide">diap. 19 · 21</span></h2>
+    <p class="sub">Energía necesaria para romper un enlace o interacción, en electronvoltios (eV). La escala es logarítmica: cada división multiplica por 10. La línea punteada marca la energía térmica media a 37 °C, E_T = k_B·T — el «empujón» aleatorio que reciben continuamente las moléculas del cuerpo.</p>
+    <div class="stagewrap"><canvas id="cvBonds" aria-label="Comparación de energías de enlace"></canvas></div>
+    <p class="cap" id="bondsCap"></p>
+  </div>
+  <div class="stack">
+    <div class="card">
+      <h2>Temperatura corporal</h2>
+      <label class="ctl"><span>Temperatura <b id="o-T">37 °C</b></span><input type="range" id="tempSlider" min="0" max="45" value="37"></label>
+      <dl class="kv" id="readoutEn"></dl>
+      <div id="notesEn"></div>
+    </div>
+    <div class="card">
+      <h2>Tabla de la diapositiva 21</h2>
+      <table id="tabBonds"></table>
+      <p class="sub">1 eV = 1,60 × 10⁻¹⁹ J · N_A = 6,02 × 10²³ mol⁻¹ · 1 cal = 4,187 J</p>
+    </div>
+  </div>
+ </div>
+</section>
+
+<!-- ============ TAB 2: INTERACCIÓN IÓNICA ============ -->
+<section id="tab-ion" class="panel" role="tabpanel">
+ <div class="grid2">
+  <div class="stack">
+   <div class="card">
+     <h2>Energía potencial entre dos iones <span class="slide">diap. 22–24</span></h2>
+     <p class="sub">Curva de energía potencial E_p(r) = k·q₁q₂/r (Coulomb) más un término de repulsión de corto alcance que impide que los iones se fundan. El mínimo define la distancia de enlace r₀ y la energía de enlace W. El punto blanco es la posición real de la simulación de abajo.</p>
+     <div class="stagewrap"><canvas id="cvIonic" aria-label="Energía potencial iónica"></canvas></div>
+   </div>
+   <div class="card">
+     <h2>Simulación: dos iones de verdad moviéndose <span class="pill">dinámica, no solo un dibujo</span></h2>
+     <p class="sub">Esto no es una animación fija: en cada instante se calcula la fuerza real F = −dE_p/dr y los iones se mueven según esa fuerza, como en una simulación de dinámica molecular simplificada.</p>
+     <div class="stagewrap"><canvas id="cvIonAnim" aria-label="Simulación dinámica de dos iones"></canvas></div>
+     <div class="chips" id="ionModeChips">
+       <button class="chip" data-m="manual" aria-pressed="true">Modo manual (deslizador)</button>
+       <button class="chip" data-m="dyn" aria-pressed="false">Modo dinámico (simular)</button>
+     </div>
+     <div class="row" id="dynButtons" style="display:none">
+       <button class="btn primary" id="btnRelease">Soltar desde 5 Å</button>
+       <button class="btn" id="btnKick1">Patada térmica ×1 (37 °C)</button>
+       <button class="btn" id="btnKick100">Patada térmica ×100</button>
+       <button class="btn" id="btnReset">Reiniciar en r₀</button>
+     </div>
+     <p class="cap" id="dynCap"></p>
+   </div>
+  </div>
+  <div class="stack">
+    <div class="card">
+      <h2>Controles</h2>
+      <label class="ctl"><span>Carga q₁ <b id="o-q1">+1 e</b></span><input type="range" id="q1" min="-2" max="2" step="1" value="1"></label>
+      <label class="ctl"><span>Carga q₂ <b id="o-q2">−1 e</b></span><input type="range" id="q2" min="-2" max="2" step="1" value="-1"></label>
+      <label class="ctl" id="rIonWrap"><span>Distancia r <b id="o-r">2,36 Å</b></span><input type="range" id="rIon" min="150" max="800" value="236"></label>
+      <div class="row"><button class="btn" id="btnNaCl">Ejemplo: Na⁺Cl⁻</button><button class="btn" id="btnKCl">Ejemplo: repulsión K⁺K⁺</button></div>
+      <dl class="kv" id="readoutIon"></dl>
+      <div id="notesIon"></div>
+    </div>
+  </div>
+ </div>
+</section>
+
+<!-- ============ TAB 3: DIPOLOS Y VAN DER WAALS ============ -->
+<section id="tab-dip" class="panel" role="tabpanel">
+ <div class="grid2">
+  <div class="stack">
+    <div class="card">
+      <h2>Molécula apolar y molécula polar <span class="slide">diap. 25</span></h2>
+      <p class="sub">Cuando el centro de carga positiva y negativa no coinciden, la molécula tiene un momento dipolar p&#x20D7; = d·q (en Debye). Elige una molécula:</p>
+      <div class="molgrid" id="molGrid"></div>
+      <div class="stagewrap"><canvas id="cvDipole" aria-label="Molécula polar o apolar"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>¿Cómo decae la interacción con la distancia? <span class="slide">diap. 27</span></h2>
+      <p class="sub">Comparación en escala log–log: la atracción entre iones (∝ 1/r) llega mucho más lejos que la ion-dipolo (∝ 1/r²) y ésta más lejos que la dipolo-dipolo (∝ 1/r³). Por eso las fuerzas de Van der Waals solo importan a muy corta distancia.</p>
+      <div class="stagewrap"><canvas id="cvVdw" aria-label="Comparación de decaimiento de interacciones"></canvas></div>
+      <div class="checks">
+        <label><input type="checkbox" id="showIonIon" checked> Ion–ion (1/r)</label>
+        <label><input type="checkbox" id="showIonDip" checked> Ion–dipolo (1/r²)</label>
+        <label><input type="checkbox" id="showDipDip" checked> Dipolo–dipolo (1/r³)</label>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Interacciones ion-dipolo y dipolo-dipolo</h2>
+      <div class="stagewrap"><canvas id="cvVdwField" aria-label="Campo de ion-dipolo y dipolo-dipolo"></canvas></div>
+      <p class="sub">Representación esquemática de las líneas de campo, como en la diapositiva 27.</p>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card">
+      <h2>Controles</h2>
+      <label class="ctl"><span>Distancia r <b id="o-rvdw">3,0 Å</b></span><input type="range" id="rVdw" min="2.5" max="12" step="0.1" value="3"></label>
+      <dl class="kv" id="readoutDip"></dl>
+      <div id="notesDip"></div>
+    </div>
+  </div>
+ </div>
+</section>
+
+<!-- ============ TAB 4: DISOLUCIÓN ============ -->
+<section id="tab-sol" class="panel" role="tabpanel">
+ <div class="grid2">
+  <div class="stack">
+    <div class="card">
+      <h2>Simulación: ¿se disuelve o no? <span class="slide">diap. 28–30</span> <span class="pill">simulación real</span></h2>
+      <p class="sub">Dos parejas de iones idénticas, una en el aire (sin disolvente) y otra rodeada por el disolvente que elijas. Al pulsar «Disolver», las moléculas del disolvente giran para orientarse hacia los iones (apantallando el campo, F_medio = F_aire/κ) y luego se da la misma «patada» térmica a los dos lados. Mira cuál se separa.</p>
+      <div class="stagewrap"><canvas id="cvDielectric" aria-label="Ion en aire y en el disolvente elegido"></canvas></div>
+      <div class="row"><button class="btn primary" id="btnDisolver">Disolver (orientar dipolos + agitar a 37 °C)</button><button class="btn" id="btnDielReset">Reiniciar</button></div>
+      <p class="cap" id="dielCap"></p>
+    </div>
+    <div class="card">
+      <h2>Solubilidad del KCl según el disolvente <span class="slide">diap. 31</span></h2>
+      <div class="stagewrap"><canvas id="cvSolub" aria-label="Solubilidad frente a 1/kappa"></canvas></div>
+      <p class="sub" id="o2note">El O₂ no es un dipolo: sus electrones se reparten simétricamente, así que su disolución en agua no sigue esta misma tendencia electrostática — depende de fuerzas de dispersión mucho más débiles. Por eso el O₂ es tan poco soluble en agua a pesar de la κ tan alta del agua.</p>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card">
+      <h2>Elige un disolvente</h2>
+      <div class="chips" id="solventChips"></div>
+      <dl class="kv" id="readoutSol"></dl>
+      <div id="notesSol"></div>
+    </div>
+  </div>
+ </div>
+</section>
+
+<!-- ============ TAB 5: PUENTE DE HIDRÓGENO ============ -->
+<section id="tab-hb" class="panel" role="tabpanel">
+ <div class="grid2">
+  <div class="stack">
+    <div class="card">
+      <h2>Un enlace especial entre dipolos <span class="slide">diap. 33</span></h2>
+      <p class="sub">El puente de hidrógeno es una interacción dipolo-dipolo especialmente intensa: un átomo de H, unido covalentemente a un átomo muy electronegativo (O, N, F), queda casi desprovisto de su nube electrónica y es atraído con fuerza por otro átomo electronegativo cercano. Su energía (≈ 0,2 eV) es de 5 a 10 veces mayor que una interacción dipolo-dipolo normal.</p>
+      <div class="stagewrap"><canvas id="cvHBond" aria-label="Geometría del puente de hidrógeno"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Red de puentes de hidrógeno en el agua líquida</h2>
+      <p class="sub">Simulación esquemática: cada molécula de agua puede formar hasta 4 puentes de H. Con más agitación térmica, los puentes se rompen y se reforman constantemente.</p>
+      <div class="stagewrap"><canvas id="cvWaterNet" aria-label="Red de puentes de hidrógeno"></canvas></div>
+      <label class="ctl"><span>Agitación térmica <b id="o-agit">37 °C (líquido)</b></span><input type="range" id="agitSlider" min="-20" max="120" value="37"></label>
+      <dl class="kv" id="readoutHB"></dl>
+    </div>
+    <div class="card">
+      <h2>Estabilidad de la doble hélice del ADN</h2>
+      <div class="stagewrap"><canvas id="cvBasePair" aria-label="Pares de bases del ADN"></canvas></div>
+      <p class="sub">A–T forma 2 puentes de H; G–C forma 3 — por eso la unión G–C es algo más estable.</p>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card">
+      <h2>Por qué importa</h2>
+      <ul class="ul" style="margin:6px 0;padding-left:18px;font-size:13.5px;line-height:1.7">
+        <li>Explica muchas propiedades anómalas del agua (punto de ebullición, calor específico, que el hielo flote…).</li>
+        <li>Mantiene la estructura tridimensional nativa de las proteínas.</li>
+        <li>Estabiliza la doble hélice del ADN: los pares de bases A–T y G–C se unen por puentes de H.</li>
+      </ul>
+    </div>
+  </div>
+ </div>
+</section>
+
+<!-- ============ TAB 6: TENSIÓN SUPERFICIAL Y RDS ============ -->
+<section id="tab-st" class="panel" role="tabpanel">
+ <div class="grid2">
+  <div class="stack">
+    <div class="card">
+      <h2>¿Por qué cuesta energía crear superficie? <span class="slide">diap. 34</span></h2>
+      <p class="sub">Una molécula en el interior del líquido está rodeada por todos lados; una molécula en la superficie tiene menos vecinos y una energía más alta. Por eso el sistema minimiza su superficie (de ahí la forma esférica de gotas y burbujas) y cuesta energía ΔE = ΔS·σ aumentarla.</p>
+      <div class="stagewrap"><canvas id="cvSurfMol" aria-label="Moléculas en superficie frente a interior"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Simulación: dos alvéolos conectados <span class="slide">diap. 35–36</span> <span class="pill">simulación real</span></h2>
+      <p class="sub">Un alvéolo pequeño y uno grande, conectados por la misma vía aérea. En cada instante se calcula P = 2σ/r en los dos y el aire fluye del de mayor presión al de menor — como en un globo pequeño conectado a uno grande. Sin surfactante, σ es igual en ambos y el pequeño, al tener más presión, se vacía en el grande. Con surfactante, σ baja más cuanto más pequeño es el alvéolo, así que las presiones se igualan y el sistema se estabiliza.</p>
+      <div class="stagewrap"><canvas id="cvAlveoli" aria-label="Simulación de dos alvéolos conectados"></canvas></div>
+      <div class="chips" id="alvChips">
+        <button class="chip" data-s="0" aria-pressed="true">Sin surfactante</button>
+        <button class="chip" data-s="1" aria-pressed="false">Con surfactante</button>
+      </div>
+      <div class="row"><button class="btn primary" id="btnAlvGo">Conectar e iniciar</button><button class="btn" id="btnAlvReset">Reiniciar (100 µm / 170 µm)</button></div>
+      <dl class="kv" id="readoutAlv"></dl>
+    </div>
+    <div class="card">
+      <h2>Ley de Laplace: P = 2σ/r <span class="pill">contenido ampliado</span></h2>
+      <p class="sub">Este gráfico es la base teórica de la simulación de arriba: muestra P para cada radio posible. Mientras se ejecuta la simulación, los dos puntos blancos marcan dónde están ahora mismo los dos alvéolos sobre esta misma curva.</p>
+      <div class="stagewrap"><canvas id="cvLaplace" aria-label="Ley de Laplace en los alvéolos"></canvas></div>
+      <dl class="kv" id="readoutLap"></dl>
+      <p class="sub">Vídeo de referencia de la diapositiva 36: <a href="https://youtu.be/pG_fSZZ1IEs?t=39" target="_blank" rel="noopener">youtu.be/pG_fSZZ1IEs</a> (síndrome de distrés respiratorio del recién nacido prematuro).</p>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card">
+      <h2>Calculadora de energía respiratoria</h2>
+      <label class="ctl"><span>Radio del alvéolo <b id="o-rAlv">135 µm</b></span><input type="range" id="rAlv" min="100" max="170" value="135"></label>
+      <label class="ctl"><span>Superficie ganada por inspiración ΔS <b id="o-dS">70 m²</b></span><input type="range" id="dSSlider" min="10" max="110" value="70"></label>
+      <dl class="kv" id="readoutST"></dl>
+      <div id="notesST"></div>
+    </div>
+  </div>
+ </div>
+</section>
+
+<!-- ============ TAB 7: EJEMPLOS BIOLÓGICOS ============ -->
+<section id="tab-bio" class="panel" role="tabpanel">
+ <div class="grid2">
+  <div class="stack">
+    <div class="card">
+      <h2>¿Por qué son tan específicas las proteínas del cuerpo? <span class="pill">contenido ampliado</span></h2>
+      <p class="sub">Ningún enlace individual de los que hemos visto (iónico apantallado, puente de H, Van der Waals) es muy fuerte por sí solo. Pero un receptor o un anticuerpo no usa uno solo: usa <b>varios contactos débiles a la vez</b>, en una forma que encaja exactamente con su pareja (complementariedad de forma). La suma de energías débiles simultáneas puede dar una unión fuerte, específica — y aun así reversible.</p>
+      <div class="stagewrap"><canvas id="cvBio" aria-label="Simulación de unión ligando-receptor"></canvas></div>
+      <div class="chips" id="bioChips">
+        <button class="chip" data-k="weak" aria-pressed="true">Hormona · receptor<small>2 contactos</small></button>
+        <button class="chip" data-k="strong" aria-pressed="false">Antígeno · anticuerpo<small>5 contactos</small></button>
+      </div>
+      <div class="row"><button class="btn primary" id="btnBioGo">Acercar ligando</button><button class="btn" id="btnBioReset">Reiniciar</button></div>
+      <p class="cap" id="bioCap"></p>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card">
+      <h2>Controles</h2>
+      <label class="ctl"><span>Temperatura <b id="o-bioT">37 °C</b></span><input type="range" id="bioTemp" min="20" max="80" value="37"></label>
+      <dl class="kv" id="readoutBio"></dl>
+      <div id="notesBio"></div>
+    </div>
+    <div class="card">
+      <h2>Historial de intentos</h2>
+      <p class="sub">Cada vez que el ligando se despega, apunta cuánto ha durado unido. Repite el experimento con los dos pares y compara.</p>
+      <div id="bioLog" style="font-size:13.5px;line-height:1.8"></div>
+    </div>
+    <div class="card">
+      <h2>Por qué importa</h2>
+      <ul style="margin:6px 0;padding-left:18px;font-size:13.5px;line-height:1.7">
+        <li>Varios enlaces débiles simultáneos dan afinidad alta <b>sin</b> necesitar un enlace covalente — así la unión puede deshacerse cuando ya no hace falta (señalización, reciclaje de receptores).</li>
+        <li>La forma complementaria (encaje) es lo que permite que todos los contactos ocurran a la vez: cambiar un solo aminoácido del sitio de unión puede romper el encaje y perder la afinidad.</li>
+        <li>Un anticuerpo de alta afinidad usa más puntos de contacto que una hormona típica — por eso el sistema inmune puede «agarrar» un antígeno durante horas, tiempo de sobra para señalizar y eliminarlo.</li>
+      </ul>
+    </div>
+  </div>
+ </div>
+</section>
+
+<footer>Modelo didáctico. Los valores de r₀ y W de la interacción iónica están ajustados a los datos experimentales de la molécula de NaCl (gas) citados en la presentación. Las energías ion-dipolo y dipolo-dipolo se calculan para la orientación de mínima energía (dipolos alineados); en un líquido, donde las moléculas rotan libremente, la interacción media (de Keesom) es más débil y decae más rápido con la distancia. La ley de Laplace es una simplificación (burbuja de una superficie). El ejemplo de unión ligando-receptor usa una constante de intento (k₀) elegida para dar tiempos de segundos↔horas realistas; es un modelo cualitativo (tipo Kramers/Arrhenius), no una simulación molecular. No es una herramienta clínica.</footer>
+</div>
+<script>
+// ===================== UTILIDADES (compartidas con el estilo del simulador 1) =====================
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const fmt=(v,d=1)=>{ if(!isFinite(v)) return '∞'; return v.toLocaleString('es-ES',{maximumFractionDigits:d,minimumFractionDigits:0}); };
+const SUP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻'};
+const sup=n=>String(n).split('').map(ch=>SUP[ch]||ch).join('');
+const sci=(v,d=2)=>{ if(v===0) return '0'; const neg=v<0; v=Math.abs(v); const e=Math.floor(Math.log10(v)); const m=v/Math.pow(10,e); return (neg?'−':'')+fmt(m,d)+' × 10'+sup(e); };
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const TAU=Math.PI*2;
+let SPEED=1, SIM_T=0;
+function fitCanvas(cv,W,H,minW){
+  const d=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.round(W*d); cv.height=Math.round(H*d);
+  cv.style.aspectRatio=W+' / '+H; cv.style.minWidth=(minW||Math.round(W*0.62))+'px';
+  const c=cv.getContext('2d'); c.setTransform(d,0,0,d,0,0); c.W=W; c.H=H; return c;
+}
+function glowDot(c,x,y,r,col,glow){
+  const g=c.createRadialGradient(x,y,0,x,y,r*(glow||3));
+  g.addColorStop(0,col); g.addColorStop(0.35,col); g.addColorStop(1,'rgba(0,0,0,0)');
+  c.fillStyle=g; c.beginPath(); c.arc(x,y,r*(glow||3),0,TAU); c.fill();
+  c.fillStyle=col; c.beginPath(); c.arc(x,y,r,0,TAU); c.fill();
+}
+function label(c,txt,x,y,col,size,align,weight){
+  c.font=(weight||600)+' '+(size||12)+'px "Public Sans",system-ui,sans-serif';
+  c.fillStyle=col||'#C9D6E2'; c.textAlign=align||'left'; c.textBaseline='middle'; c.fillText(txt,x,y);
+}
+function mlabel(c,txt,x,y,col,size,align){ // texto que puede llevar líneas separadas por \n
+  String(txt).split('\n').forEach((ln,i)=>label(c,ln,x,y+i*(size*1.25||15),col,size,align));
+}
+const lerp=(a,b,t)=>a+(b-a)*t;
+const ease=t=>t<0?0:t>1?1:t*t*(3-2*t);
+
+// ---- ejes log/lin genéricos para gráficos de energía potencial ----
+function niceCeil(v){ if(v<=0) return 1; const e=Math.pow(10,Math.floor(Math.log10(v))); const m=v/e; return (m<=1?1:m<=2?2:m<=5?5:10)*e; }
+function niceFloor(v){ if(v<=0) return 0; const e=Math.pow(10,Math.floor(Math.log10(v))); const m=v/e; return (m>=5?5:m>=2?2:1)*e; }
+
+// ===================== DATOS Y FÓRMULAS =====================
+// Constantes físicas
+const K_COUL=14.4;         // e²/(4πε0) en eV·Å  (energía de Coulomb entre 2 cargas +-e a 1 Å)
+const KB_EV=8.617e-5;      // eV/K
+const NA=6.022e23;
+const EV_KJMOL=96.485, EV_KCALMOL=23.06;
+const DEBYE_CM=3.33564e-30;// C·m por Debye
+const E_CHARGE=1.602177e-19;
+
+function kT_eV(Tc){ return KB_EV*(Tc+273.15); }
+const T_BODY=37, ET_BODY=kT_eV(T_BODY); // ≈0.0267 eV
+
+// ---- Energética de los enlaces (diap. 19, 21) ----
+const BONDS=[
+  {key:'cov', name:'Covalente', ex:'O–O', lo:2, hi:8, col:'#5B8CFF'},
+  {key:'ion', name:'Iónico', ex:'Na⁺Cl⁻', lo:5, hi:5, col:'#E95BE0'},
+  {key:'hb', name:'Puente de H', ex:'O–H···O', lo:0.2, hi:0.2, col:'#2FD08A'},
+  {key:'vdw', name:'Van der Waals', ex:'—····—', lo:0.01, hi:0.04, col:'#FFA03A'}
+];
+
+// ---- Interacción iónica (diap. 22–24): Coulomb + repulsión de Born ajustada al NaCl real ----
+// r0 y W experimentales de la molécula NaCl (gas): r0 = 2,36 Å, W = 4,26 eV
+const NACL_R0=2.36, NACL_W=4.26;
+// Ep(r) = K*q1*q2/r + B/r^n  (n ajustado para que el mínimo caiga exactamente en r0 con profundidad W)
+const BORN_N=1/(1-(NACL_W*NACL_R0)/K_COUL);
+function bornB(q1q2abs,n){ const A=K_COUL*q1q2abs; return A*Math.pow(NACL_R0,n-1)/n; }
+function ionicEp(r,q1,q2,kappa){ // r en Å; q1,q2 en unidades de e; kappa = constante dieléctrica del medio (1=vacío)
+  const p=q1*q2, A=K_COUL*Math.abs(p);
+  const coulomb=K_COUL*p/r;
+  let rep=0;
+  if(p<0){ const B=bornB(Math.abs(p),BORN_N); rep=B/Math.pow(r,BORN_N); }
+  return (coulomb+rep)/(kappa||1);
+}
+function ionicMinimum(q1,q2,kappa){ // r0,W aproximados para una pareja q1,q2 (escala desde el ajuste de NaCl)
+  if(q1*q2>=0) return null;
+  const scale=Math.abs(q1*q2);
+  return {r0:NACL_R0, W:NACL_W*scale/(kappa||1)};
+}
+// ---- Dinámica real del par iónico (masa-resorte bajo Ep(r), calibrada numéricamente) ----
+function ionForceNum(r,q1,q2,kappa){ const h=0.002; return -(ionicEp(r+h,q1,q2,kappa)-ionicEp(r-h,q1,q2,kappa))/(2*h); }
+const ION_K=25;            // constante de acoplamiento aceleración = ION_K * fuerza
+const ION_DAMP_RELEASE=0.92; // amortiguación al soltar desde lejos (visualiza el asentamiento)
+function ionDynStep(st,dt,damp){
+  if(!st.running) return;
+  const F=ionForceNum(st.r,st.q1,st.q2,st.kappa);
+  st.v+=ION_K*F*dt; st.v*=damp; st.r+=st.v*dt;
+  if(st.r<0.45){ st.r=0.45; st.v=Math.abs(st.v)*0.85; }
+  if(st.r>45){ st.running=false; st.escaped=true; }
+}
+
+// ---- Dipolos: momento dipolar (diap. 25–26) ----
+const DIPOLES=[
+  {name:'Metano', f:'CH₄', p:0.0},
+  {name:'Oxígeno', f:'O₂', p:0.0},
+  {name:'Agua', f:'H₂O', p:1.84},
+  {name:'Metanol', f:'CH₃OH', p:1.70},
+  {name:'Etanol', f:'C₂H₅OH', p:1.69}
+];
+// ---- Van der Waals: ion-dipolo (∝1/r²) y dipolo-dipolo (∝1/r³) (diap. 27), fórmulas reales ----
+function ionDipoleEp(r_A,p_D){ // eV; r en Å, p en Debye, carga = 1 e, orientación óptima (cosθ=1)
+  const r=r_A*1e-10, p=p_D*DEBYE_CM, k=8.988e9;
+  const J=k*E_CHARGE*p/(r*r); return J/E_CHARGE;
+}
+function dipoleDipoleEp(r_A,p1_D,p2_D){ // eV; alineados en línea (factor 2), orientación óptima
+  const r=r_A*1e-10, p1=p1_D*DEBYE_CM, p2=p2_D*DEBYE_CM, k=8.988e9;
+  const J=k*2*p1*p2/(r*r*r); return J/E_CHARGE;
+}
+
+// ---- Disolución en líquidos dieléctricos (diap. 29–31) ----
+const SOLVENTS=[
+  {name:'Agua', f:'H₂O', p:1.84, kappa:78.5, S:32},
+  {name:'Glicerol', f:'C₃H₅(OH)₃', p:2.69, kappa:42.4, S:6},
+  {name:'Glicol', f:'C₂H₄(OH)₂', p:2.28, kappa:36.6, S:5},
+  {name:'Metanol', f:'CH₃OH', p:1.70, kappa:32.6, S:0.6},
+  {name:'Etanol', f:'C₂H₅OH', p:1.69, kappa:24.3, S:0.04},
+  {name:'1-propanol', f:'C₃H₇OH', p:1.70, kappa:20.1, S:0.006},
+  {name:'1-butanol', f:'C₄H₉OH', p:1.67, kappa:17.1, S:0.002}
+];
+const E_IONIC_AIR=5; // eV, valor de referencia usado en la diapositiva 29-30
+
+// ---- Tensión superficial y surfactante pulmonar / RDS (diap. 34–36) ----
+const SIGMA_WATER=73e-3;   // J/m²
+const SIGMA_SURF=1e-2;     // J/m² (aprox., surfactante)
+const ALV_N=3e8;           // nº de alveolos en un adulto
+const ALV_R_LO=100e-6, ALV_R_HI=170e-6; // m
+function alvStotal(r){ return ALV_N*4*Math.PI*r*r; }
+function laplaceP(sigma,r){ return 2*sigma/r; } // Pa, burbuja de una sola superficie (aprox. alveolo)
+const PA_MMHG=133.322, PA_CMH2O=98.0665;
+
+// ---- Ejemplos biológicos: ligando-receptor y antígeno-anticuerpo (contenido ampliado) ----
+const BIO_K0=3000; // s⁻¹, constante de intento (calibrada para dar segundos↔horas realistas)
+const BINDING_PAIRS={
+  weak:{name:'Hormona · receptor', short:'afinidad moderada',
+    contacts:[{type:'ionic',E:0.06,label:'enlace iónico apantallado'},{type:'hbond',E:0.20,label:'puente de H'}]},
+  strong:{name:'Antígeno · anticuerpo', short:'alta afinidad y especificidad',
+    contacts:[{type:'hbond',E:0.20,label:'puente de H'},{type:'hbond',E:0.20,label:'puente de H'},{type:'ionic',E:0.06,label:'enlace iónico apantallado'},{type:'vdw',E:0.02,label:'Van der Waals'},{type:'vdw',E:0.02,label:'Van der Waals'}]}
+};
+function bioTotalE(key){ return BINDING_PAIRS[key].contacts.reduce((a,c)=>a+c.E,0); }
+function bioMeanLife(Etot,Tc){ return 1/(BIO_K0*Math.exp(-Etot/kT_eV(Tc))); }
+
+// ===================== PESTAÑA 1: ENERGÍA DE ENLACE =====================
+const cvBonds=$('#cvBonds'), ctxBonds=fitCanvas(cvBonds,900,300,560);
+let TEMP=37;
+function xLog(v,L,pw,lo,hi){ return L+(Math.log10(v)-Math.log10(lo))/(Math.log10(hi)-Math.log10(lo))*pw; }
+function drawBonds(){
+  const c=ctxBonds, W=900,H=300, L=150,R=30,Tp=20,B=40, pw=W-L-R, ph=H-Tp-B;
+  const lo=0.004, hi=12;
+  c.clearRect(0,0,W,H); c.fillStyle='#0A1520'; c.fillRect(0,0,W,H);
+  // rejilla log
+  c.strokeStyle='rgba(160,185,210,.15)'; c.lineWidth=1;
+  for(let e=-3;e<=1;e++){ const v=Math.pow(10,e); if(v<lo||v>hi) continue; const x=xLog(v,L,pw,lo,hi);
+    c.beginPath(); c.moveTo(x,Tp); c.lineTo(x,Tp+ph); c.stroke();
+    label(c,v<1?fmt(v,3):fmt(v,0),x,Tp+ph+16,'#8FA3B3',11.5,'center',500); }
+  label(c,'Energía (eV, escala log)',L+pw,Tp+ph+34,'#C9D6E2',12,'right',600);
+  // barras
+  const rh=ph/BONDS.length;
+  const fmtBond=v=>v<1?fmt(v,2):fmt(v,0);
+  BONDS.forEach((b,i)=>{
+    const y=Tp+i*rh+rh/2, isPoint=b.lo===b.hi, x1=xLog(Math.max(b.lo,lo),L,pw,lo,hi), x2=xLog(Math.max(b.hi,lo),L,pw,lo,hi);
+    c.fillStyle=b.col+'33'; c.fillRect(L,Tp+i*rh+4,pw,rh-8);
+    c.strokeStyle=b.col; c.lineWidth=8; c.lineCap='round'; c.beginPath(); c.moveTo(Math.min(x1,x2-1),y); c.lineTo(Math.max(x2,x1+1),y); c.stroke();
+    label(c,b.name,L-12,y-8,'#E5EDF3',13,'right',700); label(c,b.ex,L-12,y+9,'#8FA3B3',11.5,'right',500);
+    const txt=isPoint? fmtBond(b.lo)+' eV' : fmtBond(b.lo)+'–'+fmtBond(b.hi)+' eV';
+    if(isPoint) label(c,txt,clamp(x1,L+40,L+pw-40),y-18,'#E5EDF3',11.5,'center',700);
+    else label(c,txt,clamp((x1+x2)/2,L+34,L+pw-14),y,'#0A1520',11.5,'center',700);
+  });
+  // eje
+  c.strokeStyle='#8FA3B3'; c.lineWidth=1.5; c.beginPath(); c.moveTo(L,Tp); c.lineTo(L,Tp+ph); c.lineTo(L+pw,Tp+ph); c.stroke();
+  // línea de energía térmica
+  const et=kT_eV(TEMP), xt=xLog(clamp(et,lo,hi),L,pw,lo,hi);
+  c.strokeStyle='#FFD05A'; c.setLineDash([5,4]); c.lineWidth=2; c.beginPath(); c.moveTo(xt,Tp-4); c.lineTo(xt,Tp+ph); c.stroke(); c.setLineDash([]);
+  label(c,'E_T = k_B·T = '+fmt(et,3)+' eV ('+fmt(TEMP,0)+' °C)',xt,Tp-10,'#FFD05A',12,'center',700);
+}
+function bondsReadout(){
+  const et=kT_eV(TEMP);
+  $('#o-T').textContent=fmt(TEMP,0)+' °C';
+  $('#readoutEn').innerHTML=
+   `<dt>Energía térmica E_T = k_B·T</dt><dd>${fmt(et,4)} eV</dd>`+
+   `<dt>… en kJ/mol</dt><dd>${fmt(et*EV_KJMOL,2)} kJ/mol</dd>`+
+   `<dt>… en kcal/mol</dt><dd>${fmt(et*EV_KCALMOL,3)} kcal/mol</dd>`;
+  const weaker=BONDS.filter(b=>b.hi<=et*3), stronger=BONDS.filter(b=>b.lo>et*3);
+  let h='';
+  if(TEMP>=25&&TEMP<=42) h+=`<div class="callout">A temperatura corporal, <b>Van der Waals</b> (0,01–0,04 eV) tiene una energía muy parecida a E_T: estos enlaces se rompen y rehacen constantemente por simple agitación térmica. El <b>puente de H</b> (0,2 eV ≈ 7·E_T) es más estable, pero también fluctúa. Los enlaces <b>iónico</b> y <b>covalente</b> son mucho más fuertes que E_T y no se rompen por agitación térmica sola.</div>`;
+  if(TEMP>60) h+=`<div class="callout warn">A ${fmt(TEMP,0)} °C, E_T ya es ${fmt(et/kT_eV(37),1)}× la de 37 °C: empiezan a desestabilizarse también los puentes de H (por eso el calor desnaturaliza las proteínas).</div>`;
+  $('#notesEn').innerHTML=h;
+}
+function tabBonds(){
+  let h='<tr><th>Enlace</th><th>eV/enlace</th><th>kJ/mol</th><th>kcal/mol</th></tr>';
+  const fmtBond=v=>v<1?fmt(v,2):fmt(v,0);
+  for(const b of BONDS){ const rng=b.lo===b.hi?fmtBond(b.lo):fmtBond(b.lo)+'÷'+fmtBond(b.hi);
+    h+=`<tr><td>${b.name} (${b.ex})</td><td>${rng}</td><td>${b.lo===b.hi?fmt(b.lo*EV_KJMOL,0):fmt(b.lo*EV_KJMOL,0)+'÷'+fmt(b.hi*EV_KJMOL,0)}</td><td>${b.lo===b.hi?fmt(b.lo*EV_KCALMOL,0):fmt(b.lo*EV_KCALMOL,0)+'÷'+fmt(b.hi*EV_KCALMOL,0)}</td></tr>`; }
+  $('#tabBonds').innerHTML=h;
+  $('#bondsCap').textContent='Barras: rango de energía de cada tipo de enlace. Línea amarilla: energía térmica media a la temperatura elegida.';
+}
+$('#tempSlider').addEventListener('input',e=>{ TEMP=+e.target.value; drawBonds(); bondsReadout(); });
+
+// ===================== PESTAÑA 2: INTERACCIÓN IÓNICA =====================
+const cvIonic=$('#cvIonic'), ctxIonic=fitCanvas(cvIonic,900,340,560);
+const cvIonAnim=$('#cvIonAnim'), ctxIonAnim=fitCanvas(cvIonAnim,900,260,560);
+let ION={q1:1,q2:-1,r:2.36};
+let ionMode='manual';
+let IONDYN={r:2.36,v:0,running:false,escaped:false,damp:ION_DAMP_RELEASE,q1:1,q2:-1,kappa:1,trail:[]};
+function ionColor(q){ return q>0?'#FF6070':q<0?'#5B8CFF':'#8FA3B3'; }
+function curR(){ return ionMode==='dyn'? IONDYN.r : ION.r; }
+function drawIonic(){
+  const c=ctxIonic, W=900,H=340, L=64,R=24,Tp=20,B=44, pw=W-L-R, ph=H-Tp-B;
+  c.clearRect(0,0,W,H); c.fillStyle='#0A1520'; c.fillRect(0,0,W,H);
+  const rmin=1.2, rmax=8;
+  const X=r=>L+(clamp(r,rmin,rmax)-rmin)/(rmax-rmin)*pw;
+  let ymax=6, ymin=-6;
+  const min=ionicMinimum(ION.q1,ION.q2,1);
+  if(min){ ymin=Math.min(ymin,-min.W*1.35); }
+  const maxAtRmin=ionicEp(rmin,ION.q1,ION.q2,1); ymax=Math.max(6,Math.min(maxAtRmin,40)*0.6);
+  const Y=v=>Tp+ph*(1-(clamp(v,ymin,ymax)-ymin)/(ymax-ymin));
+  c.strokeStyle='rgba(160,185,210,.13)'; c.lineWidth=1;
+  for(let rr=Math.ceil(rmin);rr<=rmax;rr++){ const x=X(rr); c.beginPath(); c.moveTo(x,Tp); c.lineTo(x,Tp+ph); c.stroke(); label(c,rr+' Å',x,Tp+ph+16,'#8FA3B3',11.5,'center',500); }
+  const y0=Y(0); c.strokeStyle='rgba(160,185,210,.35)'; c.beginPath(); c.moveTo(L,y0); c.lineTo(L+pw,y0); c.stroke();
+  label(c,'r (Å)',L+pw,Tp+ph+32,'#C9D6E2',12,'right',600); label(c,'E_p (eV)',L-8,Tp+4,'#C9D6E2',13,'right',700);
+  c.beginPath(); let started=false;
+  for(let i=0;i<=200;i++){ const r=rmin+(rmax-rmin)*i/200, v=ionicEp(r,ION.q1,ION.q2,1); const x=X(r),y=Y(v); if(!started){c.moveTo(x,y);started=true;} else c.lineTo(x,y); }
+  c.strokeStyle=ION.q1*ION.q2<0?'#2FD08A':'#FF6070'; c.lineWidth=2.6; c.stroke();
+  if(min){ c.strokeStyle='rgba(255,208,90,.7)'; c.setLineDash([4,4]); c.lineWidth=1.5;
+    c.beginPath(); c.moveTo(X(min.r0),Y(0)); c.lineTo(X(min.r0),Y(-min.W)); c.lineTo(L,Y(-min.W)); c.stroke(); c.setLineDash([]);
+    label(c,'r₀ = '+fmt(min.r0,2)+' Å',X(min.r0),Y(0)+16,'#FFD05A',12,'center',700);
+    label(c,'W = '+fmt(min.W,2)+' eV',L+6,Y(-min.W)-10,'#FFD05A',12,'left',700);
+  }
+  // punto actual (compartido con la simulación dinámica)
+  const rC=curR(), vC=ionicEp(rC,ION.q1,ION.q2,1);
+  if(ionMode==='dyn'&&IONDYN.trail.length>1){ c.beginPath(); IONDYN.trail.forEach((tr,i)=>{ const x=X(tr),y=Y(ionicEp(tr,ION.q1,ION.q2,1)); i?c.lineTo(x,y):c.moveTo(x,y); }); c.strokeStyle='rgba(255,255,255,.35)'; c.lineWidth=1.4; c.stroke(); }
+  glowDot(c,X(rC),Y(vC),5,'#fff',2.6);
+  c.strokeStyle='#8FA3B3'; c.lineWidth=1.5; c.beginPath(); c.moveTo(L,Tp); c.lineTo(L,Tp+ph); c.stroke();
+  label(c,(ION.q1*ION.q2<0?'atracción':ION.q1*ION.q2>0?'repulsión':'sin carga')+' — E_p = '+fmt(vC,2)+' eV',clamp(X(rC)+(rC>rmin+(rmax-rmin)*0.7?-8:8),L+2,L+pw-2),clamp(Y(vC)+(vC>0?-14:16),Tp+10,Tp+ph-6),'#fff',12.5,rC>rmin+(rmax-rmin)*0.7?'right':'left',700);
+}
+function drawIonAnim(){
+  const c=ctxIonAnim, W=900,H=260; c.clearRect(0,0,W,H); c.fillStyle='#0A1520'; c.fillRect(0,0,W,H);
+  const r=curR(), cx=W/2, rPx=clamp(r*46,20,700), x1=cx-rPx/2, x2=cx+rPx/2, y=H/2-10;
+  const attr=ION.q1*ION.q2<0;
+  if(ION.q1!==0&&ION.q2!==0){
+    c.strokeStyle=attr?'rgba(47,208,138,.55)':'rgba(255,96,112,.55)'; c.lineWidth=2.5; c.setLineDash(attr?[]:[6,5]);
+    c.beginPath(); c.moveTo(x1+26,y); c.lineTo(x2-26,y); c.stroke(); c.setLineDash([]);
+    if(attr){ for(let i=0;i<3;i++){ const t=0.3+i*0.2; const ang=(SIM_T/260+i*2)%TAU; const yy=y+Math.sin(ang)*3; label(c,'→',lerp(x1+30,x2-30,t),yy,'#2FD08A',16,'center',700);} }
+    else { const push=Math.sin(SIM_T/260)*6; label(c,'⇐',x1+40-push,y,'#FF6070',18,'center',700); label(c,'⇒',x2-40+push,y,'#FF6070',18,'center',700); }
+  }
+  if(ionMode==='dyn'){ IONDYN.trail.slice(-40).forEach((tr,i,arr)=>{ const px=cx-clamp(tr*46,20,700)/2; const a=(i/arr.length)*0.35; c.fillStyle='rgba(91,140,255,'+a+')'; c.beginPath(); c.arc(px,y,3,0,TAU); c.fill(); }); }
+  const R1=22+Math.abs(ION.q1)*6, R2=22+Math.abs(ION.q2)*6;
+  glowDot(c,x1,y,R1,ionColor(ION.q1),2.4); label(c,(ION.q1>0?'+':ION.q1<0?'−':'0')+(Math.abs(ION.q1)===2?'2':''),x1,y,'#0A1520',15,'center',800);
+  glowDot(c,x2,y,R2,ionColor(ION.q2),2.4); label(c,(ION.q2>0?'+':ION.q2<0?'−':'0')+(Math.abs(ION.q2)===2?'2':''),x2,y,'#0A1520',15,'center',800);
+  label(c,'q₁',x1,y-R1-14,'#8FA3B3',12,'center',600); label(c,'q₂',x2,y-R2-14,'#8FA3B3',12,'center',600);
+  label(c,'r = '+fmt(r,2)+' Å'+(ionMode==='dyn'&&IONDYN.running?'  ·  v = '+fmt(IONDYN.v,1):''),cx,H-16,'#C9D6E2',13,'center',700);
+  if(ionMode==='dyn'&&IONDYN.escaped) label(c,'¡disociado! los iones ya no vuelven',cx,32,'#FF9B9B',13,'center',700);
+}
+function ionReadout(){
+  $('#o-q1').textContent=(ION.q1>0?'+':'')+ION.q1+' e'; $('#o-q2').textContent=(ION.q2>0?'+':'')+ION.q2+' e'; $('#o-r').textContent=fmt(ION.r,2)+' Å';
+  const r=curR();
+  const Ep=ionicEp(r,ION.q1,ION.q2,1), F=ionForceNum(r,ION.q1,ION.q2,1);
+  const min=ionicMinimum(ION.q1,ION.q2,1);
+  $('#readoutIon').innerHTML=
+   `<dt>E_p(r)</dt><dd>${fmt(Ep,3)} eV</dd>`+
+   `<dt>Fuerza (−dE_p/dr)</dt><dd>${fmt(F,2)} eV/Å ${Math.abs(F)<0.03?'(equilibrio)':F>0?'(atractiva)':'(repulsiva)'}</dd>`+
+   (min?`<dt>Distancia de enlace r₀</dt><dd>${fmt(min.r0,2)} Å</dd><dt>Energía de enlace W</dt><dd>${fmt(min.W,2)} eV</dd>`:`<dt>Mínimo (enlace)</dt><dd>no existe: cargas del mismo signo</dd>`);
+  let h='';
+  if(ION.q1===0||ION.q2===0) h='<div class="callout">Sin carga en uno de los dos no hay interacción de Coulomb (E_p = 0).</div>';
+  else if(ION.q1*ION.q2<0) h=`<div class="callout">Cargas opuestas: se atraen. El término −k|q₁q₂|/r por sí solo colapsaría los iones; un término de repulsión de muy corto alcance (los orbitales electrónicos se solapan) frena la caída y crea el mínimo en r₀.</div>`;
+  else h=`<div class="callout warn">Cargas del mismo signo: siempre se repelen, a cualquier distancia. No existe una distancia de equilibrio (no hay enlace).</div>`;
+  $('#notesIon').innerHTML=h;
+  const canKick=ION.q1*ION.q2<0;
+  $('#btnKick1').disabled=!canKick; $('#btnKick100').disabled=!canKick; $('#btnRelease').disabled=(ION.q1===0||ION.q2===0);
+}
+function dynCapText(){
+  if(ionMode!=='dyn'){ $('#dynCap').textContent=''; return; }
+  const min=ionicMinimum(ION.q1,ION.q2,1);
+  if(!IONDYN.running&&!IONDYN.escaped){ $('#dynCap').textContent='En reposo en r₀. Prueba a soltar los iones desde lejos, o a darles una patada térmica.'; return; }
+  if(IONDYN.escaped){ $('#dynCap').textContent='Los iones se han separado y ya no vuelven: la energía de la patada superaba la energía de enlace W = '+(min?fmt(min.W,2):'?')+' eV.'; return; }
+  $('#dynCap').textContent='Simulando… r = '+fmt(IONDYN.r,2)+' Å, v = '+fmt(IONDYN.v,1)+' Å/u.t.';
+}
+function ionDynFrame(dt){
+  if(ionMode!=='dyn') return;
+  if(IONDYN.running){ ionDynStep(IONDYN,dt,IONDYN.damp); IONDYN.trail.push(IONDYN.r); if(IONDYN.trail.length>200) IONDYN.trail.shift(); }
+  drawIonic(); drawIonAnim(); dynCapText();
+}
+$('#q1').addEventListener('input',e=>{ ION.q1=+e.target.value; drawIonic(); ionReadout(); });
+$('#q2').addEventListener('input',e=>{ ION.q2=+e.target.value; drawIonic(); ionReadout(); });
+$('#rIon').addEventListener('input',e=>{ ION.r=+e.target.value/100; drawIonic(); ionReadout(); drawIonAnim(); });
+$('#btnNaCl').addEventListener('click',()=>{ ION.q1=1;ION.q2=-1;ION.r=2.36; $('#q1').value=1;$('#q2').value=-1;$('#rIon').value=236; drawIonic(); ionReadout(); drawIonAnim(); });
+$('#btnKCl').addEventListener('click',()=>{ ION.q1=1;ION.q2=1;ION.r=3.5; $('#q1').value=1;$('#q2').value=1;$('#rIon').value=350; drawIonic(); ionReadout(); drawIonAnim(); });
+$$('#ionModeChips .chip').forEach(b=>b.addEventListener('click',()=>{
+  ionMode=b.dataset.m; $$('#ionModeChips .chip').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  $('#rIonWrap').style.display=ionMode==='manual'?'':'none'; $('#dynButtons').style.display=ionMode==='dyn'?'':'none';
+  if(ionMode==='dyn'){ IONDYN.r=ION.r; IONDYN.v=0; IONDYN.running=false; IONDYN.escaped=false; IONDYN.trail=[]; }
+  drawIonic(); drawIonAnim(); dynCapText();
+}));
+$('#btnRelease').addEventListener('click',()=>{ IONDYN.r=5; IONDYN.v=0; IONDYN.running=true; IONDYN.escaped=false; IONDYN.damp=ION_DAMP_RELEASE; IONDYN.trail=[]; });
+$('#btnKick1').addEventListener('click',()=>{ const KE=1*ET_BODY; IONDYN.r=NACL_R0; IONDYN.v=Math.sqrt(2*ION_K*KE); IONDYN.running=true; IONDYN.escaped=false; IONDYN.damp=1.0; IONDYN.trail=[]; });
+$('#btnKick100').addEventListener('click',()=>{ const KE=100*ET_BODY; IONDYN.r=NACL_R0; IONDYN.v=Math.sqrt(2*ION_K*KE); IONDYN.running=true; IONDYN.escaped=false; IONDYN.damp=1.0; IONDYN.trail=[]; });
+$('#btnReset').addEventListener('click',()=>{ IONDYN.r=NACL_R0; IONDYN.v=0; IONDYN.running=false; IONDYN.escaped=false; IONDYN.trail=[]; drawIonic(); drawIonAnim(); dynCapText(); });
+
+// ===================== PESTAÑA 3: DIPOLOS Y VAN DER WAALS =====================
+const cvDipole=$('#cvDipole'), ctxDipole=fitCanvas(cvDipole,900,220,560);
+const cvVdw=$('#cvVdw'), ctxVdw=fitCanvas(cvVdw,900,320,560);
+const cvVdwField=$('#cvVdwField'), ctxVdwField=fitCanvas(cvVdwField,900,260,560);
+let MOL=DIPOLES[2]; // agua por defecto
+let R_VDW=3.0;
+function buildMolGrid(){
+  const g=$('#molGrid'); g.innerHTML='';
+  DIPOLES.forEach(m=>{ const d=document.createElement('button'); d.className='molcard'; d.type='button'; d.setAttribute('aria-pressed',m===MOL);
+    d.innerHTML=`<b>${m.name}</b><span class="f">${m.f}</span><span class="p">p = ${fmt(m.p,2)} D</span>`;
+    d.addEventListener('click',()=>{ MOL=m; $$('.molcard').forEach(x=>x.setAttribute('aria-pressed',x===d)); drawDipole(); dipReadout(); });
+    g.appendChild(d); });
+}
+function drawDipole(){
+  const c=ctxDipole, W=900,H=220; c.clearRect(0,0,W,H); c.fillStyle='#0A1520'; c.fillRect(0,0,W,H);
+  const cx=W/2, cy=H/2, apolar=MOL.p<0.05;
+  const off=apolar?0:clamp(MOL.p*26,20,64);
+  // nube
+  const grd=c.createRadialGradient(cx,cy,10,cx,cy,90); grd.addColorStop(0,'rgba(140,170,220,.22)'); grd.addColorStop(1,'rgba(140,170,220,0)');
+  c.fillStyle=grd; c.beginPath(); c.arc(cx,cy,90,0,TAU); c.fill();
+  c.strokeStyle='rgba(160,190,230,.5)'; c.setLineDash([3,4]); c.lineWidth=1.5; c.beginPath(); c.arc(cx,cy,86,0,TAU); c.stroke(); c.setLineDash([]);
+  // centros de carga
+  glowDot(c,cx-off,cy,14,'rgba(255,110,110,.9)',2.2); label(c,'+',cx-off,cy,'#3a0000',16,'center',800);
+  glowDot(c,cx+off,cy,14,'rgba(110,150,255,.9)',2.2); label(c,'−',cx+off,cy,'#00123a',16,'center',800);
+  label(c,'centro de carga +',cx-off,cy+34,'#FF9B9B',11.5,'center',600); label(c,'centro de carga −',cx+off,cy+34,'#9DB8FF',11.5,'center',600);
+  if(!apolar){
+    c.strokeStyle='#FFD05A'; c.lineWidth=2.4; const ax0=cx-off,ax1=cx+off;
+    c.beginPath(); c.moveTo(ax0,cy-58); c.lineTo(ax1,cy-58); c.stroke();
+    c.beginPath(); c.moveTo(ax1-8,cy-64); c.lineTo(ax1,cy-58); c.lineTo(ax1-8,cy-52); c.stroke();
+    label(c,'p\u20D7 = d·q = '+fmt(MOL.p,2)+' D',cx,cy-74,'#FFD05A',13.5,'center',700);
+  } else {
+    label(c,'centros de carga coincidentes → molécula apolar (p = 0)',cx,cy-64,'#8FA3B3',12.5,'center',600);
+  }
+  label(c,MOL.name+' ('+MOL.f+')',cx,H-16,'#E5EDF3',14,'center',700);
+}
+function dipReadout(){
+  $('#readoutDip').innerHTML=
+   `<dt>Molécula</dt><dd>${MOL.name} (${MOL.f})</dd>`+
+   `<dt>Momento dipolar p</dt><dd>${fmt(MOL.p,2)} D</dd>`+
+   `<dt>… en C·m (SI)</dt><dd>${sci(MOL.p*DEBYE_CM,2)} C·m</dd>`+
+   `<dt>E ion–dipolo a r = ${fmt(R_VDW,1)} Å</dt><dd>${fmt(ionDipoleEp(R_VDW,MOL.p),3)} eV</dd>`+
+   `<dt>E dipolo–dipolo a r = ${fmt(R_VDW,1)} Å</dt><dd>${fmt(dipoleDipoleEp(R_VDW,MOL.p,MOL.p),3)} eV</dd>`;
+  $('#notesDip').innerHTML = MOL.p<0.05
+    ? `<div class="callout">Con p ≈ 0 esta molécula no participa en interacciones ion-dipolo ni dipolo-dipolo permanentes; solo le quedan las fuerzas de dispersión (Van der Waals) que existen entre todas las moléculas, incluso apolares.</div>`
+    : `<div class="callout">1 Debye = 3,33 × 10⁻³⁰ C·m (el momento dipolar de un protón y un electrón separados 0,208 Å). Cuanto mayor p, más intensa la interacción con otros dipolos o iones cercanos.</div>`;
+}
+function xLogG(v,L,pw,lo,hi){ return L+(Math.log10(v)-Math.log10(lo))/(Math.log10(hi)-Math.log10(lo))*pw; }
+function drawVdw(){
+  const c=ctxVdw, W=900,H=320, L=70,R=20,Tp=18,B=42, pw=W-L-R, ph=H-Tp-B;
+  c.clearRect(0,0,W,H); c.fillStyle='#0A1520'; c.fillRect(0,0,W,H);
+  const rlo=2,rhi=12, elo=0.0005, ehi=20;
+  const X=r=>xLogG(r,L,pw,rlo,rhi), Y=v=>Tp+ph*(1-(Math.log10(clamp(v,elo,ehi))-Math.log10(elo))/(Math.log10(ehi)-Math.log10(elo)));
+  c.strokeStyle='rgba(160,185,210,.13)'; c.lineWidth=1;
+  for(let rr=rlo;rr<=rhi;rr+=2){ const x=X(rr); c.beginPath(); c.moveTo(x,Tp); c.lineTo(x,Tp+ph); c.stroke(); label(c,rr+' Å',x,Tp+ph+16,'#8FA3B3',11.5,'center',500); }
+  for(let e=-3;e<=1;e++){ const v=Math.pow(10,e); if(v<elo||v>ehi) continue; const y=Y(v); c.beginPath(); c.moveTo(L,y); c.lineTo(L+pw,y); c.stroke(); label(c,v<1?fmt(v,3):fmt(v,0),L-8,y,'#8FA3B3',11,'right',500); }
+  c.strokeStyle='#8FA3B3'; c.lineWidth=1.5; c.beginPath(); c.moveTo(L,Tp); c.lineTo(L,Tp+ph); c.lineTo(L+pw,Tp+ph); c.stroke();
+  label(c,'r (Å, escala log)',L+pw,Tp+ph+34,'#C9D6E2',12,'right',600); label(c,'|E_p| (eV, log)',L-8,Tp-2,'#C9D6E2',12.5,'right',700);
+  const curve=(fn,col,name)=>{ c.beginPath(); let st=false; for(let i=0;i<=100;i++){ const r=rlo+(rhi-rlo)*i/100, v=fn(r); const x=X(r),y=Y(v); if(!st){c.moveTo(x,y);st=true;} else c.lineTo(x,y);} c.strokeStyle=col; c.lineWidth=2.6; c.stroke(); const rE=rhi*0.92; label(c,name,X(rE),Y(fn(rE))-10,col,12,'center',700); };
+  if($('#showIonIon').checked) curve(r=>K_COUL/r,'#E95BE0','ion–ion');
+  if($('#showIonDip').checked) curve(r=>ionDipoleEp(r,MOL.p||1.84),'#5B8CFF','ion–dipolo');
+  if($('#showDipDip').checked) curve(r=>dipoleDipoleEp(r,MOL.p||1.84,MOL.p||1.84),'#2FD08A','dipolo–dipolo');
+  const xr=X(clamp(R_VDW,rlo,rhi)); c.strokeStyle='rgba(255,255,255,.5)'; c.setLineDash([3,4]); c.beginPath(); c.moveTo(xr,Tp); c.lineTo(xr,Tp+ph); c.stroke(); c.setLineDash([]);
+}
+function drawVdwField(){
+  const c=ctxVdwField, W=900,H=260; c.clearRect(0,0,W,H); c.fillStyle='#0A1520'; c.fillRect(0,0,W,H);
+  const midx=W/2;
+  c.strokeStyle='rgba(160,185,210,.25)'; c.setLineDash([3,5]); c.beginPath(); c.moveTo(midx,10); c.lineTo(midx,H-10); c.stroke(); c.setLineDash([]);
+  label(c,'ion – dipolo  (E_p ∝ 1/r²)',midx/2,20,'#5B8CFF',13,'center',700);
+  label(c,'dipolo – dipolo  (E_p ∝ 1/r³)',midx+midx/2,20,'#2FD08A',13,'center',700);
+  // ion-dipolo
+  const ix=140, iy=150; glowDot(c,ix,iy,14,'#FF6070',2.4); label(c,'+',ix,iy,'#3a0000',14,'center',800);
+  for(let a=0;a<TAU;a+=TAU/10){ const x1=ix+Math.cos(a)*22,y1=iy+Math.sin(a)*22, x2=ix+Math.cos(a)*54,y2=iy+Math.sin(a)*54;
+    c.strokeStyle='rgba(255,150,150,.5)'; c.lineWidth=1.3; c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2,y2); c.stroke();
+    c.beginPath(); c.moveTo(x2-4*Math.cos(a-0.4),y2-4*Math.sin(a-0.4)); c.lineTo(x2,y2); c.lineTo(x2-4*Math.cos(a+0.4),y2-4*Math.sin(a+0.4)); c.stroke(); }
+  const dx=340, dy=150; glowDot(c,dx-14,dy,8,'rgba(255,110,110,.9)',2.2); glowDot(c,dx+14,dy,8,'rgba(110,150,255,.9)',2.2);
+  c.strokeStyle='#FFD05A'; c.lineWidth=2; c.beginPath(); c.moveTo(dx-14,dy); c.lineTo(dx+14,dy); c.stroke();
+  c.strokeStyle='rgba(255,208,90,.7)'; c.lineWidth=1.5; c.beginPath(); c.moveTo(ix+70,iy); c.lineTo(dx-26,dy); c.stroke();
+  label(c,'se orienta hacia el ion',dx,dy+34,'#8FA3B3',11.5,'center',500);
+  // dipolo-dipolo
+  const d1x=620,d1y=150, d2x=760,d2y=150;
+  const pair=(x,y)=>{ glowDot(c,x-13,y,8,'rgba(255,110,110,.9)',2.2); glowDot(c,x+13,y,8,'rgba(110,150,255,.9)',2.2); c.strokeStyle='#FFD05A'; c.lineWidth=2; c.beginPath(); c.moveTo(x-13,y); c.lineTo(x+13,y); c.stroke(); };
+  pair(d1x,d1y); pair(d2x,d2y);
+  c.strokeStyle='rgba(255,255,255,.4)'; c.setLineDash([3,4]); c.beginPath(); c.moveTo(d1x+20,d1y); c.lineTo(d2x-20,d2y); c.stroke(); c.setLineDash([]);
+  label(c,'alineados cabeza-cola: mínima energía',(d1x+d2x)/2,d1y+34,'#8FA3B3',11.5,'center',500);
+}
+function vdwReadout(){ $('#o-rvdw').textContent=fmt(R_VDW,1)+' Å'; drawVdw(); dipReadout(); }
+$('#rVdw').addEventListener('input',e=>{ R_VDW=+e.target.value; vdwReadout(); });
+['showIonIon','showIonDip','showDipDip'].forEach(id=>$('#'+id).addEventListener('change',drawVdw));
+
+// ===================== PESTAÑA 4: DISOLUCIÓN (simulación real) =====================
+const cvDielectric=$('#cvDielectric'), ctxDiel=fitCanvas(cvDielectric,900,320,560);
+const cvSolub=$('#cvSolub'), ctxSolub=fitCanvas(cvSolub,900,340,560);
+let SOLV=SOLVENTS[0];
+const KICK_MULT=5; // patada = 5 x energía térmica a 37°C
+let DIEL={phase:'idle',t0:0,align:0,
+  air:{r:NACL_R0,v:0,running:false,damp:1,kappa:1,q1:1,q2:-1,escaped:false,trail:[]},
+  solv:{r:NACL_R0,v:0,running:false,damp:1,kappa:1,q1:1,q2:-1,escaped:false,trail:[]},
+  dips:[]};
+(function initDips(){ for(let i=0;i<12;i++) DIEL.dips.push({a0:rnd(0,TAU),rx:rnd(0.15,0.92),ry:rnd(0.12,0.88)}); })();
+function buildSolventChips(){
+  const g=$('#solventChips'); g.innerHTML='';
+  SOLVENTS.forEach(s=>{ const b=document.createElement('button'); b.className='chip'; b.type='button'; b.setAttribute('aria-pressed',s===SOLV);
+    b.innerHTML=`${s.name}<small>κ = ${fmt(s.kappa,1)}</small>`;
+    b.addEventListener('click',()=>{ SOLV=s; $$('#solventChips .chip').forEach(x=>x.setAttribute('aria-pressed',x===b)); dielReset(); drawSolub(); solReadout(); });
+    g.appendChild(b); });
+}
+function dielReset(){
+  Object.assign(DIEL,{phase:'idle',t0:0,align:0});
+  Object.assign(DIEL.air,{r:NACL_R0,v:0,running:false,damp:1,escaped:false,trail:[]});
+  Object.assign(DIEL.solv,{r:NACL_R0,v:0,running:false,damp:1,kappa:1,escaped:false,trail:[]});
+  drawDielectric(); dielCapText();
+}
+function dielStart(){
+  dielReset(); DIEL.phase='aligning'; DIEL.t0=SIM_T;
+}
+function dielFrame(dt){
+  if(DIEL.phase==='aligning'){
+    DIEL.align=clamp((SIM_T-DIEL.t0)/1500,0,1);
+    DIEL.solv.kappa=lerp(1,SOLV.kappa,ease(DIEL.align));
+    if(DIEL.align>=1){
+      DIEL.phase='running'; DIEL.kickT=SIM_T; const KE=KICK_MULT*ET_BODY;
+      DIEL.air.r=NACL_R0; DIEL.air.v=Math.sqrt(2*ION_K*KE); DIEL.air.running=true; DIEL.air.damp=1; DIEL.air.trail=[];
+      DIEL.air.willDissolve=KE>NACL_W/DIEL.air.kappa;
+      DIEL.solv.r=NACL_R0; DIEL.solv.v=Math.sqrt(2*ION_K*KE); DIEL.solv.running=true; DIEL.solv.damp=1; DIEL.solv.trail=[];
+      DIEL.solv.willDissolve=KE>NACL_W/DIEL.solv.kappa;
+    }
+  } else if(DIEL.phase==='running'){
+    ionDynStep(DIEL.air,dt,1); ionDynStep(DIEL.solv,dt,1);
+    DIEL.air.trail.push(DIEL.air.r); if(DIEL.air.trail.length>160) DIEL.air.trail.shift();
+    DIEL.solv.trail.push(DIEL.solv.r); if(DIEL.solv.trail.length>160) DIEL.solv.trail.shift();
+    if(SIM_T-DIEL.kickT>1400) DIEL.phase='done';
+  }
+  drawDielectric(); dielCapText();
+}
+function dielCapText(){
+  const el=$('#dielCap'); if(!el) return;
+  if(DIEL.phase==='idle') el.textContent='Pulsa «Disolver» para orientar las moléculas de '+SOLV.name+' alrededor de los iones y darles la misma patada térmica (≈ '+KICK_MULT+'× la energía térmica a 37 °C) en los dos lados.';
+  else if(DIEL.phase==='aligning') el.textContent='Orientando los dipolos del disolvente… ('+fmt(DIEL.align*100,0)+' %)';
+  else if(DIEL.phase==='running'&&SIM_T-DIEL.kickT<1400) el.textContent='Dando la patada térmica a los dos lados a la vez…';
+  else if(DIEL.phase==='running'||DIEL.phase==='done'){
+    el.textContent='Aire: '+(DIEL.air.willDissolve?'se separan (aunque recuerda, el aire no es un disolvente real)':'siguen unidos, la patada no basta')+'.  '+SOLV.name+': '+(DIEL.solv.willDissolve?'¡se disuelven! los iones acabarán separándose del todo':'siguen unidos, no se disuelve')+'.';
+  }
+}
+function ionPairPanel(c,x0,y0,w,h,label_,state,dips,align){
+  c.fillStyle='rgba(120,170,220,.08)'; c.strokeStyle='rgba(160,200,240,.5)'; c.lineWidth=2; c.strokeRect(x0,y0,w,h); c.fillRect(x0,y0,w,h);
+  const cx=x0+w/2, cy=y0+h/2+6;
+  if(dips){ dips.forEach((d,i)=>{ const dx=x0+d.rx*w, dy=y0+d.ry*h;
+    const aligned=Math.atan2(cy-dy,cx-dx);
+    const ang=lerp(d.a0,aligned,ease(align))+ (align>0.98?Math.sin(SIM_T/400+i)*0.05:0);
+    c.save(); c.translate(dx,dy); c.rotate(ang);
+    c.strokeStyle='rgba(255,208,90,.85)'; c.lineWidth=1.6; c.beginPath(); c.moveTo(-6,0); c.lineTo(6,0); c.stroke();
+    c.fillStyle='rgba(255,110,110,.85)'; c.beginPath(); c.arc(-6,0,2.1,0,TAU); c.fill();
+    c.fillStyle='rgba(110,150,255,.85)'; c.beginPath(); c.arc(6,0,2.1,0,TAU); c.fill();
+    c.restore(); }); }
+  const rPx=clamp(state.r*16,10,w*0.46), ix=cx-rPx, ix2=cx+rPx;
+  if(state.trail&&state.trail.length>1){ c.strokeStyle='rgba(255,255,255,.25)'; c.lineWidth=1.2; c.beginPath();
+    state.trail.forEach((tr,i)=>{ const rp=clamp(tr*13,10,w*0.42); const xx=cx-rp; i?c.lineTo(xx,cy):c.moveTo(xx,cy); }); c.stroke(); }
+  glowDot(c,ix,cy,12,'#FF6070',2.2); label(c,'+',ix,cy,'#3a0000',13,'center',800);
+  glowDot(c,ix2,cy,12,'#5B8CFF',2.2); label(c,'−',ix2,cy,'#00123a',13,'center',800);
+  label(c,label_,x0+w/2,y0-16,'#C9D6E2',13.5,'center',700);
+  const W_eff=NACL_W/(state.kappa||1);
+  label(c,'κ = '+fmt(state.kappa,1)+'   W = '+fmt(W_eff,3)+' eV',x0+w/2,y0+h+18,'#8FA3B3',11.5,'center',600);
+  const showVerdict=DIEL.phase==='running'&&SIM_T-DIEL.kickT>1400 || DIEL.phase==='done';
+  if(showVerdict&&state.willDissolve) label(c,'¡disolviéndose!',x0+w/2,y0+18,'#2FD08A',13,'center',800);
+  else if(showVerdict) label(c,'sigue unido',x0+w/2,y0+18,'#FFD05A',12.5,'center',700);
+  else if(state.running) label(c,'agitando…',x0+w/2,y0+18,'#FFD05A',12,'center',700);
+}
+function drawDielectric(){
+  const c=ctxDiel, W=900,H=320; c.clearRect(0,0,W,H); c.fillStyle='#0A1520'; c.fillRect(0,0,W,H);
+  const w=410,h=210,y0=60;
+  ionPairPanel(c,20,y0,w,h,'aire (vacío), κ = 1',DIEL.air,null,0);
+  ionPairPanel(c,470,y0,w,h,SOLV.name+', κ → '+fmt(SOLV.kappa,1),DIEL.solv,DIEL.dips,DIEL.align);
+  label(c,'sin disolvente: nada apantalla el campo',20+w/2,y0+h+40,'#8FA3B3',11.5,'center',500);
+  label(c,'los dipolos se orientan y apantallan el campo',470+w/2,y0+h+40,'#8FA3B3',11.5,'center',500);
+}
+function drawSolub(){
+  const c=ctxSolub, W=900,H=340, L=70,R=24,Tp=18,B=44, pw=W-L-R, ph=H-Tp-B;
+  c.clearRect(0,0,W,H); c.fillStyle='#0A1520'; c.fillRect(0,0,W,H);
+  const xlo=0, xhi=0.065, ylo=0.001, yhi=100;
+  const X=v=>L+(v-xlo)/(xhi-xlo)*pw, Y=v=>Tp+ph*(1-(Math.log10(clamp(v,ylo,yhi))-Math.log10(ylo))/(Math.log10(yhi)-Math.log10(ylo)));
+  c.strokeStyle='rgba(160,185,210,.13)'; c.lineWidth=1;
+  for(let x=0;x<=xhi+1e-9;x+=0.01){ const xx=X(x); c.beginPath(); c.moveTo(xx,Tp); c.lineTo(xx,Tp+ph); c.stroke(); label(c,fmt(x,2),xx,Tp+ph+16,'#8FA3B3',11,'center',500); }
+  for(let e=-3;e<=2;e++){ const v=Math.pow(10,e); const yy=Y(v); c.beginPath(); c.moveTo(L,yy); c.lineTo(L+pw,yy); c.stroke(); label(c,v<1?fmt(v,3):fmt(v,0),L-8,yy,'#8FA3B3',11,'right',500); }
+  c.strokeStyle='#8FA3B3'; c.lineWidth=1.5; c.beginPath(); c.moveTo(L,Tp); c.lineTo(L,Tp+ph); c.lineTo(L+pw,Tp+ph); c.stroke();
+  label(c,'1/κ',L+pw,Tp+ph+32,'#C9D6E2',12.5,'right',600); label(c,'S (g KCl / 100 ml)',L-8,Tp-2,'#C9D6E2',12,'right',700);
+  SOLVENTS.forEach(s=>{ const x=X(1/s.kappa), y=Y(s.S), sel=s===SOLV;
+    c.fillStyle=sel?'#FFD05A':'rgba(255,255,255,.85)'; c.beginPath(); c.arc(x,y,sel?6:4,0,TAU); c.fill();
+    if(sel){ c.strokeStyle='#FFD05A'; c.lineWidth=1.5; c.beginPath(); c.arc(x,y,10,0,TAU); c.stroke(); }
+    label(c,s.name,x,y-14,sel?'#FFD05A':'#8FA3B3',11.5,'center',sel?700:500); });
+}
+function solReadout(){
+  const Emed=E_IONIC_AIR/SOLV.kappa, et=kT_eV(37), diss=Emed<et*3;
+  $('#readoutSol').innerHTML=
+   `<dt>Constante dieléctrica κ</dt><dd>${fmt(SOLV.kappa,1)}</dd>`+
+   `<dt>Momento dipolar del disolvente</dt><dd>${fmt(SOLV.p,2)} D</dd>`+
+   `<dt>F, E en aire (referencia)</dt><dd>1 · ${E_IONIC_AIR} eV</dd>`+
+   `<dt>F, E en ${SOLV.name} (÷κ)</dt><dd>${fmt(1/SOLV.kappa,4)} · ${fmt(Emed,3)} eV</dd>`+
+   `<dt>Energía térmica a 37 °C</dt><dd>${fmt(et,3)} eV</dd>`+
+   `<dt>Solubilidad experimental del KCl</dt><dd>${fmt(SOLV.S,SOLV.S<0.1?3:SOLV.S<1?2:0)} g/100 ml</dd>`;
+  $('#notesSol').innerHTML = diss
+   ? `<div class="callout">En ${SOLV.name}, la energía iónica (${fmt(Emed,3)} eV) es comparable o menor que unas pocas veces E_T: la agitación térmica puede separar los iones — coherente con que el KCl sea soluble aquí (S = ${fmt(SOLV.S,SOLV.S<0.1?3:SOLV.S<1?2:0)} g/100 ml).</div>`
+   : `<div class="callout warn">En ${SOLV.name}, la energía iónica (${fmt(Emed,3)} eV) sigue siendo mucho mayor que E_T: la red iónica no se separa con facilidad — coherente con la baja solubilidad del KCl aquí (S = ${fmt(SOLV.S,SOLV.S<0.1?3:SOLV.S<1?2:0)} g/100 ml).</div>`;
+}
+$('#btnDisolver').addEventListener('click',dielStart);
+$('#btnDielReset').addEventListener('click',dielReset);
+
+// ===================== PESTAÑA 5: PUENTE DE HIDRÓGENO =====================
+const cvHBond=$('#cvHBond'), ctxHB=fitCanvas(cvHBond,900,260,560);
+const cvWaterNet=$('#cvWaterNet'), ctxNet=fitCanvas(cvWaterNet,900,320,560);
+const cvBasePair=$('#cvBasePair'), ctxBP=fitCanvas(cvBasePair,900,220,560);
+let AGIT=37;
+function drawHBond(){
+  const c=ctxHB, W=900,H=260; c.clearRect(0,0,W,H); c.fillStyle='#0A1520'; c.fillRect(0,0,W,H);
+  const y=H/2, Ox=210, Hx=330, Ny=y, Nx=560;
+  c.strokeStyle='#8FA3B3'; c.lineWidth=3; c.beginPath(); c.moveTo(Ox,y); c.lineTo(Hx,y); c.stroke(); // covalente O-H
+  label(c,'enlace covalente',(Ox+Hx)/2,y-38,'#8FA3B3',12,'center',600);
+  c.strokeStyle='#FFD05A'; c.setLineDash([6,6]); c.lineWidth=2.6; c.beginPath(); c.moveTo(Hx,y); c.lineTo(Nx,y); c.stroke(); c.setLineDash([]);
+  label(c,'puente de hidrógeno ≈ 0,2 eV',(Hx+Nx)/2,y-38,'#FFD05A',13,'center',700);
+  label(c,'(5–10× una dipolo-dipolo normal)',(Hx+Nx)/2,y-20,'#8FA3B3',11,'center',500);
+  glowDot(c,Ox,y,20,'rgba(255,90,90,.9)',2.2); label(c,'O',Ox,y,'#3a0000',15,'center',800); label(c,'δ−',Ox,y-30,'#FF9B9B',12,'center',700);
+  glowDot(c,Hx,y,11,'rgba(230,230,230,.95)',2.2); label(c,'H',Hx,y,'#101820',13,'center',800); label(c,'δ+',Hx,y+30,'#E5EDF3',12,'center',700);
+  glowDot(c,Nx,y,18,'rgba(110,150,255,.9)',2.2); label(c,'N/O',Nx,y,'#00123a',13,'center',800); label(c,'δ−',Nx,y-28,'#9DB8FF',12,'center',700);
+  label(c,'grupo donador (p. ej. O–H, N–H)',(Ox+Hx)/2,H-24,'#8FA3B3',11.5,'center',500);
+  label(c,'átomo aceptor, muy electronegativo',Nx,H-24,'#8FA3B3',11.5,'center',500);
+}
+// red de puentes de H (agua líquida / hielo / vapor)
+const NET_N=16; const netMol=[];
+(function initNet(){ const cols=4,rows=4, side=230, mx=(900-side)/2, my=70, sp=side/(cols-1);
+  for(let i=0;i<NET_N;i++){ const gx=i%cols, gy=Math.floor(i/cols);
+    netMol.push({x:mx+gx*sp+rnd(-6,6), y:my+gy*sp+rnd(-6,6), vx:0,vy:0, hx0:0,hy0:0}); }
+  netMol.forEach(m=>{m.hx0=m.x;m.hy0=m.y;});
+})();
+function netSpeed(T){ return 2+Math.pow(Math.max(0,(T+20))/140,3)*350; }
+let prevBonded=new Set(), netSparks=[], netHist=[], netHistAcc=0;
+function netUpdate(dt){
+  const T=AGIT, spd=netSpeed(T), lattice=T<-2;
+  for(const m of netMol){
+    if(lattice){ m.x+=(m.hx0-m.x)*0.15; m.y+=(m.hy0-m.y)*0.15; m.x+=rnd(-1,1)*0.03*dt*60; m.y+=rnd(-1,1)*0.03*dt*60; }
+    else { m.vx=m.vx*0.85+rnd(-1,1)*spd; m.vy=m.vy*0.85+rnd(-1,1)*spd; m.x+=m.vx*dt; m.y+=m.vy*dt;
+      if(m.x<40){m.x=40;m.vx=Math.abs(m.vx);} if(m.x>860){m.x=860;m.vx=-Math.abs(m.vx);} if(m.y<64){m.y=64;m.vy=Math.abs(m.vy);} if(m.y>300){m.y=300;m.vy=-Math.abs(m.vy);} }
+  }
+  for(const s of netSparks) s.t+=dt; netSparks=netSparks.filter(s=>s.t<0.5);
+  netHistAcc+=dt; if(netHistAcc>0.15){ netHistAcc=0; netHist.push(netBonds); if(netHist.length>60) netHist.shift(); }
+}
+function drawWaterNet(){
+  const c=ctxNet, W=900,H=320; c.clearRect(0,0,W,H);
+  const tint=AGIT<-2?'#0A1626':AGIT<=100?'#0A1520':'#1A0E0A';
+  c.fillStyle=tint; c.fillRect(0,0,W,H);
+  const cutoff=AGIT<-2?95:92;
+  let bonds=0; const curBonded=new Set();
+  for(let i=0;i<netMol.length;i++) for(let j=i+1;j<netMol.length;j++){ const a=netMol[i],b=netMol[j], d=Math.hypot(a.x-b.x,a.y-b.y);
+    if(d<cutoff){ const key=i+'-'+j; curBonded.add(key);
+      const al=clamp(1-d/cutoff,0,1); c.strokeStyle='rgba(255,208,90,'+(al*0.85)+')'; c.setLineDash([4,3]); c.lineWidth=1.8; c.beginPath(); c.moveTo(a.x,a.y); c.lineTo(b.x,b.y); c.stroke(); c.setLineDash([]); bonds++; } }
+  if(AGIT>=-2){ // solo animamos roturas/formaciones fuera del hielo perfecto
+    curBonded.forEach(k=>{ if(!prevBonded.has(k)){ const [i,j]=k.split('-').map(Number); const a=netMol[i],b=netMol[j]; netSparks.push({x:(a.x+b.x)/2,y:(a.y+b.y)/2,t:0,col:'47,208,138'}); } });
+    prevBonded.forEach(k=>{ if(!curBonded.has(k)){ const [i,j]=k.split('-').map(Number); const a=netMol[i],b=netMol[j]; if(a&&b) netSparks.push({x:(a.x+b.x)/2,y:(a.y+b.y)/2,t:0,col:'255,96,112'}); } });
+  }
+  prevBonded=curBonded; netBonds=bonds;
+  for(const s of netSparks){ const a=1-s.t/0.5; c.strokeStyle='rgba('+s.col+','+a+')'; c.lineWidth=2; c.beginPath(); c.arc(s.x,s.y,4+s.t*30,0,TAU); c.stroke(); }
+  for(const m of netMol){ glowDot(c,m.x,m.y,4,'rgba(110,150,255,.95)',2.4); glowDot(c,m.x-6,m.y-2,2,'rgba(255,110,110,.9)',2); glowDot(c,m.x+6,m.y-2,2,'rgba(255,255,255,.9)',2); }
+  // minigráfico del nº de puentes en el tiempo
+  const gx=W-176,gy=12,gw=164,gh=40;
+  c.fillStyle='rgba(0,0,0,.35)'; c.fillRect(gx-6,gy-4,gw+12,gh+22);
+  label(c,'puentes en el tiempo',gx+gw/2,gy-8,'rgba(201,214,226,.7)',10.5,'center',600);
+  const maxB=NET_N*(NET_N-1)/2;
+  c.strokeStyle='rgba(255,208,90,.9)'; c.lineWidth=1.6; c.beginPath();
+  netHist.forEach((v,i)=>{ const x=gx+i/59*gw, y=gy+gh*(1-v/maxB); i?c.lineTo(x,y):c.moveTo(x,y); }); c.stroke();
+  c.strokeStyle='rgba(255,255,255,.25)'; c.lineWidth=1; c.strokeRect(gx,gy,gw,gh);
+  const icon=AGIT<-2?'❄️ hielo':AGIT<=100?'💧 líquido':'💨 vapor';
+  label(c,icon,26,32,'#E5EDF3',18,'left',700);
+  const phase=AGIT<-2?'red casi fija: casi todos los puentes presentes, siempre':AGIT<=100?'los puentes (líneas amarillas) se rompen y rehacen todo el rato — mira los destellos':'las moléculas vuelan por separado: casi no da tiempo a formar puentes';
+  label(c,phase,W/2,H-14,'#C9D6E2',13,'center',600);
+}
+let netBonds=0;
+function hbReadout(){
+  $('#o-agit').textContent=fmt(AGIT,0)+' °C'+(AGIT<-2?' (hielo)':AGIT<=100?' (líquido)':' (vapor)');
+  const et=kT_eV(AGIT);
+  $('#readoutHB').innerHTML=
+   `<dt>Energía térmica a esta T</dt><dd>${fmt(et,4)} eV</dd>`+
+   `<dt>Energía de un puente de H</dt><dd>≈ 0,2 eV</dd>`+
+   `<dt>Puentes visibles ahora mismo</dt><dd>${netBonds} de ${NET_N*(NET_N-1)/2} pares posibles</dd>`+
+   `<dt>E_T / E_puente de H</dt><dd>${fmt(et/0.2,3)}</dd>`;
+}
+$('#agitSlider').addEventListener('input',e=>{ AGIT=+e.target.value; hbReadout(); });
+function drawBasePair(){
+  const c=ctxBP, W=900,H=220; c.clearRect(0,0,W,H); c.fillStyle='#0A1520'; c.fillRect(0,0,W,H);
+  const pair=(cx,letters,n,label2)=>{
+    const y=H/2, x1=cx-90,x2=cx+90;
+    c.fillStyle='rgba(91,140,255,.25)'; c.strokeStyle='#5B8CFF'; c.lineWidth=2; c.beginPath(); c.roundRect(x1-40,y-26,80,52,10); c.fill(); c.stroke();
+    c.fillStyle='rgba(233,91,224,.25)'; c.strokeStyle='#E95BE0'; c.lineWidth=2; c.beginPath(); c.roundRect(x2-40,y-26,80,52,10); c.fill(); c.stroke();
+    label(c,letters[0],x1,y,'#E5EDF3',20,'center',800); label(c,letters[1],x2,y,'#E5EDF3',20,'center',800);
+    for(let i=0;i<n;i++){ const yy=y-14+i*14; c.strokeStyle='#FFD05A'; c.setLineDash([4,3]); c.lineWidth=2; c.beginPath(); c.moveTo(x1+40,yy); c.lineTo(x2-40,yy); c.stroke(); c.setLineDash([]); }
+    label(c,label2,cx,y+52,'#8FA3B3',12.5,'center',600);
+  };
+  pair(230,['A','T'],2,'2 puentes de H'); pair(650,['G','C'],3,'3 puentes de H');
+}
+// ===================== PESTAÑA 6: TENSIÓN SUPERFICIAL Y RDS =====================
+const cvSurfMol=$('#cvSurfMol'), ctxSurf=fitCanvas(cvSurfMol,900,300,560);
+const cvAlveoli=$('#cvAlveoli'), ctxAlv=fitCanvas(cvAlveoli,900,280,560);
+const cvLaplace=$('#cvLaplace'), ctxLap=fitCanvas(cvLaplace,900,320,560);
+let ST={rAlv:135e-6, dS:70};
+const surfMol=[]; (function initSurf(){ const cx=450,cy=150,R=120; let i=0;
+  for(let ring=0; ring<5; ring++){ const rr=20+ring*24, n=Math.max(1,Math.round(rr/14));
+    for(let k=0;k<n;k++){ const a=k/n*TAU+ring*0.3; surfMol.push({x:cx+Math.cos(a)*rr,y:cy+Math.sin(a)*rr,r:rr}); } } })();
+function drawSurfMol(){
+  const c=ctxSurf, W=900,H=300; c.clearRect(0,0,W,H); c.fillStyle='#0A1520'; c.fillRect(0,0,W,H);
+  const cx=450,cy=150,R=118;
+  c.fillStyle='rgba(91,140,255,.10)'; c.beginPath(); c.arc(cx,cy,R,0,TAU); c.fill();
+  c.strokeStyle='rgba(91,140,255,.5)'; c.lineWidth=2; c.stroke();
+  const cutoff=27;
+  for(let i=0;i<surfMol.length;i++) for(let j=i+1;j<surfMol.length;j++){ const a=surfMol[i],b=surfMol[j], d=Math.hypot(a.x-b.x,a.y-b.y);
+    if(d<cutoff){ c.strokeStyle='rgba(160,190,230,.35)'; c.lineWidth=1.2; c.beginPath(); c.moveTo(a.x,a.y); c.lineTo(b.x,b.y); c.stroke(); } }
+  surfMol.forEach(m=>{ const isSurf=m.r>R-24; glowDot(c,m.x,m.y,4,isSurf?'rgba(255,160,58,.95)':'rgba(110,150,255,.95)',2.2); });
+  label(c,'interior: todos los vecinos ocupados → energía baja',18,40,'#8FA3B3',12,'left',600);
+  label(c,'superficie: vecinos incompletos → energía alta',882,40,'#FFA03A',12,'right',600);
+  label(c,'aire',cx,cy-R-24,'#8FA3B3',13,'center',600); label(c,'líquido',cx,cy,'#5B8CFF',13,'center',700);
+  c.strokeStyle='rgba(255,255,255,.3)'; c.setLineDash([3,4]); c.beginPath(); c.moveTo(cx-6,cy-R-16); c.lineTo(cx+R*0.5,cy-R*0.55); c.stroke(); c.setLineDash([]);
+}
+// ---- Simulación real: dos alvéolos conectados, con/sin surfactante ----
+const R_REF_ALV=135; // µm, radio de referencia para el modelo de surfactante
+let ALV_SIM={r1:100,r2:170,surfactant:false,running:false,outcome:'',t:0,noise:0};
+function sigmaAlv(r_um,surf){ return surf? SIGMA_SURF*Math.pow(r_um/R_REF_ALV,1.3) : SIGMA_WATER; }
+function pAlv(r_um,surf){ return laplaceP(sigmaAlv(r_um,surf), r_um*1e-6); }
+const ALV_K=1.5e-8; // calibrado: colapso sin surfactante en ~5-6s, estable con surfactante
+function alvSimStep(dt){
+  if(!ALV_SIM.running) return;
+  const P1=pAlv(ALV_SIM.r1,ALV_SIM.surfactant), P2=pAlv(ALV_SIM.r2,ALV_SIM.surfactant);
+  ALV_SIM.noise+=(Math.random()-0.5)*dt*3e-7;
+  const flow=(ALV_K*(P1-P2)+ALV_SIM.noise*0.2)*dt*1e6; // µm
+  ALV_SIM.r1-=flow; ALV_SIM.r2+=flow;
+  ALV_SIM.r1=clamp(ALV_SIM.r1,4,250); ALV_SIM.r2=clamp(ALV_SIM.r2,4,250);
+  ALV_SIM.t+=dt;
+  if(ALV_SIM.r1<=4.5||ALV_SIM.r2<=4.5){ ALV_SIM.outcome='colapsado'; ALV_SIM.running=false; }
+  else if(ALV_SIM.t>9){ ALV_SIM.outcome=Math.abs(P1-P2)<15?'estable':'igualándose'; ALV_SIM.running=false; }
+}
+function drawAlveoli(){
+  const c=ctxAlv, W=900,H=280; c.clearRect(0,0,W,H); c.fillStyle='#0A1520'; c.fillRect(0,0,W,H);
+  const cx1=250,cx2=650,cy=150;
+  const px=r=>20+108*(r/(r+70));
+  const r1=px(ALV_SIM.r1), r2=px(ALV_SIM.r2);
+  const P1=pAlv(ALV_SIM.r1,ALV_SIM.surfactant), P2=pAlv(ALV_SIM.r2,ALV_SIM.surfactant);
+  c.strokeStyle='rgba(160,185,210,.45)'; c.lineWidth=8; c.beginPath(); c.moveTo(cx1+r1-4,cy); c.lineTo(cx2-r2+4,cy); c.stroke();
+  if(ALV_SIM.running){ const d=P1-P2, n=Math.min(5,Math.max(2,Math.round(Math.abs(d)/80)));
+    for(let i=0;i<n;i++){ const t=((SIM_T/500)+i/n)%1; const x=lerp(cx1+r1,cx2-r2,d>0?t:1-t);
+      c.fillStyle=d>0?'#FFD05A':'#7FB6FF'; c.beginPath(); c.arc(x,cy,4,0,TAU); c.fill(); } }
+  const col1=ALV_SIM.r1<20?'#FF6070':'#5B8CFF', col2=ALV_SIM.r2<20?'#FF6070':'#2FD08A';
+  c.fillStyle=col1+'22'; c.beginPath(); c.arc(cx1,cy,r1,0,TAU); c.fill(); c.strokeStyle=col1; c.lineWidth=3.5; c.stroke();
+  c.fillStyle=col2+'22'; c.beginPath(); c.arc(cx2,cy,r2,0,TAU); c.fill(); c.strokeStyle=col2; c.lineWidth=3.5; c.stroke();
+  label(c,'pequeño',cx1,cy-r1-22,'#C9D6E2',13,'center',700); label(c,'grande',cx2,cy-r2-22,'#C9D6E2',13,'center',700);
+  label(c,'r = '+fmt(ALV_SIM.r1,0)+' µm',cx1,cy+r1+20,col1,12.5,'center',700); label(c,'r = '+fmt(ALV_SIM.r2,0)+' µm',cx2,cy+r2+20,col2,12.5,'center',700);
+  label(c,'P = '+fmt(P1,0)+' Pa',cx1,cy+r1+38,'#8FA3B3',11.5,'center',600); label(c,'P = '+fmt(P2,0)+' Pa',cx2,cy+r2+38,'#8FA3B3',11.5,'center',600);
+  label(c,ALV_SIM.surfactant?'con surfactante: σ baja más cuanto más pequeño':'sin surfactante: misma σ en los dos',W/2,26,'#8FA3B3',12.5,'center',600);
+  if(ALV_SIM.outcome){ const msg=ALV_SIM.outcome==='colapsado'?'¡el pequeño se ha vaciado en el grande!':ALV_SIM.outcome==='estable'?'estable: las presiones se han igualado':'igualándose, cada vez más parecidos';
+    const col=ALV_SIM.outcome==='colapsado'?'#FF9B9B':'#8CF0C4';
+    label(c,msg,W/2,H-16,col,13.5,'center',800); }
+  else if(!ALV_SIM.running) label(c,'pulsa «Conectar e iniciar»',W/2,H-16,'#8FA3B3',12.5,'center',600);
+}
+function alvReadout(){
+  const P1=pAlv(ALV_SIM.r1,ALV_SIM.surfactant), P2=pAlv(ALV_SIM.r2,ALV_SIM.surfactant);
+  $('#readoutAlv').innerHTML=
+   `<dt>Radio pequeño / grande</dt><dd>${fmt(ALV_SIM.r1,0)} / ${fmt(ALV_SIM.r2,0)} µm</dd>`+
+   `<dt>Presión pequeño / grande</dt><dd>${fmt(P1,0)} / ${fmt(P2,0)} Pa</dd>`+
+   `<dt>Diferencia de presión</dt><dd>${fmt(Math.abs(P1-P2),0)} Pa</dd>`+
+   `<dt>Estado</dt><dd>${ALV_SIM.running?'simulando…':ALV_SIM.outcome||'en espera'}</dd>`;
+}
+$$('#alvChips .chip').forEach(b=>b.addEventListener('click',()=>{ ALV_SIM.surfactant=b.dataset.s==='1'; $$('#alvChips .chip').forEach(x=>x.setAttribute('aria-pressed',x===b)); drawAlveoli(); alvReadout(); }));
+$('#btnAlvGo').addEventListener('click',()=>{ ALV_SIM.running=true; ALV_SIM.outcome=''; ALV_SIM.t=0; });
+$('#btnAlvReset').addEventListener('click',()=>{ Object.assign(ALV_SIM,{r1:100,r2:170,running:false,outcome:'',t:0,noise:0}); drawAlveoli(); alvReadout(); });
+function stReadout(){
+  $('#o-rAlv').textContent=fmt(ST.rAlv*1e6,0)+' µm'; $('#o-dS').textContent=fmt(ST.dS,0)+' m²';
+  const Stot=alvStotal(ST.rAlv), Ew=SIGMA_WATER*ST.dS, Es=SIGMA_SURF*ST.dS;
+  $('#readoutST').innerHTML=
+   `<dt>Nº de alvéolos (adulto)</dt><dd>${sci(ALV_N,1)}</dd>`+
+   `<dt>Superficie total (radio actual)</dt><dd>${fmt(Stot,0)} m²</dd>`+
+   `<dt>ΔE si solo hubiera agua</dt><dd>${fmt(Ew,2)} J</dd>`+
+   `<dt>ΔE con surfactante</dt><dd>${fmt(Es,2)} J</dd>`+
+   `<dt>Ahorro de energía por respiración</dt><dd>× ${fmt(Ew/Es,1)}</dd>`;
+  $('#notesST').innerHTML=`<div class="callout">Con los valores de la diapositiva (r = 100–170 µm, ΔS ≈ 70 m²): ΔE_agua ≈ 5 J y ΔE_surfactante ≈ 0,7 J por inspiración. Sin surfactante, cada respiración costaría unas ${fmt(Ew/Es,0)} veces más energía — en un prematuro con déficit de surfactante (RDS), esto agota rápidamente los músculos respiratorios.</div>`;
+}
+function drawLaplace(){
+  const c=ctxLap, W=900,H=320, L=76,R=20,Tp=18,B=44, pw=W-L-R, ph=H-Tp-B;
+  c.clearRect(0,0,W,H); c.fillStyle='#0A1520'; c.fillRect(0,0,W,H);
+  const rlo=4e-6, rhi=300e-6, ylo=10, yhi=8000;
+  const X=r=>L+(clamp(r,rlo,rhi)-rlo)/(rhi-rlo)*pw, Y=v=>Tp+ph*(1-(Math.log10(clamp(v,ylo,yhi))-Math.log10(ylo))/(Math.log10(yhi)-Math.log10(ylo)));
+  c.strokeStyle='rgba(160,185,210,.13)'; c.lineWidth=1;
+  for(let r=50;r<=300;r+=50){ const x=X(r*1e-6); c.beginPath(); c.moveTo(x,Tp); c.lineTo(x,Tp+ph); c.stroke(); label(c,r,x,Tp+ph+16,'#8FA3B3',11,'center',500); }
+  [10,100,1000].forEach(v=>{ const y=Y(v); c.beginPath(); c.moveTo(L,y); c.lineTo(L+pw,y); c.stroke(); label(c,v,L-8,y,'#8FA3B3',11,'right',500); });
+  c.strokeStyle='#8FA3B3'; c.lineWidth=1.5; c.beginPath(); c.moveTo(L,Tp); c.lineTo(L,Tp+ph); c.lineTo(L+pw,Tp+ph); c.stroke();
+  label(c,'radio del alvéolo (µm)',L+pw,Tp+ph+34,'#C9D6E2',12,'right',600); label(c,'P = 2σ/r (Pa, log)',L-8,Tp-2,'#C9D6E2',12,'right',700);
+  const curveWater=(col,name)=>{ c.beginPath(); let st=false; for(let i=0;i<=100;i++){ const r=rlo+(rhi-rlo)*i/100, v=laplaceP(SIGMA_WATER,r); const x=X(r),y=Y(v); if(!st){c.moveTo(x,y);st=true;} else c.lineTo(x,y);} c.strokeStyle=col; c.lineWidth=2.6; c.stroke(); label(c,name,X(rlo)+50,Y(laplaceP(SIGMA_WATER,rlo+18e-6))-4,col,12,'left',700); };
+  const curveSurf=(col,name)=>{ c.beginPath(); let st=false; for(let i=0;i<=100;i++){ const r=rlo+(rhi-rlo)*i/100, v=pAlv(r*1e6,true); const x=X(r),y=Y(v); if(!st){c.moveTo(x,y);st=true;} else c.lineTo(x,y);} c.strokeStyle=col; c.lineWidth=2.6; c.stroke(); label(c,name,X(200e-6),Y(pAlv(200,true))-10,col,12,'left',700); };
+  c.fillStyle='rgba(255,255,255,.05)'; c.fillRect(X(ALV_R_LO),Tp,X(ALV_R_HI)-X(ALV_R_LO),ph);
+  curveWater('#5B8CFF','solo agua (P ∝ 1/r)'); curveSurf('#2FD08A','con surfactante (P casi constante)');
+  if(ALV_SIM.running||ALV_SIM.outcome){
+    const x1=X(ALV_SIM.r1*1e-6), y1=Y(pAlv(ALV_SIM.r1,ALV_SIM.surfactant)), x2=X(ALV_SIM.r2*1e-6), y2=Y(pAlv(ALV_SIM.r2,ALV_SIM.surfactant));
+    glowDot(c,x1,y1,5,'#fff',2.6); glowDot(c,x2,y2,5,'#fff',2.6);
+    label(c,'pequeño',x1,y1-12,'#fff',11,'center',700); label(c,'grande',x2,y2-12,'#fff',11,'center',700);
+  }
+  label(c,'rango fisiológico (100–170 µm)',(X(ALV_R_LO)+X(ALV_R_HI))/2,Tp+14,'rgba(255,255,255,.55)',11,'center',600);
+}
+function lapReadout(){
+  const Plo_w=laplaceP(SIGMA_WATER,ALV_R_LO), Phi_w=laplaceP(SIGMA_WATER,ALV_R_HI);
+  const Plo_s=laplaceP(SIGMA_SURF,ALV_R_LO), Phi_s=laplaceP(SIGMA_SURF,ALV_R_HI);
+  $('#readoutLap').innerHTML=
+   `<dt>Sin surfactante, r = 100 µm</dt><dd>${fmt(Plo_w,0)} Pa ≈ ${fmt(Plo_w/PA_CMH2O,1)} cmH₂O</dd>`+
+   `<dt>Sin surfactante, r = 170 µm</dt><dd>${fmt(Phi_w,0)} Pa ≈ ${fmt(Phi_w/PA_CMH2O,1)} cmH₂O</dd>`+
+   `<dt>Con surfactante, r = 100 µm</dt><dd>${fmt(Plo_s,0)} Pa ≈ ${fmt(Plo_s/PA_CMH2O,1)} cmH₂O</dd>`+
+   `<dt>Con surfactante, r = 170 µm</dt><dd>${fmt(Phi_s,0)} Pa ≈ ${fmt(Phi_s/PA_CMH2O,1)} cmH₂O</dd>`;
+}
+$('#rAlv').addEventListener('input',e=>{ ST.rAlv=+e.target.value*1e-6; stReadout(); });
+$('#dSSlider').addEventListener('input',e=>{ ST.dS=+e.target.value; stReadout(); });
+
+// ===================== PESTAÑA 7: EJEMPLOS BIOLÓGICOS =====================
+const cvBio=$('#cvBio'), ctxBio=fitCanvas(cvBio,900,340,560);
+const BIO_COL={ionic:'#E95BE0',hbond:'#2FD08A',vdw:'#FFA03A'};
+let BIO={pairKey:'weak',state:'idle',ligProg:0,animStart:0,boundAt:0,temp:37,log:{weak:[],strong:[]}};
+function bioContactsGeom(n){ const spacing=Math.min(46,160/Math.max(1,n-1)); const arr=[]; for(let i=0;i<n;i++) arr.push((i-(n-1)/2)*spacing); return arr; }
+function bioReset(){ BIO.state='idle'; BIO.ligProg=0; drawBio(); bioReadout(); }
+function bioStart(){ if(BIO.state!=='idle') return; BIO.state='approaching'; BIO.animStart=SIM_T; }
+function bioFrame(dt){
+  const pair=BINDING_PAIRS[BIO.pairKey];
+  if(BIO.state==='approaching'){ const t=(SIM_T-BIO.animStart)/900; BIO.ligProg=ease(clamp(t,0,1)); if(t>=1){ BIO.state='bound'; BIO.boundAt=SIM_T; } }
+  else if(BIO.state==='bound'){ BIO.ligProg=1; const Etot=bioTotalE(BIO.pairKey), kt=kT_eV(BIO.temp), p=BIO_K0*Math.exp(-Etot/kt)*dt;
+    if(Math.random()<p){ const life=(SIM_T-BIO.boundAt)/1000; BIO.log[BIO.pairKey].push(life); if(BIO.log[BIO.pairKey].length>8) BIO.log[BIO.pairKey].shift(); BIO.state='leaving'; BIO.animStart=SIM_T; bioLogRender(); } }
+  else if(BIO.state==='leaving'){ const t=(SIM_T-BIO.animStart)/600; BIO.ligProg=1-ease(clamp(t,0,1)); if(t>=1){ BIO.state='idle'; BIO.ligProg=0; } }
+  drawBio(); bioReadout();
+}
+function drawBio(){
+  const c=ctxBio, W=900,H=340; c.clearRect(0,0,W,H); c.fillStyle='#0A1520'; c.fillRect(0,0,W,H);
+  const pair=BINDING_PAIRS[BIO.pairKey], n=pair.contacts.length, cy=185, offs=bioContactsGeom(n), recvX=600;
+  c.strokeStyle='rgba(160,185,210,.45)'; c.lineWidth=56; c.lineCap='round';
+  c.beginPath(); c.arc(672,cy,88,Math.PI*0.74,Math.PI*1.26); c.stroke();
+  label(c,'receptor / anticuerpo',700,cy-140,'#C9D6E2',13.5,'center',700);
+  const docked=BIO.state==='bound';
+  const jit=docked?Math.sin(SIM_T/130)*2+Math.sin(SIM_T/71)*1.2:0;
+  const ligCX=lerp(150,recvX-54,BIO.ligProg)+jit*BIO.ligProg;
+  c.fillStyle=docked?'rgba(47,208,138,.22)':'rgba(91,140,255,.20)';
+  c.beginPath(); c.arc(ligCX,cy+jit*0.4,54,0,TAU); c.fill();
+  c.strokeStyle=docked?'#2FD08A':'#5B8CFF'; c.lineWidth=3; c.stroke();
+  label(c,'ligando',ligCX,cy-76,'#C9D6E2',13.5,'center',700);
+  pair.contacts.forEach((ct,i)=>{
+    const y=cy+offs[i]+jit*0.4, rx=recvX, lx=ligCX+54, col=BIO_COL[ct.type];
+    glowDot(c,rx,y,5,col,2.2); glowDot(c,lx,y,5,col,2.2);
+    if(BIO.ligProg>0.9){ const a=clamp((BIO.ligProg-0.9)/0.1,0,1);
+      c.globalAlpha=a; c.strokeStyle=col; c.setLineDash([3,3]); c.lineWidth=2; c.beginPath(); c.moveTo(lx,y); c.lineTo(rx,y); c.stroke(); c.setLineDash([]);
+      if(a>0.6) label(c,ct.label+' ('+fmt(ct.E,2)+' eV)',(lx+rx)/2,y-11,col,11,'center',700); c.globalAlpha=1; }
+  });
+  const Etot=bioTotalE(BIO.pairKey);
+  label(c,pair.name+' — E total unido = '+fmt(Etot,2)+' eV',W/2,30,'#E5EDF3',14,'center',700);
+  let st='';
+  if(BIO.state==='idle') st='listo — pulsa «Acercar ligando»';
+  else if(BIO.state==='approaching') st='acercándose…';
+  else if(BIO.state==='bound') st='unido · tiempo transcurrido: '+fmt((SIM_T-BIO.boundAt)/1000,1)+' s';
+  else if(BIO.state==='leaving') st='¡se ha soltado!';
+  label(c,st,W/2,H-16,'#8FA3B3',13,'center',600);
+}
+function bioReadout(){
+  const pair=BINDING_PAIRS[BIO.pairKey], Etot=bioTotalE(BIO.pairKey), life=bioMeanLife(Etot,BIO.temp);
+  $('#o-bioT').textContent=fmt(BIO.temp,0)+' °C';
+  $('#readoutBio').innerHTML=
+   `<dt>Pareja</dt><dd>${pair.name}</dd>`+
+   `<dt>Contactos simultáneos</dt><dd>${pair.contacts.length}</dd>`+
+   `<dt>Energía total de unión</dt><dd>${fmt(Etot,2)} eV</dd>`+
+   `<dt>Energía térmica a esta T</dt><dd>${fmt(kT_eV(BIO.temp),4)} eV</dd>`+
+   `<dt>Tiempo medio de residencia (estimado)</dt><dd>${life<60?fmt(life,1)+' s':life<3600?fmt(life/60,1)+' min':life<86400?fmt(life/3600,1)+' h':fmt(life/86400,0)+' días'}</dd>`;
+  $('#notesBio').innerHTML=BIO.pairKey==='weak'
+   ? `<div class="callout">Con solo 2 contactos débiles, el conjunto se rompe en cuestión de segundos: perfecto para una señal hormonal que tiene que apagarse enseguida.</div>`
+   : `<div class="callout">Con 5 contactos simultáneos, la energía total es solo el doble que la de la hormona — pero como el tiempo de residencia depende de e<sup>−E/kT</sup>, ese factor 2 en la energía se traduce en un tiempo de unión miles de veces mayor.</div>`;
+}
+function bioLogRender(){
+  const arr=BIO.log[BIO.pairKey];
+  if(!arr.length){ $('#bioLog').innerHTML='<span class="sub">Todavía no se ha soltado ningún ligando. Pulsa «Acercar ligando» y espera.</span>'; return; }
+  const avg=arr.reduce((a,b)=>a+b,0)/arr.length;
+  $('#bioLog').innerHTML='Últimos tiempos unido ('+BINDING_PAIRS[BIO.pairKey].name+'): '+arr.map(v=>fmt(v,1)+' s').join(', ')+'<br><b>media: '+fmt(avg,1)+' s</b> (n='+arr.length+')';
+}
+$$('#bioChips .chip').forEach(b=>b.addEventListener('click',()=>{ BIO.pairKey=b.dataset.k; $$('#bioChips .chip').forEach(x=>x.setAttribute('aria-pressed',x===b)); bioReset(); bioLogRender(); }));
+$('#btnBioGo').addEventListener('click',bioStart);
+$('#btnBioReset').addEventListener('click',bioReset);
+$('#bioTemp').addEventListener('input',e=>{ BIO.temp=+e.target.value; bioReadout(); });
+
+// ===================== PESTAÑAS Y BUCLE PRINCIPAL =====================
+let active='en', last=performance.now();
+function setTab(t){
+  active=t; $$('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t)); $$('.panel').forEach(p=>p.classList.remove('on')); $('#tab-'+t).classList.add('on');
+}
+$$('.tabs button').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
+$$('#speedSeg button').forEach(b=>b.addEventListener('click',()=>{ SPEED=+b.dataset.s; $$('#speedSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b)); }));
+
+let lastLapDraw=0;
+function frame(now){
+  const realDt=Math.min(0.05,(now-last)/1000); last=now; const dt=realDt*SPEED; SIM_T+=dt*1000;
+  if(active==='ion'){ ionDynFrame(dt); }
+  else if(active==='sol'){ dielFrame(dt); }
+  else if(active==='hb'){ netUpdate(dt); drawWaterNet(); }
+  else if(active==='st'){ alvSimStep(dt); drawAlveoli(); alvReadout(); if(now-lastLapDraw>150){ lastLapDraw=now; drawLaplace(); } }
+  else if(active==='bio'){ bioFrame(dt); }
+  requestAnimationFrame(frame);
+}
+
+// ---- inicialización ----
+drawBonds(); bondsReadout(); tabBonds();
+drawIonic(); drawIonAnim(); ionReadout();
+buildMolGrid(); drawDipole(); drawVdw(); drawVdwField(); vdwReadout();
+buildSolventChips(); drawDielectric(); drawSolub(); solReadout(); dielCapText();
+drawHBond(); drawWaterNet(); drawBasePair(); hbReadout();
+drawSurfMol(); drawAlveoli(); alvReadout(); stReadout(); drawLaplace(); lapReadout();
+bioReset(); bioReadout(); bioLogRender();
+requestAnimationFrame(frame);
+
+
+</script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Membrane Potential Simulator</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f7f9;--card:#fff;--tx:#1b2430;--mut:#667085;--bd:#dde1e8;--na:#d9480f;--k:#1c7ed6;--cl:#2f9e44;}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161c;--card:#1b222b;--tx:#e6e9ee;--mut:#98a2b3;--bd:#2b3441;--na:#ff8a5b;--k:#5aa9ff;--cl:#5fd07a}}
+:root[data-theme="dark"]{--bg:#12161c;--card:#1b222b;--tx:#e6e9ee;--mut:#98a2b3;--bd:#2b3441;--na:#ff8a5b;--k:#5aa9ff;--cl:#5fd07a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:980px;margin:0 auto;padding:18px}
+h1{font-size:22px;margin:0 0 2px}p.s{color:var(--mut);margin:0 0 14px}
+.g{display:grid;gap:14px;grid-template-columns:1fr 1fr}@media(max-width:760px){.g{grid-template-columns:1fr}}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:0 0 8px}
+.r{display:grid;grid-template-columns:92px 1fr 56px;align-items:center;gap:8px;margin:5px 0;font-size:13px}
+.r output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}
+.big{font-size:38px;font-weight:700;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+td,th{padding:4px 6px;text-align:right;border-bottom:1px solid var(--bd)}th:first-child,td:first-child{text-align:left}
+canvas{width:100%;height:260px;display:block}
+button{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px 10px;cursor:pointer}
+.na{color:var(--na)}.k{color:var(--k)}.cl{color:var(--cl)}
+small{color:var(--mut)}
+</style></head><body><main>
+<h1>Membrane potential simulator</h1>
+<p class="s">A web rebuild of the “Membrane potential” page from the ToolBook <i>Neuron</i> courseware. Equations were reconstructed from its scripts.</p>
+<div class="g">
+<div class="c"><h2>Concentrations (mM)</h2><div id="conc"></div>
+<h2 style="margin-top:12px">Channels: number and % open</h2><div id="chan"></div>
+<h2 style="margin-top:12px">Temperature</h2><div id="tmp"></div>
+<button id="rst" style="margin-top:8px">Reset to defaults</button></div>
+<div class="c"><h2>Resting membrane potential</h2>
+<div class="big"><span id="vm">0</span> mV</div><small>Goldman–Hodgkin–Katz, weighted by channel conductance</small>
+<table style="margin-top:10px"><tr><th>Ion</th><th>E (mV)</th><th>g</th><th>Vm − E</th></tr><tbody id="tb"></tbody></table></div>
+<div class="c" style="grid-column:1/-1"><h2>Ion flux across the membrane (animated)</h2><canvas id="cv"></canvas>
+<small>Dots move in the direction the ion is driven: faster when conductance and driving force are larger. Outside is at the top.</small></div>
+</div>
+<script>
+const D={Naext:145,Naint:15,Kext:5,Kint:140,Clext:110,Clint:10,NaN:10,NaP:10,KN:10,KP:30,ClN:10,ClP:10,T:20};
+const S=JSON.parse(JSON.stringify(D));
+const conc=[["Naext","Na⁺ out",0,200],["Naint","Na⁺ in",0,200],["Kext","K⁺ out",0,200],["Kint","K⁺ in",0,200],["Clext","Cl⁻ out",0,200],["Clint","Cl⁻ in",0,200]];
+const chan=[["NaN","Na channels",0,100],["NaP","Na % open",0,100],["KN","K channels",0,100],["KP","K % open",0,100],["ClN","Cl channels",0,100],["ClP","Cl % open",0,100]];
+function mk(el,list){const h=document.getElementById(el);list.forEach(([k,l,a,b])=>{const r=document.createElement("div");r.className="r";r.innerHTML=`<label>${l}</label><input type=range min=${a} max=${b} step=${b>100?1:.5} value=${S[k]} data-k=${k}><output></output>`;h.append(r)})}
+mk("conc",conc);mk("chan",chan);mk("tmp",[["T","Temp (°C)",0,45]]);
+let R={};
+function calc(){
+ const f=(8.314*(S.T+273.15)/96485)*Math.LN10*1000; // ≈58 mV at 20 °C
+ const L=(a,b)=>Math.log10(Math.max(a,1e-6)/Math.max(b,1e-6));
+ const g={Na:10*S.NaN*S.NaP/100,K:50*S.KN*S.KP/100,Cl:10*S.ClN*S.ClP/100};
+ const E={Na:f*L(S.Naext,S.Naint),K:f*L(S.Kext,S.Kint),Cl:-f*L(S.Clext,S.Clint)};
+ const w=g.Na+g.K+g.Cl||1e-9;
+ const vm=f*Math.log10(Math.max((g.Na*S.Naext+g.K*S.Kext+g.Cl*S.Clint)/Math.max(g.Na*S.Naint+g.K*S.Kint+g.Cl*S.Clext,1e-9),1e-9));
+ R={g,E,vm};
+ document.getElementById("vm").textContent=vm.toFixed(1);
+ document.getElementById("tb").innerHTML=["Na","K","Cl"].map(i=>`<tr><td class="${i.toLowerCase()}">${i}${i=="Cl"?"⁻":"⁺"}</td><td>${E[i].toFixed(1)}</td><td>${g[i].toFixed(0)}</td><td>${(vm-E[i]).toFixed(1)}</td></tr>`).join("");
+}
+document.querySelectorAll("input[data-k]").forEach(i=>{const o=i.nextElementSibling,u=()=>{S[i.dataset.k]=+i.value;o.textContent=i.value;calc()};i.oninput=u;u()});
+document.getElementById("rst").onclick=()=>{Object.assign(S,D);document.querySelectorAll("input[data-k]").forEach(i=>{i.value=S[i.dataset.k];i.dispatchEvent(new Event("input"))})};
+// animation
+const cv=document.getElementById("cv"),cx=cv.getContext("2d");let P=[],W,H;
+function rs(){const d=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)}
+rs();addEventListener("resize",rs);
+const col=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const ions=["Na","K","Cl"];
+function spawn(i,idx,dir){const x=W*(idx+.5)/3;P.push({i,idx,x:x+(Math.random()-.5)*14,y:dir>0?H*.12:H*.88,dir,t:0})}
+let last=0;
+function frame(ts){
+ const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
+ cx.clearRect(0,0,W,H);const my=H/2,c={Na:col("--na"),K:col("--k"),Cl:col("--cl")};
+ cx.fillStyle=col("--bd");cx.fillRect(0,my-9,W,18);
+ ions.forEach((n,idx)=>{
+  const x=W*(idx+.5)/3,drive=R.vm-R.E[n],cur=R.g[n]*drive/1000;
+  const dir=(n=="Cl"?-1:1)*Math.sign(cur); // +1 = outward (up)
+  cx.fillStyle=col("--card");cx.fillRect(x-12,my-9,24,18);
+  cx.fillStyle=c[n];cx.font="600 13px system-ui";cx.textAlign="center";cx.fillText(n+(n=="Cl"?"⁻":"⁺"),x,H-6);
+  const rate=Math.min(14,Math.abs(cur)*0.6);
+  if(Math.random()<rate*dt&&dir)spawn(n,idx,-dir);
+ });
+ P=P.filter(p=>{p.t+=dt*0.8;const k=p.t;
+  p.y=p.dir>0?H*.12+(H*.76)*k:H*.88-(H*.76)*k; // dir>0 means starts top, moves down
+  p.x+=(W*(p.idx+.5)/3-p.x)*Math.min(1,dt*3);
+  cx.fillStyle=col("--"+p.i.toLowerCase());cx.beginPath();cx.arc(p.x,p.y,5,0,7);cx.fill();return k<1});
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script></main></body></html>

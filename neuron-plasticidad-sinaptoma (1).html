@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Neuron: plasticidad y sinaptoma</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f7f9;--card:#fff;--tx:#1b2430;--mut:#667085;--bd:#dde1e8;--a:#1c7ed6;--b:#d9480f;--c:#2f9e44;--d:#9c36b5}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161c;--card:#1b222b;--tx:#e6e9ee;--mut:#98a2b3;--bd:#2b3441;--a:#5aa9ff;--b:#ff8a5b;--c:#5fd07a;--d:#d48bf0}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:900px;margin:0 auto;padding:16px}h1{font-size:21px;margin:0 0 10px}
+nav,.pr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+button{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit}
+nav button.on{background:var(--a);color:#fff;border-color:var(--a)}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+.r{display:grid;grid-template-columns:190px 1fr 60px;gap:8px;align-items:center;margin:4px 0;font-size:13px}
+.r output{text-align:right;font-variant-numeric:tabular-nums}input[type=range]{width:100%}
+canvas{width:100%;height:230px;display:block}#c0{height:150px}
+#msg{font-weight:600;min-height:1.4em;margin:6px 0 0}.nt{color:var(--mut);font-size:13px;margin:0 0 8px}
+</style></head><body><main>
+<h1>Neuron: plasticidad sináptica y sinaptoma</h1>
+<nav id="nav"></nav>
+<div class="c"><p class="nt" id="nt"></p><div class="pr" id="pr"></div><div id="ctl"></div><button id="pl">▶ Reproducir</button></div>
+<div class="c" id="b0"><canvas id="c0"></canvas></div>
+<div class="c"><canvas id="c1"></canvas><div id="msg"></div></div>
+<div class="c"><canvas id="c2"></canvas></div>
+<script>
+const $=s=>document.querySelector(s),css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim(),lin=(a,b,n)=>Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1));
+function plot(cv,x,S,y0,y1,H=[],pr=1,xl="ms"){const d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*d;cv.height=h*d;
+ const c=cv.getContext("2d");c.setTransform(d,0,0,d,0,0);const L=44,B=22,T=8,R=10,pw=w-L-R,ph=h-B-T,xa=x[0],xm=x[x.length-1],X=v=>L+(v-xa)/(xm-xa)*pw,Y=v=>T+(1-(v-y0)/(y1-y0))*ph;
+ c.strokeStyle=css("--bd");c.fillStyle=css("--mut");c.font="11px system-ui";c.strokeRect(L,T,pw,ph);c.textAlign="right";
+ for(let i=0;i<=4;i++){const v=y0+(y1-y0)*i/4;c.fillText(v.toFixed(y1-y0<4?1:0),L-4,Y(v)+4)}c.textAlign="center";
+ for(let i=0;i<=5;i++){const v=xa+(xm-xa)*i/5;c.fillText(v.toFixed(xm-xa<10?1:0),X(v),h-8)}c.fillText(xl,w-60,h-8);
+ for(const l of H){c.setLineDash([5,4]);c.strokeStyle=css("--mut");c.beginPath();c.moveTo(L,Y(l.v));c.lineTo(L+pw,Y(l.v));c.stroke();c.setLineDash([]);c.textAlign="left";c.fillText(l.l,L+4,Y(l.v)-3)}
+ S.forEach((s,k)=>{c.strokeStyle=css(s.c);c.lineWidth=2;c.beginPath();const N=Math.floor(pr*s.y.length);
+  for(let i=0;i<N;i++)i?c.lineTo(X(x[i]),Y(s.y[i])):c.moveTo(X(x[i]),Y(s.y[i]));c.stroke();c.fillStyle=css(s.c);c.textAlign="left";c.fillText(s.l||"",L+6+k*150,T+13)})}
+// --- STDP ---
+const stdp=(dt,tau)=>dt>0?Math.exp(-dt/tau):dt<0?-.7*Math.exp(dt/tau):0;
+function runS(p){const x=lin(-50,50,201),dw=stdp(p.dt,p.tau),n=Math.round(p.n),wt=[1];
+ for(let i=0;i<n;i++){const w=wt[i];wt.push(Math.min(2,Math.max(0,w+.05*dw*(dw>0?2-w:w))))}
+ return{x,A:[{y:x.map(t=>stdp(t,p.tau)),c:"--a",l:"Δw según Δt"}],ya:[-1,1],H:[{v:0,l:"sin cambio"}],xl:"Δt = t(post) − t(pre) (ms)",
+ B:{x:lin(0,n,n+1),S:[{y:wt,c:"--c",l:"Peso sináptico"}],y:[0,2],H:[{v:1,l:"inicial"}],xl:"nº de emparejamientos"},
+ m:p.dt==0||Math.abs(p.dt)>45?"Sin correlación temporal: sin plasticidad":(dw>0?"LTP: pre antes que post (Δw="+dw.toFixed(2)+")":"LTD: post antes que pre (Δw="+dw.toFixed(2)+")")+" → peso final "+wt[n].toFixed(2)}}
+// --- Sinaptoma ---
+const NS=40,bcm=(f,t)=>f/(f+5)*Math.tanh((f-t)/10),sg=i=>{const r=Math.sin(i*12.9898)*43758.5453,nz=(r-Math.floor(r))*2-1;return .6*(i/(NS-1)*2-1)+.4*nz},
+th=(p,i)=>p.th*(1+.8*p.h*sg(i)),M=(p,f)=>Array.from({length:NS},(_,i)=>bcm(f,th(p,i))).reduce((a,b)=>a+b)/NS;
+function runN(p){const F=lin(1,100,100),H0={...p,h:0},cov=q=>Math.round(100*F.filter(f=>Math.abs(M(q,f*1.1)-M(q,f))>.03).length/F.length),
+ idx=lin(0,NS-1,NS),dwh=idx.map((_,i)=>bcm(p.f,th(p,i))),dw0=bcm(p.f,p.th),ch=cov(p),c0=cov(H0);
+ return{x:F,A:[{y:F.map(f=>M(H0,f)),c:"--b",l:"Sinapsis idénticas"},{y:F.map(f=>M(p,f)),c:"--a",l:"Sinaptoma diverso"}],ya:[-.4,1.1],H:[{v:0,l:"sin cambio"}],xl:"frecuencia de estimulación (Hz)",
+ B:{x:idx,S:[{y:idx.map(()=>dw0),c:"--b",l:"idénticas"},{y:dwh,c:"--a",l:"diversas"}],y:[-.6,1.1],H:[{v:0,l:""}],xl:"sinapsis (posición en la dendrita)"},
+ m:"Con "+p.f+" Hz: rango de frecuencias discriminable "+c0+" % (idénticas) frente a "+ch+" % (sinaptoma). "+dwh.filter(v=>v>.05).length+"/"+NS+" sinapsis potenciadas.",
+ d0(pr,cv){const d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*d;cv.height=h*d;const g=cv.getContext("2d");g.setTransform(d,0,0,d,0,0);g.font="11px system-ui";
+  [[dw0&&idx.map(()=>dw0),"Química sola (sinapsis idénticas)",h*.3,0],[dwh,"Sinaptoma (diversidad molecular)",h*.75,1]].forEach(([v,t,y])=>{g.fillStyle=css("--mut");g.fillText(t,8,y-18);g.strokeStyle=css("--bd");g.lineWidth=3;g.beginPath();g.moveTo(8,y);g.lineTo(w-8,y);g.stroke();
+   idx.forEach((_,i)=>{const dv=v[i]*pr,r=Math.max(1.5,4+4*dv);g.fillStyle=dv>.05?css("--c"):dv<-.05?css("--b"):css("--mut");g.beginPath();g.arc(14+(w-28)*i/(NS-1),y,r,0,7);g.fill()})})}}}
+const TABS=[{n:"Plasticidad (STDP)",nt:"Hebb: sinapsis que participan en disparar la neurona se refuerzan. Si el presináptico precede al postsináptico (Δt>0) hay LTP; si lo sigue, LTD. Base molecular: el Ca²⁺ que entra por receptores NMDA (detector de coincidencias).",
+ p:[["dt","Δt (ms)",-50,50,1,10],["tau","Constante τ (ms)",5,40,1,20],["n","Nº de emparejamientos",2,60,1,30]],
+ pr:[["LTP (+10 ms)",{dt:10}],["LTD (−10 ms)",{dt:-10}],["Sin correlación",{dt:48}]],run:runS},
+{n:"Sinaptoma: diversidad sináptica",nt:"Una neurona tiene decenas de miles de sinapsis con composición proteica distinta. Aquí cada sinapsis tiene su propio umbral de plasticidad θ (gradiente a lo largo de la dendrita). Con h=0 todas son iguales (solo cambia el transmisor); con h=1 el mismo estímulo produce una respuesta graduada y espacialmente estructurada. Modelo ilustrativo, no datos medidos.",
+ p:[["h","Heterogeneidad del sinaptoma",0,1,.05,1],["f","Frecuencia aplicada (Hz)",1,100,1,40],["th","θ medio (Hz)",10,60,1,30]],
+ pr:[["Sinapsis idénticas",{h:0}],["Sinaptoma diverso",{h:1}],["5 Hz",{f:5}],["80 Hz",{f:80}]],run:runN}];
+let cur=0,S={},res,t0=0,raf,IN={};
+function setv(k,v){S[k]=v;const g=IN[k];if(g){g.value=v;g.nextElementSibling.textContent=v}}
+function build(i){cur=i;const T=TABS[i];S={};IN={};$("#nt").textContent=T.nt;$("#ctl").innerHTML="";$("#pr").innerHTML="";
+ document.querySelectorAll("nav button").forEach((b,k)=>b.classList.toggle("on",k==i));
+ T.p.forEach(([k,l,a,b,st,v])=>{S[k]=v;const r=document.createElement("div");r.className="r";r.innerHTML=`<label>${l}</label><input type=range min=${a} max=${b} step=${st} value=${v}><output>${v}</output>`;
+  const g=r.querySelector("input");IN[k]=g;g.oninput=()=>{setv(k,+g.value);play()};$("#ctl").append(r)});
+ T.pr.forEach(([n,v])=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>{T.p.forEach(q=>setv(q[0],q[5]));for(const k in v)setv(k,v[k]);play()};$("#pr").append(b)});play()}
+function draw(pr){const r=res;$("#b0").style.display=r.d0?"":"none";if(r.d0)r.d0(pr,$("#c0"));
+ plot($("#c1"),r.x,r.A,r.ya[0],r.ya[1],r.H,pr,r.xl);plot($("#c2"),r.B.x,r.B.S,r.B.y[0],r.B.y[1],r.B.H,pr,r.B.xl);$("#msg").textContent=pr>=1?r.m:""}
+function play(){res=TABS[cur].run(S);t0=performance.now();cancelAnimationFrame(raf);const f=n=>{const p=Math.min(1,(n-t0)/2400);draw(p);if(p<1)raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
+TABS.forEach((t,i)=>{const b=document.createElement("button");b.textContent=t.n;b.onclick=()=>build(i);$("#nav").append(b)});
+$("#pl").onclick=play;addEventListener("resize",()=>res&&draw(1));build(0);
+</script></main></body></html>

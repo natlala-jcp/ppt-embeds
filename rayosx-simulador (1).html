@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rayos X: del tubo al tejido</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Public+Sans:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#EDF1F4; --surface:#FFFFFF; --ink:#12202B; --muted:#56687A; --line:#D0DAE2; --soft:#F4F7F9;
+  --blue:#3157E6; --red:#D8323A; --violet:#7B45E8; --green:#12996A; --orange:#D9781A; --magenta:#B12FC6;
+  --stage:#0A1520; --stage2:#12202D; --stage-ink:#C9D6E2;
+  --radius:10px;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#0B131A; --surface:#141F29; --ink:#E5EDF3; --muted:#8FA3B3; --line:#263846; --soft:#101A22;
+   --blue:#7C98FF; --red:#FF6B72; --violet:#A47DFF; --green:#3ED6A0; --orange:#FFA24A; --magenta:#DA6BEB; }
+}
+:root[data-theme="dark"]{ --bg:#0B131A; --surface:#141F29; --ink:#E5EDF3; --muted:#8FA3B3; --line:#263846; --soft:#101A22;
+   --blue:#7C98FF; --red:#FF6B72; --violet:#A47DFF; --green:#3ED6A0; --orange:#FFA24A; --magenta:#DA6BEB; }
+html{height:auto;scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.55 "Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:"Bricolage Grotesque","Public Sans",system-ui,sans-serif;line-height:1.15;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:18px 16px 60px}
+header{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:14px}
+header h1{font-size:clamp(26px,4vw,40px);font-weight:700;letter-spacing:-.01em}
+header p{margin:6px 0 0;color:var(--muted);max-width:62ch}
+.speedctl{display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+.speedctl>span{font-size:12.5px;font-weight:600;color:var(--muted)}
+.tabs{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;margin:14px 0 16px;border-bottom:1px solid var(--line);padding-bottom:0}
+.tabs button{appearance:none;border:1px solid transparent;border-bottom:none;background:transparent;color:var(--muted);font:600 14px "Public Sans",system-ui,sans-serif;padding:10px 16px;border-radius:9px 9px 0 0;cursor:pointer;margin-bottom:-1px;white-space:nowrap}
+.tabs button small{display:block;font-weight:400;font-size:11.5px;opacity:.85}
+.tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.tabs button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.panel{display:none}.panel.on{display:block}
+.grid2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:16px;align-items:start}
+.grid3{display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,1fr) minmax(0,1.05fr);gap:16px;align-items:start}
+@media (max-width:1020px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+.stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 14px 12px;min-width:0}
+.card h2{font-size:18px;margin-bottom:4px}
+.card h3{font-size:15px;margin:12px 0 4px}
+.card p{margin:6px 0}
+.sub{color:var(--muted);font-size:13.5px}
+.stagewrap{overflow-x:auto;border-radius:8px;background:var(--stage)}
+#cvRad{max-width:520px;margin:0 auto}
+canvas{display:block;width:100%;height:auto;background:var(--stage);border-radius:8px}
+.ctl{display:block;margin:10px 0}
+.ctl>span{display:flex;justify-content:space-between;font-weight:600;font-size:13.5px;margin-bottom:2px}
+.ctl b{font-weight:600;color:var(--blue)}
+input[type=range]{width:100%;accent-color:var(--blue);margin:4px 0}
+select{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.seg button,.btn{appearance:none;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:500 13px "Public Sans",system-ui,sans-serif;padding:7px 11px;border-radius:8px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.seg button:disabled{opacity:.4;cursor:not-allowed}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn:hover{filter:brightness(.96)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.checks{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:13.5px}
+.checks label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px;margin-top:8px}
+.kv dt{color:var(--muted);min-width:0}.kv dd{margin:0;font-weight:600;text-align:right}
+.callout{border-left:4px solid var(--blue);background:var(--soft);padding:9px 12px;border-radius:0 8px 8px 0;font-size:13.5px;margin:10px 0}
+.callout.warn{border-color:var(--orange)}
+.callout b{font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.cap{font-size:13px;color:var(--muted);margin:8px 2px 2px}
+.atomcap{min-height:8.4em;font-size:13.5px;margin-top:8px}
+.capdim{color:var(--muted);margin:0}
+.capsteps{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+.capsteps li{color:var(--muted);opacity:.5}
+.capsteps li.past{color:var(--ink);opacity:1}
+.capsteps li.now{color:var(--blue);opacity:1;font-weight:600}
+.capsteps li.next{color:var(--muted);opacity:.5}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--muted);font-size:12.5px}
+.slide{display:inline-block;font-size:11.5px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:0 5px;margin-left:4px;white-space:nowrap}
+.formula{font-family:"Public Sans",system-ui;background:var(--soft);border-radius:8px;padding:8px 12px;margin:8px 0;font-size:14.5px}
+.res{font-weight:600;color:var(--blue)}
+details{margin-top:14px}
+summary{cursor:pointer;font-weight:600}
+.gloss{columns:2 240px;font-size:13.5px;margin-top:8px}
+.gloss div{break-inside:avoid;margin-bottom:4px}
+footer{margin-top:26px;color:var(--muted);font-size:12.5px;max-width:90ch}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Rayos X: del tubo al tejido</h1>
+    <p>Simulador interactivo para estudiar la presentación <em>T1 · L3 – Formació de la imatge radiològica</em>: cómo se producen los rayos X, cómo interaccionan con la materia biológica y cómo eso forma la imagen. Cada bloque indica la diapositiva a la que corresponde.</p>
+  </div>
+  <div class="speedctl">
+    <span>Velocidad de las animaciones</span>
+    <div class="seg" id="speedSeg">
+      <button data-s="0.25" aria-pressed="false">0,25×</button>
+      <button data-s="0.5" aria-pressed="false">0,5×</button>
+      <button data-s="1" aria-pressed="true">1×</button>
+    </div>
+  </div>
+</header>
+<nav class="tabs" role="tablist" aria-label="Módulos del simulador">
+  <button role="tab" aria-selected="true" data-tab="prod">1 · Producción<small>diap. 11–25</small></button>
+  <button role="tab" aria-selected="false" data-tab="int">2 · Interacción con tejido<small>diap. 8, 28–30</small></button>
+  <button role="tab" aria-selected="false" data-tab="img">3 · Formación de la imagen<small>diap. 26</small></button>
+  <button role="tab" aria-selected="false" data-tab="ex">4 · Problemas 9 y 10<small>diap. 9–10</small></button>
+</nav>
+
+<!-- ============ TAB 1 ============ -->
+<section id="tab-prod" class="panel on" role="tabpanel">
+ <div class="grid2">
+  <div class="stack">
+   <div class="card">
+     <h2>El tubo de rayos X <span class="slide">diap. 13 · 18</span></h2>
+     <p class="sub">Los electrones salen del cátodo (càtode) caliente, se aceleran con la tensión y chocan contra el ánodo (ànode). Para poder verlo, se exagera la fracción que produce RX (en la realidad ≈ 1 %; el resto se convierte en calor).</p>
+     <div class="stagewrap"><canvas id="cvTube" aria-label="Animación de un tubo de rayos X"></canvas></div>
+     <div class="legend"><span><i style="background:#5FD3FF"></i>electrón acelerado</span><span><i style="background:#FF6070"></i>fotón de frenado</span><span><i style="background:#5B8CFF"></i>fotón característico (colisión)</span><span><i style="background:#FF9B3D"></i>calor</span></div>
+   </div>
+   <div class="card">
+     <h2>Espectro resultante <span class="slide">diap. 15–17 · 20–25</span></h2>
+     <p class="sub">Curva: espectro teórico. Barras: fotones que van saliendo del tubo, uno a uno (así se «dibuja» el espectro). La línea gris discontinua es la referencia, para comparar como en las diapositivas 21, 23 y 24.</p>
+     <div class="stagewrap"><canvas id="cvSpec" aria-label="Espectro de rayos X"></canvas></div>
+     <div class="checks">
+       <label><input type="checkbox" id="showC" checked> Continuo (frenada)</label>
+       <label><input type="checkbox" id="showK" checked> Picos característicos (col·lisió)</label>
+       <label><input type="checkbox" id="showH" checked> Fotones emitidos</label>
+     </div>
+   </div>
+  </div>
+  <div class="stack">
+   <div class="card">
+     <h2>Controles del tubo</h2>
+     <label class="ctl"><span>Tensión (kV) <b id="o-kv">100 kV</b></span><input type="range" id="kv" min="30" max="150" value="100"></label>
+     <label class="ctl"><span>Intensidad de corriente (mA) <b id="o-ma">100 mA</b></span><input type="range" id="ma" min="10" max="500" step="5" value="100"></label>
+     <div class="ctl"><span>Material del ánodo</span>
+       <div class="seg" id="anodeSeg"><button data-a="W" aria-pressed="true">W</button><button data-a="Mo" aria-pressed="false">Mo</button><button data-a="Cu" aria-pressed="false">Cu</button><button data-a="Rh" aria-pressed="false">Rh</button></div></div>
+     <label class="ctl"><span>Filtro <b id="o-f">sin filtro</b></span>
+       <select id="fMat"><option value="none">Sin filtro</option><option value="al">Aluminio (Al)</option><option value="cu">Cobre (Cu)</option></select>
+       <input type="range" id="fT" min="0" max="30" value="0" disabled></label>
+     <div class="row">
+       <button class="btn" id="btnRef">Fijar referencia</button>
+       <button class="btn" id="btnBurst">+1000 fotones</button>
+       <button class="btn" id="btnPause">Pausa</button>
+     </div>
+     <dl class="kv" id="readout1"></dl>
+     <div id="notes1"></div>
+   </div>
+   <div class="card">
+     <h2>Zoom al ánodo: un electrón, un átomo <span class="slide">diap. 14–16</span></h2>
+     <div class="stagewrap"><canvas id="cvAtom1" aria-label="Interacción de un electrón con un átomo del ánodo"></canvas></div>
+     <div class="seg" id="atomSeg1">
+       <button data-k="auto" aria-pressed="true">Automático</button>
+       <button data-k="K" aria-pressed="false">Colisión capa K</button>
+       <button data-k="L" aria-pressed="false">Colisión capa L</button>
+       <button data-k="brems" aria-pressed="false">Frenada</button>
+       <button data-k="heat" aria-pressed="false">Calor</button>
+     </div>
+     <div class="row"><button class="btn primary" id="atomGo1">Disparar un electrón</button></div>
+     <div class="atomcap" id="atomCap1" aria-live="polite"></div>
+     <p class="sub">Representación esquemática (no está a escala): las capas K, L y M son las de la diapositiva 15.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- ============ TAB 2 ============ -->
+<section id="tab-int" class="panel" role="tabpanel">
+ <div class="stack">
+  <div class="card">
+    <h2>Un haz de RX atraviesa un tejido <span class="slide">diap. 8 · 28–30</span></h2>
+    <p class="sub">Cada fotón recorre una distancia aleatoria antes de interaccionar; la media es 1/μ. Cuando interacciona, cede energía al medio (fotoeléctrico, Compton o materialización) y el haz se atenúa según I = I₀·e<sup>−μx</sup>.</p>
+    <div class="stagewrap"><canvas id="cvSlab" aria-label="Fotones atravesando un tejido"></canvas></div>
+    <div class="legend"><span><i style="background:#A77BFF"></i>fotón incidente</span><span><i style="background:#7FB6FF"></i>fotón dispersado</span><span><i style="background:#2FD08A"></i>fotoeléctrico</span><span><i style="background:#FFA03A"></i>Compton</span><span><i style="background:#E95BE0"></i>materialización</span></div>
+  </div>
+  <div class="grid3">
+   <div class="card">
+     <h2>Controles</h2>
+     <label class="ctl"><span>Energía del fotón <b id="o-E">60 keV</b></span><input type="range" id="eE" min="0" max="100" value="39"></label>
+     <div class="seg" id="presetE">
+       <button data-e="20">Mama 20 keV</button><button data-e="60">Rx 60 keV</button><button data-e="500">500 keV</button><button data-e="6000">Radioterapia 6 MeV</button>
+     </div>
+     <div class="ctl"><span>Medio</span>
+      <select id="eMat"><option value="water">Agua / tejido blando</option><option value="muscle" selected>Músculo</option><option value="fat">Grasa</option><option value="bone">Hueso cortical</option><option value="lung">Pulmón (inflado)</option></select></div>
+     <label class="ctl"><span>Espesor <b id="o-d">10 cm</b></span><input type="range" id="eD" min="1" max="40" value="10"></label>
+     <label class="ctl"><span>Fotones por segundo <b id="o-rate">15</b></span><input type="range" id="eRate" min="1" max="60" value="15"></label>
+     <div class="row"><button class="btn primary" id="eFast">+500 fotones (rápido)</button><button class="btn" id="eReset">Reiniciar</button><button class="btn" id="ePause">Pausa</button></div>
+     <dl class="kv" id="readout2"></dl>
+   </div>
+   <div class="card">
+     <h2>Zoom atómico <span class="slide">diap. 28–30</span></h2>
+     <div class="stagewrap"><canvas id="cvAtom2" aria-label="Interacción de un fotón con un átomo"></canvas></div>
+     <div class="seg" id="atomSeg2">
+       <button data-k="pe">Fotoeléctrico</button><button data-k="compton">Compton</button><button data-k="pair">Materialización</button>
+     </div>
+     <div class="atomcap" id="atomCap2" aria-live="polite"></div>
+   </div>
+   <div class="stack">
+     <div class="card">
+       <h2>Atenuación I(x)/I₀ <span class="slide">diap. 8</span></h2>
+       <div class="stagewrap"><canvas id="cvAtt" aria-label="Curva de atenuación"></canvas></div>
+       <p class="sub">Puntos: fotones simulados que llegan sin interaccionar. Línea: teoría. EHR = ln2/μ es el espesor que reduce el haz a la mitad.</p>
+     </div>
+     <div class="card">
+       <h2>¿Qué mecanismo domina?</h2>
+       <div class="stagewrap"><canvas id="cvMech" aria-label="Fracción de cada interacción según la energía"></canvas></div>
+     </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- ============ TAB 3 ============ -->
+<section id="tab-img" class="panel" role="tabpanel">
+ <div class="grid2">
+  <div class="stack">
+    <div class="card">
+      <h2>Radiografía de una rodilla <span class="slide">diap. 26</span></h2>
+      <p class="sub">Cada estructura tiene su propio coeficiente μᵢ (grasa, músculo, hueso, cartílago…). El detector recibe I = I₀·e<sup>−Σμᵢxᵢ</sup>; lo que ves es la atenuación, con el hueso más claro. El espectro es el del tubo de W del módulo 1.</p>
+      <div class="stagewrap"><canvas id="cvRad" aria-label="Radiografía simulada"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Perfil de intensidad a lo largo de la línea amarilla</h2>
+      <div class="stagewrap"><canvas id="cvProf" aria-label="Perfil de intensidad"></canvas></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card">
+      <h2>Parámetros de exposición</h2>
+      <label class="ctl"><span>Tensión (kV) <b id="o-kv3">70 kV</b></span><input type="range" id="kv3" min="40" max="150" value="70"></label>
+      <label class="ctl"><span>mAs (nº de fotones) <b id="o-mas">20</b></span><input type="range" id="mas" min="0" max="100" value="60"></label>
+      <label class="ctl"><span>Filtro de Al <b id="o-al3">2 mm</b></span><input type="range" id="al3" min="0" max="60" value="20"></label>
+      <label class="ctl"><span>Posición del perfil <b id="o-py">joint</b></span><input type="range" id="py" min="-90" max="90" value="0"></label>
+      <div class="row"><button class="btn" id="btn70">Mama-like 40 kV</button><button class="btn" id="btn120">Tórax-like 120 kV</button></div>
+      <dl class="kv" id="readout3"></dl>
+      <div id="notes3"></div>
+    </div>
+    <div class="card">
+      <h2>Coeficientes de atenuación efectivos</h2>
+      <p class="sub">μ (cm⁻¹) de hueso y músculo para un haz con energía máxima dada (tabla de la diapositiva 26) frente a lo que da este simulador con un tubo de W y 1 mm de Al.</p>
+      <table id="tabMu"></table>
+      <p class="sub">Mismo orden de magnitud y misma tendencia: al subir la energía, μ baja y la diferencia hueso/músculo se reduce. Los valores exactos dependen de la filtración y del espectro.</p>
+    </div>
+  </div>
+ </div>
+</section>
+
+<!-- ============ TAB 4 ============ -->
+<section id="tab-ex" class="panel" role="tabpanel">
+ <div class="grid2">
+  <div class="card">
+    <h2>Problema 9: dos zonas con distinto μ <span class="slide">diap. 9</span></h2>
+    <p class="sub">Un haz I₀ incide sobre un medio heterogéneo de 2 cm de grosor, con μ₁ = 1 cm⁻¹ y μ₂ = 2 cm⁻¹. ¿Cuánto vale I₁/I₂?</p>
+    <div class="stagewrap"><canvas id="cvP9" aria-label="Esquema del problema 9"></canvas></div>
+    <label class="ctl"><span>μ₁ <b id="o-m1">1,0 cm⁻¹</b></span><input type="range" id="m1" min="0" max="40" value="10"></label>
+    <label class="ctl"><span>μ₂ <b id="o-m2">2,0 cm⁻¹</b></span><input type="range" id="m2" min="0" max="40" value="20"></label>
+    <label class="ctl"><span>Grosor x <b id="o-x9">2,0 cm</b></span><input type="range" id="x9" min="1" max="40" value="20"></label>
+    <div class="formula" id="sol9"></div>
+  </div>
+  <div class="card">
+    <h2>Problema 10: fotones absorbidos por una célula de la piel <span class="slide">diap. 10</span></h2>
+    <p class="sub">Piel con μ = 6931 m⁻¹ para λ = 2480 Å e intensidad 20 J·s⁻¹·m⁻². Las células son cubos de 10 μm de lado.</p>
+    <div class="stagewrap"><canvas id="cvP10" aria-label="Capas de células de la piel"></canvas></div>
+    <label class="ctl"><span>Profundidad de la célula <b id="o-z">150 μm</b></span><input type="range" id="z10" min="0" max="29" value="15"></label>
+    <div class="formula" id="sol10"></div>
+  </div>
+ </div>
+</section>
+
+<details>
+  <summary>Glosario castellano ↔ catalán de la presentación</summary>
+  <div class="gloss">
+    <div><b>cátodo / ánodo</b> · càtode / ànode</div><div><b>frenado</b> · frenada</div><div><b>colisión</b> · col·lisió</div>
+    <div><b>capa / corteza atómica</b> · escorça</div><div><b>espesor hemirreductor (HVL)</b> · EHR = ln2/μ</div><div><b>coeficiente de atenuación lineal</b> · coeficient d'atenuació lineal</div>
+    <div><b>efecto fotoeléctrico</b> · efecte fotoelèctric</div><div><b>efecto Compton</b> · efecte Compton</div><div><b>materialización (producción de pares)</b> · materialització</div>
+    <div><b>filtro</b> · filtre</div><div><b>intensidad de corriente</b> · intensitat de corrent</div><div><b>voltaje / tensión</b> · voltatge</div>
+  </div>
+</details>
+<footer>Modelo didáctico. Coeficientes de atenuación interpolados de tablas tipo NIST XCOM/ICRU-44; la sección eficaz Compton usa la fórmula de Klein–Nishina; las intensidades de los espectros siguen la ley de Kramers con filtrado y son relativas. La fracción de electrones que emite RX en la animación está exagerada. No es una herramienta clínica.</footer>
+</div>
+<script>
+// ===================== FÍSICA =====================
+const KE=[10,15,20,30,40,50,60,80,100,150,200,300,500,1000,2000,3000,5000,10000];
+const WATER=[5.329,1.673,0.8096,0.3756,0.2683,0.2269,0.2059,0.1837,0.1707,0.1505,0.1370,0.1186,0.0969,0.0707,0.0494,0.0397,0.0303,0.0222];
+const MUSF=[1.005,1.012,1.013,1.008,1.003,1.0,0.997,0.995,0.992,0.992,0.992,0.992,0.992,0.992,0.991,0.99,0.988,0.985];
+const TAB={
+ water:WATER,
+ muscle:WATER.map((v,i)=>v*MUSF[i]),
+ cart:WATER.map((v,i)=>v*(1.004)),
+ lung:WATER.map((v,i)=>v*MUSF[i]*0.995),
+ fat:[3.08,1.00,0.53,0.29,0.23,0.208,0.196,0.183,0.175,0.156,0.141,0.122,0.100,0.0729,0.0509,0.0409,0.0311,0.0215],
+ bone:[28.51,9.032,4.001,1.331,0.6655,0.4242,0.3148,0.2229,0.1855,0.1480,0.1309,0.1113,0.0894,0.0651,0.0445,0.0358,0.0292,0.0232],
+ al:[26.23,7.955,3.441,1.128,0.5685,0.3681,0.2778,0.2018,0.1704,0.1378,0.1223,0.1042,0.0841,0.0613,0.0432,0.0354,0.0284,0.0231],
+ cu:[215.9,74.0,33.79,10.92,4.862,2.613,1.638,0.745,0.459,0.2223,0.1559,0.1099,0.0836,0.0589,0.0428,0.0377,0.0333,0.0366]
+};
+const RHO={water:1.0,muscle:1.05,cart:1.10,lung:0.26,fat:0.95,bone:1.92,al:2.70,cu:8.96};
+const ZA={water:0.5551,muscle:0.5501,cart:0.5300,lung:0.5499,fat:0.5578,bone:0.5148,al:0.4818,cu:0.4564};
+const TAU30={water:0.148,muscle:0.151,cart:0.160,lung:0.150,fat:0.072,bone:0.92,al:0.80,cu:8.0};
+const PPF={water:1,muscle:1,cart:1.05,lung:1,fat:0.82,bone:1.47,al:2.6,cu:6.5};
+const LK=KE.map(Math.log);
+function interp(tab,E){
+  const x=Math.log(Math.min(Math.max(E,KE[0]),KE[KE.length-1]));
+  let i=0; while(i<LK.length-2 && x>LK[i+1]) i++;
+  const t=(x-LK[i])/(LK[i+1]-LK[i]);
+  return Math.exp(Math.log(tab[i])*(1-t)+Math.log(tab[i+1])*t);
+}
+const muRho=(m,E)=>interp(TAB[m],E);
+const muLin=(m,E)=>muRho(m,E)*RHO[m];
+const NA=6.022e23, RE=2.818e-13;
+function sigmaKN(E){ const k=E/511;
+  const l=Math.log(1+2*k);
+  const t1=(1+k)/(k*k)*(2*(1+k)/(1+2*k)-l/k);
+  return 2*Math.PI*RE*RE*(t1+l/(2*k)-(1+3*k)/Math.pow(1+2*k,2)); }
+function partials(m,E){
+  const co=NA*ZA[m]*sigmaKN(E);
+  let pe;
+  if(E<=100) pe=TAU30[m]*Math.pow(30/E,3);
+  else if(E<=500) pe=TAU30[m]*Math.pow(30/100,3)*Math.pow(100/E,2);
+  else pe=TAU30[m]*Math.pow(30/100,3)*Math.pow(100/500,2)*(500/E);
+  let pp=0;
+  if(E>1022) pp=0.0067*PPF[m]*Math.pow((E-1022)/8978,0.9);
+  return {pe,co,pp};
+}
+function fractions(m,E){ const p=partials(m,E); const s=p.pe+p.co+p.pp; return {pe:p.pe/s,co:p.co/s,pp:p.pp/s}; }
+// Compton: muestreo de Klein-Nishina (rechazo). Devuelve {cos, Ep}
+function comptonSample(E){
+  const k=E/511;
+  for(let n=0;n<400;n++){
+    const c=2*Math.random()-1;
+    const P=1/(1+k*(1-c));
+    const f=P*P*(P+1/P-(1-c*c));
+    if(Math.random()*2<f) return {cos:c,Ep:E*P};
+  }
+  return {cos:1,Ep:E};
+}
+// ===================== ESPECTRO =====================
+const ANODES={
+ W :{name:'W', Z:74, EK:69.5, Ka:59.3, Kb:67.6, L:9.0, Lname:'L'},
+ Mo:{name:'Mo',Z:42, EK:20.0, Ka:17.5, Kb:19.6, L:2.3},
+ Cu:{name:'Cu',Z:29, EK:8.98, Ka:8.05, Kb:8.9, L:0.93},
+ Rh:{name:'Rh',Z:45, EK:23.2, Ka:20.2, Kb:22.7, L:2.7}
+};
+// opts: anode,kV,mA,al(mm),cu(mm),inh(mm Al), n (bins), lines(bool)
+function spectrum(o){
+  const A=ANODES[o.anode||'W'], kV=o.kV, mA=o.mA==null?1:o.mA;
+  const n=o.n||300, dE=kV/n;
+  const al=(o.inh==null?0.1:o.inh)+(o.al||0), cu=o.cu||0;
+  const T=E=>Math.exp(-muRho('al',Math.max(E,10))*RHO.al*al/10-(cu>0?muRho('cu',Math.max(E,10))*RHO.cu*cu/10:0))*(E<10?Math.exp(-(10-E)*0.35):1);
+  const E=new Float64Array(n), cont=new Float64Array(n), chr=new Float64Array(n), lines=[];
+  for(let j=0;j<n;j++){ E[j]=(j+0.5)*dE; cont[j]=A.Z*mA*(kV-E[j])*T(E[j]); }
+  const addLine=(name,e,area,sig)=>{
+    if(area<=0) return; const a=area*T(e);
+    lines.push({name,E:e,area:a,sig});
+    if(o.lines===false) return;
+    const s=Math.max(sig,dE*0.6);
+    for(let j=0;j<n;j++){ const d=(E[j]-e)/s; chr[j]+=a/(s*2.5066)*Math.exp(-0.5*d*d); }
+  };
+  if(kV>A.EK){ const U=kV/A.EK; const tot=0.43*A.Z*mA*A.EK*A.EK*Math.pow(U-1,1.6);
+    addLine('Kα',A.Ka,tot*0.78,0.6); addLine('Kβ',A.Kb,tot*0.22,0.6); }
+  if(A.name==='W' && kV>12.1) addLine('L',A.L,0.43*A.Z*mA*1300*Math.pow(1-10.2/kV,0.6),0.8);
+  let ic=0,ich=0,nn=0;
+  for(let j=0;j<n;j++){ ic+=cont[j]*dE; ich+=chr[j]*dE; nn+=(cont[j]+chr[j])/E[j]*dE; }
+  const tot=ic+ich;
+  return {E,cont,chr,lines,dE,n,kV,areaC:ic,areaL:ich,area:tot,mean:tot/nn,eff:1.0e-9*A.Z*kV*1000*100,anode:A};
+}
+if(false) module.exports={muRho,muLin,partials,fractions,sigmaKN,spectrum,comptonSample,RHO,TAB,KE};
+
+// ===================== UTILIDADES =====================
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const fmt=(v,d=1)=>{ if(!isFinite(v)) return '∞'; return v.toLocaleString('es-ES',{maximumFractionDigits:d,minimumFractionDigits:0}); };
+const fmtE=E=>E>=1000? fmt(E/1000,2)+' MeV' : fmt(E,E<10?1:0)+' keV';
+const SUP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻'};
+const sup=n=>String(n).split('').map(ch=>SUP[ch]||ch).join('');
+const sci=(v,d=2)=>{ if(v===0) return '0'; const e=Math.floor(Math.log10(Math.abs(v))); const m=v/Math.pow(10,e); return fmt(m,d)+' × 10'+sup(e); };
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const TAU=Math.PI*2;
+// Reloj de simulación: todo lo animado usa SIM_T (ms) en lugar del tiempo real,
+// así el control de velocidad ralentiza tubo, tejido y eventos atómicos a la vez.
+let SPEED=1, SIM_T=0;
+function fitCanvas(cv,W,H,minW){
+  const d=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.round(W*d); cv.height=Math.round(H*d);
+  cv.style.aspectRatio=W+' / '+H; cv.style.minWidth=(minW||Math.round(W*0.62))+'px';
+  const c=cv.getContext('2d'); c.setTransform(d,0,0,d,0,0); c.W=W; c.H=H; return c;
+}
+const CSS=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function wave(c,x0,y0,x1,y1,amp,wl,ph,col,lw){
+  const L=Math.hypot(x1-x0,y1-y0); if(L<1) return;
+  const ux=(x1-x0)/L, uy=(y1-y0)/L, nx=-uy, ny=ux;
+  c.beginPath(); c.strokeStyle=col; c.lineWidth=lw||2; c.lineCap='round';
+  const step=Math.max(2,wl/10);
+  for(let s=0;s<=L;s+=step){
+    const env=Math.min(1,s/12,(L-s)/12+0.3);
+    const o=Math.sin(s/wl*TAU-ph)*amp*Math.max(0.35,Math.min(1,env));
+    const x=x0+ux*s+nx*o, y=y0+uy*s+ny*o;
+    s===0?c.moveTo(x,y):c.lineTo(x,y);
+  }
+  c.stroke();
+}
+function glowDot(c,x,y,r,col,glow){
+  const g=c.createRadialGradient(x,y,0,x,y,r*(glow||3));
+  g.addColorStop(0,col); g.addColorStop(0.35,col); g.addColorStop(1,'rgba(0,0,0,0)');
+  c.fillStyle=g; c.beginPath(); c.arc(x,y,r*(glow||3),0,TAU); c.fill();
+  c.fillStyle=col; c.beginPath(); c.arc(x,y,r,0,TAU); c.fill();
+}
+function label(c,txt,x,y,col,size,align,weight){
+  c.font=(weight||600)+' '+(size||12)+'px "Public Sans",system-ui,sans-serif';
+  c.fillStyle=col||'#C9D6E2'; c.textAlign=align||'left'; c.textBaseline='middle'; c.fillText(txt,x,y);
+}
+const lerp=(a,b,t)=>a+(b-a)*t;
+const ease=t=>t<0?0:t>1?1:t*t*(3-2*t);
+
+// ===================== ZOOM ATÓMICO =====================
+const COL={e:'#7DD3FC', inc:'#B99CFF', blue:'#5B8CFF', red:'#FF6070', green:'#2FD08A', orange:'#FFA03A', mag:'#E95BE0', vio:'#A77BFF', heat:'#FF9B3D', dim:'#8FA3B3'};
+class Atom{
+  constructor(cv,capEl,opts){
+    this.cv=cv; this.c=fitCanvas(cv,520,340,340); this.cap=capEl; this.C={x:330,y:170}; this.ev=null; this.autoT=0;
+    this.opts=opts||{}; this.evCounter=0; this._capEvId=null; this._lastIdx=-1;
+    if(this.cap) this.cap.innerHTML='<p class="capdim">'+(this.opts.default||'Elige un tipo de evento para ver la explicación, paso a paso.')+'</p>';
+    this.el=[]; const add=(sh,n,r,w,a0)=>{ for(let i=0;i<n;i++) this.el.push({sh,r,w,a:a0+i*TAU/n}); };
+    add('K',2,34,-3.4,0.6); add('L',4,78,2.0,0.3); add('M',3,124,-1.15,1.1);
+  }
+  // Construye (una vez por evento) la lista completa de pasos y resalta el actual,
+  // sin sustituir ni desplazar el texto ya mostrado.
+  renderCaps(ev,idx){
+    if(!this.cap) return;
+    if(this._capEvId!==ev.id){
+      this._capEvId=ev.id; this.cap.innerHTML='';
+      const ol=document.createElement('ol'); ol.className='capsteps';
+      ev.caps.forEach(cItem=>{ const li=document.createElement('li'); li.textContent=cItem[1]; ol.appendChild(li); });
+      this.cap.appendChild(ol);
+    }
+    const lis=this.cap.querySelectorAll('li');
+    lis.forEach((li,i)=>{ li.className=i<idx?'past':i===idx?'now':'next'; });
+  }
+  orb(e,T){ const a=e.a+e.w*T; return {x:this.C.x+e.r*Math.cos(a), y:this.C.y+e.r*Math.sin(a)}; }
+  get busy(){ return !!this.ev; }
+  play(kind,p){
+    const T0=SIM_T/1000; p=p||{}; const C=this.C;
+    const K=this.el.filter(e=>e.sh==='K'), L=this.el.filter(e=>e.sh==='L'), M=this.el.filter(e=>e.sh==='M');
+    const ev={kind,T0,p,caps:[],dur:4.5,id:++this.evCounter};
+    const fmtk=E=>fmtE(E);
+    if(kind==='K'||kind==='L'){
+      const isK=kind==='K';
+      const tgt=isK?K[0]:L[0], donor=isK?(p.line==='Kb'?M[0]:L[1]):M[1];
+      const tc=1.0, tf=1.9, tt=0.6, tp=tf+tt;
+      const P=this.orb(tgt,T0+tc);
+      Object.assign(ev,{tgt,donor,tc,tf,tt,tp,P,dur:tp+2.6, ang:-2.5});
+      const Ei=p.E||100, Eph=p.Eph||59.3, Eb=p.Eb||69.5;
+      ev.caps=[[0,`Un electrón de ${fmtk(Ei)} viaja hacia el átomo y se acerca a la capa ${isK?'K (la más interna)':'L'}.`],
+        [tc,`Colisión: arranca un electrón de la capa ${isK?'K':'L'} (ionización). El electrón incidente pierde energía y sigue con E' < E.`],
+        [tf,`Queda una vacante en ${isK?'K':'L'}: el átomo está excitado. Un electrón de la capa ${isK?(p.line==='Kb'?'M':'L'):'M'} cae para ocupar el hueco.`],
+        [tp,`El átomo emite un fotón hν = ${fmtk(Eph)} (${isK?(p.line==='Kb'?'Kβ':'Kα'):'línea L'}), característico del material: es un pico del espectro.`]];
+      if(p.note) ev.caps.push([tp+1.2,p.note]);
+      if(isK) ev.thresh=Eb;
+    } else if(kind==='brems'){
+      const sgn=Math.random()<0.5?1:-1, b=p.b||rnd(16,110);
+      const delta=0.35+1.0*(1-(b-14)/110);
+      const hv=p.hv||0;
+      Object.assign(ev,{sgn,b,delta,hv,dur:5.0,Te:2.6});
+      ev.caps=[[0,`Un electrón de ${fmtk(p.E||100)} pasa cerca del núcleo (Ze⁺) sin chocar con ningún electrón.`],
+        [1.0,`La atracción del núcleo lo frena y lo desvía: la energía perdida se emite como un fotón hν.`],
+        [1.4,`Cuanto más cerca pasa del núcleo, más se frena y más energético es el fotón (hasta E = ${fmtk(p.E||100)}). Sale con hν = ${fmtk(hv)}.`],
+        [3.0,`El fotón puede tener cualquier energía entre 0 y E máx → espectro continuo.`]];
+    } else if(kind==='heat'){
+      ev.dur=4.2;
+      ev.caps=[[0,`Este electrón atraviesa el ánodo chocando con muchos electrones externos, sin arrancar ninguno de capas internas.`],
+        [1.4,`Solo excita y ioniza las capas externas: la energía se convierte en calor (≈ 99 % de los electrones). Por eso el ánodo se refrigera o gira.`]];
+    } else if(kind==='pe'){
+      const tc=1.2, tgt=K[0], P=this.orb(tgt,T0+tc);
+      Object.assign(ev,{tc,tgt,P,dur:4.6,ang:rnd(-0.9,-0.4)});
+      ev.caps=[[0,`Un fotón de ${fmtk(p.E)} se acerca al átomo.`],
+        [tc,`Efecto fotoeléctrico: el fotón cede TODA su energía a un electrón de una capa interna y desaparece.`],
+        [tc+0.3,`ε_i = E_cin + E_n → ${fmtk(p.E)} = ${fmtk(p.Ee)} (electrón expulsado) + ${fmt(p.En,1)} keV (energía de ligadura, que queda en el átomo).`],
+        [3.0,`Es más probable con energías bajas y Z alto (∝ Z³/E³): por eso el hueso, con Ca, absorbe mucho más que el músculo.`]];
+    } else if(kind==='compton'){
+      const tc=1.2, tgt=M[0], P=this.orb(tgt,T0+tc);
+      const th=(p.theta!=null?p.theta:rnd(0.7,2.2));
+      Object.assign(ev,{tc,tgt,P,th,dur:4.8,phi:-th*0.55-0.25});
+      ev.caps=[[0,`Un fotón de ${fmtk(p.E)} se acerca a un electrón externo, débilmente ligado.`],
+        [tc,`Efecto Compton: el fotón solo cede una parte de su energía al electrón y sale desviado (dispersado) con menor energía.`],
+        [tc+0.3,`ε_i = E_cin + E_n + ε_d → ${fmtk(p.E)} ≈ ${fmtk(p.Ee)} (electrón) + ${fmtk(p.Ep)} (fotón dispersado) + E_n (despreciable).`],
+        [3.2,`Domina con energías medias y no depende casi de Z: depende de cuántos electrones hay.`]];
+    } else if(kind==='pair'){
+      Object.assign(ev,{tc:1.3,dur:6.2,ta:3.9});
+      ev.caps=[[0,`Un fotón de ${fmtk(p.E)} (> 2·m_e·c² = 1,022 MeV) pasa junto al núcleo.`],
+        [1.3,`Materialización: el fotón desaparece y se convierte en un electrón (e⁻) y un positrón (e⁺). ε_i = 2·m_e·c² + E_cin(e⁻) + E_cin(e⁺).`],
+        [2.3,`Energía cinética repartida: ${fmtk(Math.max(0,p.E-1022))}. Las partículas ceden su energía al medio.`],
+        [3.9,`El e⁺ se aniquila con un e⁻ del medio y emite dos fotones de 0,511 MeV en sentidos opuestos.`]];
+    }
+    this.ev=ev; this.lastCap='';
+  }
+  autoPlay(dt,kinds,paramFn){
+    if(this.ev) return; this.autoT-=dt; if(this.autoT>0) return; this.autoT=0.6;
+    const k=kinds[Math.floor(Math.random()*kinds.length)]; this.play(k,paramFn?paramFn(k):{});
+  }
+  draw(now){
+    const c=this.c, W=c.W, H=c.H, C=this.C, T=now/1000;
+    c.clearRect(0,0,W,H); c.fillStyle='#0A1520'; c.fillRect(0,0,W,H);
+    const ev=this.ev, tau=ev?T-ev.T0:0;
+    // capas
+    for(const [r,n] of [[34,'K'],[78,'L'],[124,'M']]){
+      c.strokeStyle='rgba(160,185,210,.35)'; c.setLineDash([2,4]); c.lineWidth=1; c.beginPath(); c.arc(C.x,C.y,r,0,TAU); c.stroke(); c.setLineDash([]);
+      label(c,n,C.x+r*0.72+4,C.y-r*0.72-4,'rgba(160,185,210,.75)',11,'left');
+    }
+    // núcleo
+    glowDot(c,C.x,C.y,13,'#FF9B5E',2.4); label(c,'Ze⁺',C.x,C.y+1,'#2A1400',11,'center',700);
+    // electrones del átomo
+    const state=(e)=>{ // 0 normal, 1 ausente (hueco), 2 en tránsito
+      if(!ev) return 0;
+      if((ev.kind==='K'||ev.kind==='L')){
+        if(e===ev.tgt) return tau>=ev.tc? (tau>=ev.tf+ev.tt?0:1):0;
+        if(e===ev.donor) return tau>=ev.tf? 1:0;
+      } else if(ev.kind==='pe'){ if(e===ev.tgt) return tau>=ev.tc?1:0; }
+      else if(ev.kind==='compton'){ if(e===ev.tgt) return tau>=ev.tc?1:0; }
+      return 0;
+    };
+    for(const e of this.el){
+      const s=state(e), p=this.orb(e,T);
+      if(s===0){ glowDot(c,p.x,p.y,4,COL.e,2.2); }
+      else { c.strokeStyle='rgba(255,255,255,.55)'; c.setLineDash([2,2]); c.lineWidth=1; c.beginPath(); c.arc(p.x,p.y,5,0,TAU); c.stroke(); c.setLineDash([]); }
+    }
+    if(!ev){ label(c,'Pulsa «Disparar» para ver un evento',W/2,H-18,'rgba(201,214,226,.7)',12,'center',500); return; }
+    // ---- eventos
+    const wph=T*14;
+    const drawE=(x,y,col,txt,dx,dy)=>{ glowDot(c,x,y,4.5,col,2.4); if(!txt) return; c.font='600 11.5px "Public Sans",system-ui,sans-serif'; const w=c.measureText(txt).width; let tx=x+(dx||8), al='left'; if(tx+w>W-6){ tx=x-Math.abs(dx||8); al='right'; } label(c,txt,tx,y+(dy||-10),col,11.5,al); };
+    const wlab=(txt,x0,y0,x1,y1,col)=>{ const L=Math.hypot(x1-x0,y1-y0); if(L<40) return; const ux=(x1-x0)/L, uy=(y1-y0)/L; let nx=-uy, ny=ux; const mx=(x0+x1)/2, my=(y0+y1)/2; if(my+ny*20<16||my+ny*20>H-14){ nx=-nx; ny=-ny; } label(c,txt,clamp(mx+nx*22,70,W-70),clamp(my+ny*20,12,H-12),col,12.5,'center',700); };
+    if(ev.kind==='K'||ev.kind==='L'){
+      const P=ev.P, x0=8;
+      if(tau<ev.tc){ const s=tau/ev.tc; drawE(lerp(x0,P.x,s),P.y,COL.inc,'e⁻ '+fmtE(ev.p.E||100),-10,-14); }
+      else { const u=tau-ev.tc; const a1=-0.46, a2=0.66; const q=Math.min(u,3.2);
+        drawE(P.x+Math.cos(a1)*170*q,P.y+Math.sin(a1)*170*q,COL.inc,u<3?'e⁻ (E′<E)':'',6,-10);
+        drawE(P.x+Math.cos(a2)*200*q,P.y+Math.sin(a2)*200*q,COL.e,u<3?'e⁻ expulsado':'',6,12); }
+      if(tau>=ev.tf&&tau<ev.tf+ev.tt){ const s=ease((tau-ev.tf)/ev.tt); const pa=this.orb(ev.donor,T), pb=this.orb(ev.tgt,T);
+        glowDot(c,lerp(pa.x,pb.x,s),lerp(pa.y,pb.y,s),4,COL.e,2.2); }
+      if(tau>=ev.tp){ const u=tau-ev.tp, o=this.orb(ev.tgt,ev.T0+ev.tp); const len=Math.min(u*250,330);
+        const col=ev.p.absorbed?'rgba(91,140,255,'+Math.max(0,1-u/1.0)+')':COL.blue;
+        const x1=o.x+Math.cos(ev.ang)*len, y1=o.y+Math.sin(ev.ang)*len;
+        wave(c,o.x,o.y,x1,y1,5,13,wph,col,2.5);
+        if(!ev.p.absorbed) wlab('hν = '+fmtE(ev.p.Eph||59.3),o.x,o.y,x1,y1,COL.blue);
+      }
+    } else if(ev.kind==='brems'){
+      const b=ev.b, sgn=ev.sgn, y0=C.y-sgn*b; const P0={x:8,y:y0}, P1={x:C.x,y:y0};
+      const ang=sgn*ev.delta, Lx=240; const P2={x:P1.x+Lx*Math.cos(ang),y:P1.y+Lx*Math.sin(ang)};
+      const s=clamp(tau/ev.Te,0,1); const B=(s)=>{const a=(1-s)*(1-s),bb=2*(1-s)*s,cc=s*s; return {x:a*P0.x+bb*P1.x+cc*P2.x,y:a*P0.y+bb*P1.y+cc*P2.y};};
+      c.strokeStyle='rgba(185,156,255,.25)'; c.lineWidth=1.5; c.setLineDash([3,4]); c.beginPath(); c.moveTo(P0.x,P0.y); c.quadraticCurveTo(P1.x,P1.y,P2.x,P2.y); c.stroke(); c.setLineDash([]);
+      const pos=B(s), after=s>0.5; drawE(pos.x,pos.y,after?'#8E7BC9':COL.inc,after?'e⁻ (E′ = E − hν)':'e⁻ '+fmtE(ev.p.E||100),8,-12);
+      if(tau>=ev.Te*0.5){ const u=tau-ev.Te*0.5, o=B(0.5); const a=-sgn*0.5-0.1; const len=Math.min(u*230,300);
+        wave(c,o.x,o.y,o.x+Math.cos(a)*len,o.y+Math.sin(a)*len,5,12,wph,COL.red,2.5);
+        wlab('hν = '+fmtE(ev.hv),o.x,o.y,o.x+Math.cos(a)*len,o.y+Math.sin(a)*len,COL.red);
+      }
+      label(c,'La atracción de Ze⁺ frena y desvía al e⁻',W/2,H-16,'rgba(201,214,226,.6)',11.5,'center',500);
+    } else if(ev.kind==='heat'){
+      const s=clamp(tau/3.0,0,1), x=lerp(8,C.x+120,s); const y=C.y-20+Math.sin(s*28)*6*(1-s*0.3);
+      drawE(x,y,COL.inc,'e⁻',8,-12);
+      for(let i=0;i<14;i++){ const f=i/14; if(f>s) break; const sx=lerp(8,C.x+120,f), sy=C.y-20+Math.sin(f*28)*6*(1-f*0.3);
+        const u=tau-f*3.0; if(u>0&&u<1.4){ c.fillStyle='rgba(255,155,61,'+(0.9*(1-u/1.4))+')'; c.beginPath(); c.arc(sx+Math.sin(i*7)*10*u,sy-14*u*(1+ (i%3)*0.4),2.4,0,TAU); c.fill(); } }
+      label(c,'calor',C.x+40,C.y+110,COL.heat,14,'center',700);
+    } else if(ev.kind==='pe'){
+      const P=ev.P;
+      if(tau<ev.tc){ const s=tau/ev.tc; wave(c,lerp(-40,P.x,s)-40,P.y,lerp(-40,P.x,s),P.y,5,12,wph,COL.vio,2.5); label(c,'hν = '+fmtE(ev.p.E),20,P.y-16,COL.vio,12,'left',700); }
+      else { const u=tau-ev.tc, q=Math.min(u,3), a=ev.ang; drawE(P.x+Math.cos(a)*190*q,P.y+Math.sin(a)*190*q,COL.green,u<2.6?'E_cin = '+fmtE(ev.p.Ee):'',6,-12);
+        if(u<0.5){ c.strokeStyle='rgba(47,208,138,'+(1-u*2)+')'; c.lineWidth=2; c.beginPath(); c.arc(P.x,P.y,10+u*80,0,TAU); c.stroke(); }
+        label(c,'E_n (queda en el átomo)',C.x,C.y+128,COL.dim,11.5,'center',500); }
+    } else if(ev.kind==='compton'){
+      const P=ev.P;
+      if(tau<ev.tc){ const s=tau/ev.tc; wave(c,lerp(-40,P.x,s)-40,P.y,lerp(-40,P.x,s),P.y,5,12,wph,COL.vio,2.5); label(c,'ε_i = '+fmtE(ev.p.E),20,P.y-16,COL.vio,12,'left',700); }
+      else { const u=tau-ev.tc, q=Math.min(u,3);
+        const a=ev.th>1.9?ev.th*0.95:ev.th; const len=Math.min(u*240,340), ang=-a*0.9-0.05;
+        wave(c,P.x,P.y,P.x+Math.cos(ang)*len,P.y+Math.sin(ang)*len,5,20,wph,'#7FB6FF',2.5);
+        wlab('ε_d = '+fmtE(ev.p.Ep),P.x,P.y,P.x+Math.cos(ang)*len,P.y+Math.sin(ang)*len,'#7FB6FF');
+        drawE(P.x+Math.cos(ev.phi+1.1)*190*q,P.y+Math.sin(ev.phi+1.1)*190*q,COL.orange,u<2.6?'E_cin = '+fmtE(ev.p.Ee):'',6,12);
+        if(u<0.5){ c.strokeStyle='rgba(255,160,58,'+(1-u*2)+')'; c.lineWidth=2; c.beginPath(); c.arc(P.x,P.y,10+u*80,0,TAU); c.stroke(); }
+        c.strokeStyle='rgba(201,214,226,.35)'; c.setLineDash([3,4]); c.beginPath(); c.moveTo(P.x-70,P.y); c.lineTo(P.x+10,P.y); c.stroke(); c.setLineDash([]);
+      }
+    } else if(ev.kind==='pair'){
+      const yy=C.y-24, nx=C.x-10;
+      if(tau<ev.tc){ const s=tau/ev.tc; const xh=lerp(-40,nx,s); wave(c,xh-60,yy,xh,yy,5,10,wph,COL.vio,2.5); label(c,'ε_i = '+fmtE(ev.p.E),20,yy-16,COL.vio,12,'left',700); }
+      else { const u=tau-ev.tc; const q=Math.min(u,ev.ta-ev.tc);
+        const pe=(s)=>({x:nx+s*200,y:yy-s*95-Math.sin(s*3)*20}), pp=(s)=>({x:nx+s*175,y:yy+s*90+Math.sin(s*3)*22});
+        const s1=Math.min(1,q/2.6);
+        c.lineWidth=2; c.strokeStyle='rgba(70,140,255,.5)'; c.beginPath(); for(let i=0;i<=20;i++){const p=pe(s1*i/20); i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y);} c.stroke();
+        c.strokeStyle='rgba(255,90,90,.5)'; c.beginPath(); for(let i=0;i<=20;i++){const p=pp(s1*i/20); i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y);} c.stroke();
+        const a=pe(s1), b=pp(s1); drawE(a.x,a.y,'#4F9BFF','e⁻',8,-10); drawE(b.x,b.y,'#FF6B6B','e⁺',8,12);
+        if(u<0.5){ c.strokeStyle='rgba(233,91,224,'+(1-u*2)+')'; c.lineWidth=2; c.beginPath(); c.arc(nx,yy,10+u*90,0,TAU); c.stroke(); }
+        if(tau>=ev.ta){ const w=tau-ev.ta, o=pp(1), len=Math.min(w*200,140), f=w<0.3?0.3:1;
+          c.strokeStyle='rgba(233,91,224,'+(1-Math.min(1,w*2))+')'; c.lineWidth=2; c.beginPath(); c.arc(o.x,o.y,8+w*70,0,TAU); c.stroke();
+          wave(c,o.x,o.y,o.x+len*0.9,o.y-len*0.5,4,14,wph,COL.mag,2.5); wave(c,o.x,o.y,o.x-len*0.9,o.y+len*0.5,4,14,wph,COL.mag,2.5);
+          if(w>0.4) { label(c,'0,511 MeV',clamp(o.x+len*0.9+4,10,W-70),o.y-len*0.5-8,COL.mag,11.5,'left',700); label(c,'0,511 MeV',clamp(o.x-len*0.9-4,70,W-10),o.y+len*0.5+12,COL.mag,11.5,'right',700);} }
+      }
+    }
+    // texto: se muestra la explicación completa desde el principio, en pasos fijos;
+    // solo cambia qué paso está resaltado, así el texto nunca se mueve ni se sustituye.
+    let idx=-1; for(let i=0;i<ev.caps.length;i++){ if(tau>=ev.caps[i][0]) idx=i; }
+    if(ev.id!==this._capEvId || idx!==this._lastIdx){ this._lastIdx=idx; this.renderCaps(ev,idx); }
+    // pie de figura
+    if(tau>=ev.dur){ this.ev=null; }
+  }
+}
+
+// ===================== PESTAÑA 1: PRODUCCIÓN =====================
+const P1={kv:100,mA:100,anode:'W',fMat:'none',fT:0,spec:null,ref:null,hist:new Float64Array(75),histN:0,
+  els:[],phs:[],sparks:[],heat:0,paused:false,spawnAcc:0,flash:[],cdfC:null,totals:null,dirty:true,lastSpecDraw:0};
+const T_W=960,T_H=430, FX={x0:300,xF:704,y:236,fx:712};
+const cvTube=$('#cvTube'), ctxT=fitCanvas(cvTube,T_W,T_H,560);
+const cvSpec=$('#cvSpec'), ctxS=fitCanvas(cvSpec,960,340,560);
+const atom1=new Atom($('#cvAtom1'),$('#atomCap1'),{default:'Pulsa «Disparar un electrón» o elige un tipo de evento para ver la explicación, paso a paso.'});
+let atomKind1='auto';
+
+function p1Opts(){ return {anode:P1.anode,kV:P1.kv,mA:P1.mA,al:P1.fMat==='al'?P1.fT/10:0,cu:P1.fMat==='cu'?P1.fT/100:0}; }
+function p1Recompute(){
+  const s=P1.spec=spectrum(p1Opts());
+  // CDF de fotones (número de fotones = I/E)
+  const n=s.n, cdf=new Float64Array(n); let acc=0;
+  for(let j=0;j<n;j++){ acc+=s.cont[j]/s.E[j]; cdf[j]=acc; }
+  const tots=[{type:'cont',w:acc}]; for(const l of s.lines) tots.push({type:'line',w:l.area/l.E,line:l});
+  const tw=tots.reduce((a,b)=>a+b.w,0);
+  P1.cdfC=cdf; P1.totals=tots.map(t=>({...t,p:t.w/tw}));
+  P1.hist.fill(0); P1.histN=0;
+  if(!P1.ref) P1.ref=snapshot(s);
+  p1Readout();
+}
+function snapshot(s){ return {kv:s.kV,E:s.E,tot:Float64Array.from(s.cont,(v,i)=>v+s.chr[i]),area:s.area,label:P1.anode+' '+P1.kv+' kV · '+P1.mA+' mA'}; }
+function sampleSpectrum(){
+  let r=Math.random(),k=0; for(;k<P1.totals.length-1;k++){ if(r<P1.totals[k].p) break; r-=P1.totals[k].p; }
+  const t=P1.totals[k];
+  if(t.type==='line') return {E:t.line.E+(Math.random()+Math.random()+Math.random()-1.5)*0.6,kind:'c',line:t.line.name};
+  const cdf=P1.cdfC, u=Math.random()*cdf[cdf.length-1]; let lo=0,hi=cdf.length-1;
+  while(lo<hi){ const m=(lo+hi)>>1; if(cdf[m]<u) lo=m+1; else hi=m; }
+  return {E:P1.spec.E[lo],kind:'b'};
+}
+function addHist(E){ const b=Math.min(74,Math.floor(E/2)); P1.hist[b]++; P1.histN++; }
+function p1Readout(){
+  const s=P1.spec, A=s.anode, ref=P1.ref;
+  $('#o-kv').textContent=P1.kv+' kV'; $('#o-ma').textContent=P1.mA+' mA';
+  $('#o-f').textContent=P1.fMat==='none'||P1.fT===0?'sin filtro':(P1.fMat==='al'?fmt(P1.fT/10,1)+' mm Al':fmt(P1.fT/100,2)+' mm Cu');
+  const lam=12.398/P1.kv;
+  $('#readout1').innerHTML=
+   `<dt>E máxima de los fotones</dt><dd>${P1.kv} keV</dd>`+
+   `<dt>λ mínima (Duane–Hunt)</dt><dd>${fmt(lam,3)} Å</dd>`+
+   `<dt>Energía media del haz</dt><dd>${fmt(s.mean,1)} keV</dd>`+
+   `<dt>Intensidad relativa a la referencia</dt><dd>× ${fmt(s.area/ref.area,2)}</dd>`+
+   `<dt>Rendimiento (energía → RX)</dt><dd>≈ ${fmt(s.eff,2)} %</dd>`+
+   `<dt>Energía → calor</dt><dd>≈ ${fmt(100-s.eff,1)} %</dd>`;
+  let h='';
+  if(P1.kv<=A.EK) h+=`<div class="callout warn"><b>Sin picos K.</b> Con ${P1.kv} kV el electrón tiene ${P1.kv} keV, menos que la energía de ligadura de la capa K del ${A.name} (${A.EK} keV): no puede arrancar electrones de K, así que solo quedan el continuo${A.name==='W'?' y la línea L':''}. (En la diapositiva 23 se sigue dibujando el pico de 59 keV con 65 kV; en rigor, para el W desaparecen ambos picos K por debajo de ${A.EK} kV.)</div>`;
+  else h+=`<div class="callout"><b>Picos K presentes.</b> ${P1.kv} keV &gt; E_K = ${A.EK} keV: la colisión puede ionizar la capa K y aparecen Kα = ${A.Ka} y Kβ = ${A.Kb} keV. La posición de los picos depende del material (diap. 21): prueba con Cu o Mo.</div>`;
+  if(A.name!=='W') h+=`<div class="callout">Las líneas L del ${A.name} (≈ ${A.L} keV) son tan blandas que las absorbe la propia ventana del tubo y no se ven.</div>`;
+  $('#notes1').innerHTML=h;
+  $('#atomSeg1 [data-k=K]').disabled=false;
+}
+// ---- animación del tubo
+function p1Update(dt){
+  if(P1.paused) return;
+  const rate=4+P1.mA*0.11; P1.spawnAcc+=dt*rate;
+  while(P1.spawnAcc>=1){ P1.spawnAcc--; P1.els.push({x:FX.x0,y:FX.y+rnd(-9,9),tr:[]}); }
+  const vmax=230+250*P1.kv/150;
+  for(const e of P1.els){
+    const f=clamp((e.x-FX.x0)/(FX.xF-FX.x0),0,1); const v=vmax*Math.sqrt(0.04+f);
+    e.tr.push({x:e.x,y:e.y}); if(e.tr.length>7) e.tr.shift();
+    e.x+=v*dt; e.y+=(FX.y-e.y)*Math.min(1,dt*1.6);
+    if(e.x>=FX.xF){ e.dead=true; P1.heat=Math.min(1,P1.heat+0.05);
+      for(let i=0;i<3;i++) P1.sparks.push({x:FX.xF+2,y:e.y,vx:rnd(-20,70),vy:rnd(-90,90),l:1});
+      if(Math.random()<0.3){ const s=sampleSpectrum(); addHist(s.E); const th=rnd(1.85,2.55);
+        P1.phs.push({x:FX.fx,y:e.y,dx:Math.cos(th),dy:Math.sin(th),E:s.E,kind:s.kind,line:s.line,ph:Math.random()*6});
+        P1.flash.push({E:s.E,kind:s.kind,t:0}); } }
+  }
+  P1.els=P1.els.filter(e=>!e.dead);
+  for(const p of P1.phs){ p.x+=p.dx*340*dt; p.y+=p.dy*340*dt; }
+  P1.phs=P1.phs.filter(p=>p.y<T_H+30&&p.x>-30);
+  for(const s of P1.sparks){ s.x+=s.vx*dt; s.y+=s.vy*dt; s.l-=dt*1.6; } P1.sparks=P1.sparks.filter(s=>s.l>0);
+  for(const f of P1.flash) f.t+=dt; P1.flash=P1.flash.filter(f=>f.t<1.2);
+  P1.heat=Math.max(0,P1.heat-dt*0.35);
+}
+function circ(c,x,y,r,txt,col){ c.strokeStyle=col; c.lineWidth=2; c.beginPath(); c.arc(x,y,r,0,TAU); c.stroke(); label(c,txt,x,y+1,col,14,'center',700); }
+function p1DrawTube(now){
+  const c=ctxT; c.clearRect(0,0,T_W,T_H); c.fillStyle='#0A1520'; c.fillRect(0,0,T_W,T_H);
+  const wire='#8FA3B3', A=P1.spec.anode;
+  // circuito
+  c.strokeStyle=wire; c.lineWidth=2; c.beginPath(); c.moveTo(170,236); c.lineTo(100,236); c.lineTo(100,60); c.lineTo(440,60); c.moveTo(520,60); c.lineTo(860,60); c.lineTo(860,236); c.lineTo(790,236); c.stroke();
+  // fuente
+  c.lineWidth=3; for(const [x,h] of [[452,16],[466,30],[480,16],[494,30]]){ c.beginPath(); c.moveTo(x,60-h/2); c.lineTo(x,60+h/2); c.stroke(); }
+  c.strokeStyle='#7DD3FC'; c.lineWidth=1.5; c.beginPath(); c.moveTo(438,88); c.lineTo(508,32); c.stroke();
+  label(c,P1.kv+' kV',473,100,'#E5EDF3',18,'center',700); label(c,'tensión de aceleración',473,120,'#8FA3B3',11.5,'center',500);
+  c.fillStyle='#0A1520'; c.fillRect(86,120,28,60); circ(c,100,150,22,'mA','#7DD3FC'); label(c,P1.mA+' mA',100,190,'#7DD3FC',13,'center',700);
+  c.fillStyle='#0A1520'; c.fillRect(846,120,28,60); circ(c,860,150,22,'V','#B99CFF'); label(c,'ΔV = '+P1.kv+' kV',860,190,'#B99CFF',13,'center',700);
+  // ampolla de vidrio
+  c.fillStyle='rgba(120,170,220,.07)'; c.strokeStyle='rgba(160,200,240,.55)'; c.lineWidth=2.5;
+  c.beginPath(); c.moveTo(210,140); c.quadraticCurveTo(170,140,170,190); c.lineTo(170,282); c.quadraticCurveTo(170,332,210,332); c.lineTo(750,332); c.quadraticCurveTo(792,332,792,282); c.lineTo(792,190); c.quadraticCurveTo(792,140,750,140); c.closePath(); c.fill(); c.stroke();
+  label(c,'vacío',420,155,'rgba(160,200,240,.55)',11.5,'center',500);
+  // cátodo
+  const glow=0.35+0.65*P1.mA/500;
+  c.fillStyle='#3B4B5A'; c.beginPath(); c.moveTo(232,206); c.lineTo(270,196); c.lineTo(270,276); c.lineTo(232,266); c.closePath(); c.fill();
+  glowDot(c,282,236,10,'rgba(255,150,60,'+glow+')',3.2);
+  c.strokeStyle='rgba(255,190,110,'+(0.6+0.4*glow)+')'; c.lineWidth=2; c.beginPath(); for(let i=0;i<=16;i++){ const y=222+i*1.75, x=280+(i%2?5:-5); i?c.lineTo(x,y):c.moveTo(x,y);} c.stroke();
+  label(c,'cátodo (−)',232,300,'#FFB26B',13,'left',700); label(c,'filamento incandescente',232,318,'#8FA3B3',11.5,'left',500);
+  // ánodo
+  const gh=P1.heat; const g=c.createLinearGradient(700,0,770,0); g.addColorStop(0,'#B78CFF'); g.addColorStop(1,'#6B3FD0');
+  c.fillStyle=g; c.beginPath(); c.moveTo(706,176); c.lineTo(772,176); c.lineTo(772,296); c.lineTo(722,296); c.closePath(); c.fill();
+  c.fillStyle='#8A5A3C'; c.fillRect(772,222,20,28);
+  if(gh>0){ const rg=c.createRadialGradient(FX.fx,236,0,FX.fx,236,60); rg.addColorStop(0,'rgba(255,160,50,'+(0.75*gh)+')'); rg.addColorStop(1,'rgba(255,120,20,0)'); c.fillStyle=rg; c.beginPath(); c.arc(FX.fx,236,60,0,TAU); c.fill(); }
+  glowDot(c,FX.fx,236,3,'#FFE0A8',3);
+  label(c,'ánodo (+)',730,158,'#B99CFF',13,'center',700); label(c,'blanco de '+A.name+' · Z = '+A.Z,730,318-4,'#8FA3B3',11.5,'center',500);
+  // ventana y haz de RX
+  const grad=c.createLinearGradient(0,332,0,T_H); grad.addColorStop(0,'rgba(140,90,255,.20)'); grad.addColorStop(1,'rgba(140,90,255,.04)');
+  c.fillStyle=grad; c.beginPath(); c.moveTo(FX.fx,236); c.lineTo(FX.fx+Math.cos(1.85)*260,236+Math.sin(1.85)*260+ (T_H-236)*0.1); c.lineTo(FX.fx+Math.cos(2.55)*260-40,T_H); c.lineTo(FX.fx+Math.cos(1.85)*260+40,T_H); c.closePath();
+  c.globalAlpha=0.0; c.fill(); c.globalAlpha=1;
+  label(c,'RX',560,392,'#B99CFF',16,'center',700);
+  // electrones
+  for(const e of P1.els){ const f=clamp((e.x-FX.x0)/(FX.xF-FX.x0),0,1), r=Math.round(90+165*f), col='rgb('+(70+Math.round(60*f))+','+(190+Math.round(50*f))+',255)';
+    for(let i=0;i<e.tr.length;i++){ c.fillStyle='rgba(95,211,255,'+(0.05+0.05*i)+')'; c.beginPath(); c.arc(e.tr[i].x,e.tr[i].y,2,0,TAU); c.fill(); }
+    glowDot(c,e.x,e.y,2.8+f*1.3,col,2.2); }
+  label(c,'e⁻ acelerados: E = e·V',430,208,'rgba(125,211,252,.7)',12,'center',500);
+  // fotones
+  for(const p of P1.phs){ const col=p.kind==='c'?'#5B8CFF':'#FF6070', len=24;
+    wave(c,p.x,p.y,p.x+p.dx*len,p.y+p.dy*len,3.2,8,now/1000*30+p.ph,col,2.2);
+    if(p.kind==='c'&&p.y>340&&p.y<T_H-14) label(c,fmt(p.E,0)+' keV',p.x+10,p.y,col,11,'left',700); }
+  for(const s of P1.sparks){ c.fillStyle='rgba(255,155,61,'+s.l+')'; c.beginPath(); c.arc(s.x,s.y,2,0,TAU); c.fill(); }
+  label(c,'calor en el ánodo',745,350,'#FF9B3D',11.5,'center',600);
+}
+function niceCeil(v){ const e=Math.pow(10,Math.floor(Math.log10(v))); const m=v/e; return (m<=1?1:m<=2?2:m<=5?5:10)*e; }
+function p1DrawSpec(){
+  const c=ctxS, W=960, H=340, L=64,R=24,Tp=26,B=48, pw=W-L-R, ph=H-Tp-B, s=P1.spec, ref=P1.ref;
+  c.clearRect(0,0,W,H); c.fillStyle='#0A1520'; c.fillRect(0,0,W,H);
+  const XM=25*Math.ceil(Math.max(s.kV,ref.kV||0)*1.04/25), dE=s.dE;
+  const tot=Float64Array.from(s.cont,(v,i)=>v+s.chr[i]);
+  let yc=0,yr=0; for(const v of tot) yc=Math.max(yc,v); for(const v of ref.tot) yr=Math.max(yr,v);
+  const ymax=niceCeil((yr<=6*yc?Math.max(yc,yr):yc)*1.12), clipped=yr>6*yc;
+  const X=E=>L+E/XM*pw, Y=v=>Tp+ph*(1-v/ymax);
+  // rejilla
+  c.strokeStyle='rgba(160,185,210,.12)'; c.lineWidth=1; label(c,'',0,0);
+  for(let E=0;E<=XM;E+=(XM>100?25:10)){ c.beginPath(); c.moveTo(X(E),Tp); c.lineTo(X(E),Tp+ph); c.stroke(); label(c,String(E),X(E),Tp+ph+16,'#8FA3B3',12,'center',500); }
+  c.strokeStyle='#8FA3B3'; c.lineWidth=1.5; c.beginPath(); c.moveTo(L,Tp); c.lineTo(L,Tp+ph); c.lineTo(L+pw,Tp+ph); c.stroke();
+  label(c,'E (keV)',L+pw,Tp+ph+34,'#C9D6E2',13,'right',600); label(c,'I',L-14,Tp+6,'#C9D6E2',14,'center',700);
+  label(c,'(intensidad relativa: energía por keV)',L+8,Tp+8,'rgba(201,214,226,.5)',11.5,'left',500);
+  // histograma de fotones
+  if($('#showH').checked && P1.histN>=40){
+    let sum=0; for(let b=0;b<75;b++) sum+=P1.hist[b]*(b*2+1)*2; const sc=s.area/(sum||1);
+    for(let b=0;b<75;b++){ const v=P1.hist[b]*(b*2+1)*sc; if(v<=0) continue; const h=Math.min(ph,ph*v/ymax);
+      c.fillStyle=(P1.hist[b]&&$('#showK').checked&&isLineBin(b))?'rgba(91,140,255,.45)':'rgba(255,255,255,.22)';
+      c.fillRect(X(b*2)+0.5,Tp+ph-h,X(2)-X(0)-1,h); }
+    label(c,P1.histN+' fotones emitidos',L+pw-6,Tp+8,'rgba(201,214,226,.75)',12,'right',600);
+  } else if($('#showH').checked) label(c,'acumulando fotones… (los puntos son fotones individuales)',L+pw-6,Tp+8,'rgba(201,214,226,.6)',11.5,'right',500);
+  // referencia
+  c.save(); c.beginPath(); c.rect(L,Tp,pw,ph); c.clip();
+  c.strokeStyle='rgba(180,190,200,.75)'; c.setLineDash([6,5]); c.lineWidth=1.6; c.beginPath();
+  for(let j=0;j<ref.E.length;j++){ const x=X(ref.E[j]), y=Y(ref.tot[j]); j?c.lineTo(x,y):c.moveTo(x,y); } c.stroke(); c.setLineDash([]); c.restore();
+  label(c,'referencia: '+ref.label+(clipped?' (recortada)':''),L+pw-6,Tp+26,'rgba(180,190,200,.85)',11.5,'right',500);
+  // continuo
+  if($('#showC').checked){
+    c.beginPath(); c.moveTo(X(0),Y(0)); for(let j=0;j<s.n;j++) c.lineTo(X(s.E[j]),Y(s.cont[j])); c.lineTo(X(s.E[s.n-1]),Y(0)); c.closePath();
+    c.fillStyle='rgba(255,96,112,.22)'; c.fill();
+    c.beginPath(); for(let j=0;j<s.n;j++){ const x=X(s.E[j]),y=Y(s.cont[j]); j?c.lineTo(x,y):c.moveTo(x,y);} c.strokeStyle='#FF6070'; c.lineWidth=2.4; c.stroke();
+  }
+  // picos
+  if($('#showK').checked){
+    c.beginPath(); for(let j=0;j<s.n;j++){ const v=s.chr[j]+($('#showC').checked?s.cont[j]:0), x=X(s.E[j]),y=Y(v); j?c.lineTo(x,y):c.moveTo(x,y);} c.strokeStyle='#5B8CFF'; c.lineWidth=2.4; c.stroke();
+    const cols={'L':'#FF6070','Kα':'#2FD08A','Kβ':'#E95BE0'};
+    let lastX=-999; for(const l of s.lines){ const j=clamp(Math.round(l.E/dE-0.5),0,s.n-1); const v=s.chr[j]+($('#showC').checked?s.cont[j]:0);
+      const off=Math.abs(X(l.E)-lastX)<46?-26:-10; lastX=X(l.E);
+      label(c,l.name+' '+fmt(l.E,l.E<10?1:0),X(l.E),Y(v)+off,cols[l.name]||'#5B8CFF',12.5,'center',700);
+      c.strokeStyle=cols[l.name]||'#5B8CFF'; c.lineWidth=2; c.beginPath(); c.moveTo(X(l.E),Tp+ph); c.lineTo(X(l.E),Tp+ph+6); c.stroke(); }
+  }
+  // Emax
+  c.strokeStyle='#A77BFF'; c.setLineDash([4,4]); c.lineWidth=1.6; c.beginPath(); c.moveTo(X(s.kV),Tp+36); c.lineTo(X(s.kV),Tp+ph); c.stroke(); c.setLineDash([]);
+  label(c,'E máx = '+s.kV+' keV',X(s.kV)-6,Tp+46,'#B99CFF',12.5,'right',700);
+  // destellos de fotones
+  for(const f of P1.flash){ const j=clamp(Math.round(f.E/dE-0.5),0,s.n-1); const v=s.chr[j]+s.cont[j]; const a=1-f.t/1.2;
+    c.fillStyle=(f.kind==='c'?'rgba(91,140,255,':'rgba(255,96,112,')+a+')'; c.beginPath(); c.arc(X(f.E),Y(v),4+3*a,0,TAU); c.fill(); }
+}
+function isLineBin(b){ for(const l of P1.spec.lines){ if(Math.abs(l.E-(b*2+1))<3) return true; } return false; }
+
+// ---- controles
+function p1Bind(){
+  $('#kv').addEventListener('input',e=>{P1.kv=+e.target.value; p1Recompute(); p1DrawSpec();});
+  $('#ma').addEventListener('input',e=>{P1.mA=+e.target.value; p1Recompute(); p1DrawSpec();});
+  $$('#anodeSeg button').forEach(b=>b.addEventListener('click',()=>{ $$('#anodeSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b)); P1.anode=b.dataset.a; p1Recompute(); p1DrawSpec(); }));
+  $('#fMat').addEventListener('change',e=>{ P1.fMat=e.target.value; const r=$('#fT'); r.disabled=P1.fMat==='none'; r.max=P1.fMat==='cu'?50:30; r.value=P1.fMat==='none'?0:(P1.fMat==='cu'?20:10); P1.fT=+r.value; p1Recompute(); p1DrawSpec(); });
+  $('#fT').addEventListener('input',e=>{P1.fT=+e.target.value; p1Recompute(); p1DrawSpec();});
+  ['showC','showK','showH'].forEach(id=>$('#'+id).addEventListener('change',p1DrawSpec));
+  $('#btnRef').addEventListener('click',()=>{ P1.ref=snapshot(P1.spec); p1Readout(); p1DrawSpec(); });
+  $('#btnBurst').addEventListener('click',()=>{ for(let i=0;i<1000;i++){ const s=sampleSpectrum(); addHist(s.E); } p1DrawSpec(); });
+  $('#btnPause').addEventListener('click',e=>{ P1.paused=!P1.paused; e.target.textContent=P1.paused?'Reanudar':'Pausa'; });
+  $$('#atomSeg1 button').forEach(b=>b.addEventListener('click',()=>{ $$('#atomSeg1 button').forEach(x=>x.setAttribute('aria-pressed',x===b)); atomKind1=b.dataset.k; if(atomKind1!=='auto'){ atom1.ev=null; p1Atom(atomKind1);} }));
+  $('#atomGo1').addEventListener('click',()=>{ atom1.ev=null; p1Atom(atomKind1==='auto'?pickKind1():atomKind1); });
+}
+function pickKind1(){ const s=P1.spec; const r=Math.random(); const canK=P1.kv>s.anode.EK;
+  if(r<(canK?0.28:0)) return 'K'; if(r<(canK?0.45:0.2)) return 'L'; if(r<0.8) return 'brems'; return 'heat'; }
+function p1Atom(kind){
+  const s=P1.spec, A=s.anode, E=P1.kv;
+  if(kind==='K'){
+    if(E<=A.EK){ atom1.play('L',{E:E*0.5,Eph:A.L,absorbed:A.L<3,note:`Nota: con ${E} keV no se puede ionizar la capa K (${A.EK} keV), así que hemos mostrado una colisión con la capa L.`}); return; }
+    const kb=Math.random()<0.22; atom1.play('K',{E,line:kb?'Kb':'Ka',Eph:kb?A.Kb:A.Ka,Eb:A.EK}); }
+  else if(kind==='L'){ atom1.play('L',{E:Math.min(E,50),Eph:A.L,absorbed:A.name!=='W',note:A.name!=='W'?`Este fotón (≈ ${A.L} keV) es tan blando que la ventana del tubo lo absorbe.`:''}); }
+  else if(kind==='brems'){ const b=rnd(16,110); const hv=E*clamp(0.08+0.9*(1-(b-14)/110)*rnd(0.5,1),0.05,0.98); atom1.play('brems',{E,b,hv}); }
+  else atom1.play('heat',{E});
+}
+
+// ===================== PESTAÑA 2: INTERACCIÓN =====================
+const S_W=960,S_H=440, SX0=210, SW=560, SX1=SX0+SW, SY0=100, SY1=350;
+const P2={E:60,mat:'muscle',d:10,rate:15,paused:false,acc:0,ph:[],fx:[],trk:[],
+  n:0,res:0,trans:0,pe:0,co:0,pp:0,edep:0,e0sum:0,bins:new Float64Array(24),dots:[],lastAtom:{}};
+const cvSlab=$('#cvSlab'), ctxL=fitCanvas(cvSlab,S_W,S_H,600);
+const cvAtt=$('#cvAtt'), ctxA=fitCanvas(cvAtt,440,270,300);
+const cvMech=$('#cvMech'), ctxM=fitCanvas(cvMech,440,270,300);
+const atom2=new Atom($('#cvAtom2'),$('#atomCap2'),{default:'Se explica automáticamente el último evento de cada tipo ocurrido en el tejido; también puedes elegir uno con los botones.'});
+for(let i=0;i<340;i++) P2.dots.push({x:SX0+Math.random()*SW,y:SY0+Math.random()*(SY1-SY0),k:Math.random()});
+const MATCOL={water:'59,127,191',muscle:'190,80,80',fat:'226,197,106',bone:'220,215,201',lung:'143,181,201'};
+const MATNAME={water:'agua / tejido blando',muscle:'músculo',fat:'grasa',bone:'hueso cortical',lung:'pulmón inflado'};
+const eFromSlider=v=>Math.pow(10,1+3*v/100);
+const p2mu=()=>muLin(P2.mat,P2.E);
+const pxCm=()=>SW/P2.d;
+function p2ResetStats(){ Object.assign(P2,{n:0,res:0,trans:0,pe:0,co:0,pp:0,edep:0,e0sum:0}); P2.bins.fill(0); P2.ph=[]; P2.fx=[]; P2.trk=[]; p2Readout(); }
+function boxExit(x,y,dx,dy){
+  const tx=dx>0?(SX1-x)/dx:dx<0?(SX0-x)/dx:Infinity, ty=dy>0?(SY1-y)/dy:dy<0?(SY0-y)/dy:Infinity; return Math.min(tx,ty);
+}
+function planEvent(p,inside){ // decide dónde interacciona
+  const s=-Math.log(1-Math.random())/muLin(P2.mat,p.E)*pxCm();
+  const ent=inside?0:Math.max(0,SX0-p.x)/Math.max(1e-6,Math.abs(p.dx));
+  const bd=boxExit(inside?p.x:SX0,inside?p.y:p.y+p.dy*ent/(p.dx||1e-9),p.dx,p.dy);
+  p.trav=0; p.evAt=(s<bd)?ent+s:null; p.entry=ent;
+}
+function p2Spawn(){
+  const p={x:96,y:rnd(178,262),dx:1,dy:0,E:P2.E,gen:0,col:'#A77BFF',trav:0,counted:false};
+  planEvent(p,false); P2.ph.push(p); P2.n++;
+}
+function pushTrack(x,y,ang,len,col){ P2.trk.push({x,y,a:ang,len,col,t:0}); }
+function p2Interact(p){
+  const E=p.E, f=fractions(P2.mat,E), r=Math.random(), depthCm=(p.x-SX0)/pxCm();
+  if(p.gen===0){ P2.res++; const b=Math.min(23,Math.floor(depthCm/P2.d*24)); P2.bins[b]++; P2.e0sum+=E; }
+  if(r<f.pe){ P2.pe++; P2.edep+=E; P2.fx.push({x:p.x,y:p.y,t:0,c:'47,208,138'});
+    const a=rnd(0,TAU); pushTrack(p.x,p.y,a,4+2.5*Math.log10(Math.max(E,10)),'#2FD08A'); p2AtomEvent('pe',{E,Ee:Math.max(0.1,E-(P2.mat==='bone'?4:0.5)),En:P2.mat==='bone'?4:0.5}); }
+  else if(r<f.pe+f.co){ P2.co++; const s=comptonSample(E), Ee=E-s.Ep; P2.edep+=Ee; P2.fx.push({x:p.x,y:p.y,t:0,c:'255,160,58'});
+    const th=Math.acos(clamp(s.cos,-1,1))*(Math.random()<0.5?1:-1), ang=Math.atan2(p.dy,p.dx)+th;
+    const q={x:p.x,y:p.y,dx:Math.cos(ang),dy:Math.sin(ang),E:s.Ep,gen:p.gen+1,col:'#7FB6FF',trav:0,counted:true};
+    if(s.Ep>4){ planEvent(q,true); P2.ph.push(q); }
+    else { P2.edep+=s.Ep; }
+    const ea=Math.atan2(p.dy,p.dx)-th*0.45-Math.sign(th)*0.6; pushTrack(p.x,p.y,ea,3+2.5*Math.log10(Math.max(Ee,10)),'#FFA03A');
+    p2AtomEvent('compton',{E,Ep:s.Ep,Ee,theta:Math.abs(th)}); }
+  else { P2.pp++; const Ek=E-1022; P2.edep+=Ek; P2.fx.push({x:p.x,y:p.y,t:0,c:'233,91,224'});
+    const a=rnd(0,TAU); pushTrack(p.x,p.y,a,8+3*Math.log10(Math.max(Ek,10)),'#4F9BFF'); pushTrack(p.x,p.y,a+Math.PI*rnd(0.6,1.4),8+3*Math.log10(Math.max(Ek,10)),'#FF6B6B');
+    const a2=rnd(0,TAU); for(const s of [0,Math.PI]){ const q={x:p.x,y:p.y,dx:Math.cos(a2+s),dy:Math.sin(a2+s),E:511,gen:p.gen+1,col:'#E95BE0',trav:0,counted:true}; planEvent(q,true); P2.ph.push(q); }
+    p2AtomEvent('pair',{E}); }
+  p.dead=true;
+}
+function p2AtomEvent(kind,params){
+  P2.lastAtom[kind]=params;
+  if(!atom2.busy && !atom2.manual){ atom2.play(kind,params); }
+}
+function p2Update(dt){
+  if(!P2.paused){ P2.acc+=dt*P2.rate; while(P2.acc>=1){ P2.acc--; p2Spawn(); } }
+  const sp=P2.paused?0:420*dt;
+  for(const p of P2.ph){
+    if(p.dead) continue; const mv=sp; p.x+=p.dx*mv; p.y+=p.dy*mv; p.trav+=mv;
+    const ex=p.gen===0&&p.evAt==null&&!p.counted&&p.x>SX1;
+    if(ex){ p.counted=true; P2.res++; P2.trans++; P2.e0sum+=p.E; }
+    if(p.evAt!=null && p.trav>=p.evAt){ p2Interact(p); }
+    if(p.x<-40||p.x>S_W+40||p.y<-40||p.y>S_H+40) p.dead=true;
+  }
+  P2.ph=P2.ph.filter(p=>!p.dead);
+  for(const f of P2.fx) f.t+=dt; P2.fx=P2.fx.filter(f=>f.t<0.7);
+  for(const t of P2.trk) t.t+=dt; P2.trk=P2.trk.filter(t=>t.t<1.4);
+  if(P2.ph.length>1500) P2.ph.splice(0,300);
+}
+function p2FastBatch(n){
+  const d=P2.d, mat=P2.mat;
+  for(let i=0;i<n;i++){
+    let E=P2.E, u=1, x=0, first=true, alive=true;
+    while(alive){
+      const mu=muLin(mat,E); const s=-Math.log(1-Math.random())/mu, xn=x+s*u;
+      if(xn>=d||xn<0){ if(first&&xn>=d){ P2.trans++; P2.res++; P2.e0sum+=P2.E; } break; }
+      x=xn; const f=fractions(mat,E);
+      if(first){ P2.res++; P2.e0sum+=P2.E; P2.bins[Math.min(23,Math.floor(x/d*24))]++; first=false; }
+      const r=Math.random();
+      if(r<f.pe){ P2.pe++; P2.edep+=E; alive=false; }
+      else if(r<f.pe+f.co){ P2.co++; const s2=comptonSample(E); P2.edep+=E-s2.Ep; const th=Math.acos(clamp(s2.cos,-1,1)), ph=rnd(0,TAU);
+        u=u*Math.cos(th)+Math.sqrt(Math.max(0,1-u*u))*Math.sin(th)*Math.cos(ph); E=s2.Ep; if(E<4){ P2.edep+=E; alive=false; } }
+      else { P2.pp++; P2.edep+=E-1022; alive=false; }
+    }
+  }
+  P2.n+=n;
+}
+// ---- dibujo
+function p2DrawSlab(now){
+  const c=ctxL; c.clearRect(0,0,S_W,S_H); c.fillStyle='#0A1520'; c.fillRect(0,0,S_W,S_H);
+  // fuente
+  c.fillStyle='#2A3B4B'; c.strokeStyle='#8FA3B3'; c.lineWidth=2; c.beginPath(); c.roundRect(40,178,66,84,10); c.fill(); c.stroke();
+  label(c,'RX',73,220,'#B99CFF',16,'center',700); label(c,'fuente',73,276,'#8FA3B3',12,'center',500);
+  // haz colimado
+  c.fillStyle='rgba(167,123,255,.06)'; c.fillRect(106,172,SX0-106,96);
+  // bloque de tejido
+  const rgb=MATCOL[P2.mat], dens=RHO[P2.mat];
+  c.fillStyle='rgba('+rgb+','+(P2.mat==='lung'?0.16:0.30)+')'; c.fillRect(SX0,SY0,SW,SY1-SY0);
+  c.strokeStyle='rgba('+rgb+',.9)'; c.lineWidth=2; c.strokeRect(SX0,SY0,SW,SY1-SY0);
+  const nd=Math.round(P2.dots.length*clamp(dens/1.9,0.12,1));
+  c.fillStyle='rgba(230,240,250,.35)'; for(let i=0;i<nd;i++){ const d=P2.dots[i]; c.beginPath(); c.arc(d.x,d.y,1.3+d.k*0.8,0,TAU); c.fill(); }
+  label(c,MATNAME[P2.mat]+' · ρ = '+fmt(dens,2)+' g/cm³',SX0+SW/2,SY0-14,'rgb('+rgb+')',13.5,'center',700);
+  // regla
+  const step=P2.d<=5?1:P2.d<=12?2:P2.d<=25?5:10; c.strokeStyle='#8FA3B3'; c.lineWidth=1.5; c.beginPath(); c.moveTo(SX0,SY1+18); c.lineTo(SX1,SY1+18); c.stroke();
+  for(let x=0;x<=P2.d+1e-9;x+=step){ const px=SX0+x*pxCm(); c.beginPath(); c.moveTo(px,SY1+13); c.lineTo(px,SY1+23); c.stroke(); label(c,String(x),px,SY1+36,'#8FA3B3',12,'center',500); }
+  label(c,'x (cm)',SX1+8,SY1+18,'#C9D6E2',12.5,'left',600);
+  // 1/mu marker
+  const lmfp=1/p2mu(); if(lmfp<P2.d){ const px=SX0+lmfp*pxCm(); c.strokeStyle='rgba(255,255,255,.35)'; c.setLineDash([3,4]); c.beginPath(); c.moveTo(px,SY0); c.lineTo(px,SY1); c.stroke(); c.setLineDash([]); label(c,'1/μ = '+fmt(lmfp,1)+' cm',px+5,SY0+12,'rgba(255,255,255,.7)',11.5,'left',600); }
+  // efectos
+  for(const f of P2.fx){ const a=1-f.t/0.7; c.strokeStyle='rgba('+f.c+','+a+')'; c.lineWidth=2.5; c.beginPath(); c.arc(f.x,f.y,4+f.t*46,0,TAU); c.stroke(); }
+  for(const t of P2.trk){ const a=1-t.t/1.4, L=Math.min(1,t.t*5)*t.len; c.strokeStyle=t.col; c.globalAlpha=a; c.lineWidth=2.4; c.beginPath(); c.moveTo(t.x,t.y); c.lineTo(t.x+Math.cos(t.a)*L,t.y+Math.sin(t.a)*L); c.stroke(); c.globalAlpha=1; }
+  // fotones
+  const ph=now/1000*28;
+  for(const p of P2.ph){ const wl=clamp(700/Math.max(p.E,10)+4,4,16), len=clamp(10+wl*1.4,14,26); wave(c,p.x-p.dx*len,p.y-p.dy*len,p.x,p.y,2.6,wl,ph+p.y,p.col,2); }
+  // detector
+  c.fillStyle='#2A3B4B'; c.fillRect(SX1+90,170,14,100); label(c,'detector',SX1+97,286,'#8FA3B3',12,'center',500);
+  const frac=P2.res?P2.trans/P2.res:0; c.fillStyle='#A77BFF'; c.fillRect(SX1+90,270-100*frac,14,100*frac);
+  label(c,fmt(frac*100,1)+' %',SX1+97,158,'#B99CFF',13,'center',700);
+}
+function p2DrawAtt(){
+  const c=ctxA, W=440,H=270,L=48,R=14,Tp=16,B=44, pw=W-L-R, ph=H-Tp-B, mu=p2mu(), d=P2.d;
+  c.clearRect(0,0,W,H); c.fillStyle='#0A1520'; c.fillRect(0,0,W,H);
+  const X=x=>L+x/d*pw, Y=v=>Tp+ph*(1-v);
+  c.strokeStyle='rgba(160,185,210,.15)'; c.lineWidth=1; for(let v=0;v<=1.001;v+=0.25){ c.beginPath(); c.moveTo(L,Y(v)); c.lineTo(L+pw,Y(v)); c.stroke(); label(c,fmt(v,2),L-6,Y(v),'#8FA3B3',11.5,'right',500); }
+  c.strokeStyle='#8FA3B3'; c.lineWidth=1.5; c.beginPath(); c.moveTo(L,Tp); c.lineTo(L,Tp+ph); c.lineTo(L+pw,Tp+ph); c.stroke();
+  label(c,'x (cm)',L+pw,Tp+ph+30,'#C9D6E2',12,'right',600); label(c,'0',L,Tp+ph+14,'#8FA3B3',11.5,'center',500); label(c,fmt(d,0),L+pw,Tp+ph+14,'#8FA3B3',11.5,'center',500);
+  label(c,'I/I₀',L+4,Tp+2,'#C9D6E2',12,'left',700);
+  // EHR
+  const hvl=Math.LN2/mu;
+  if(hvl<=d){ c.strokeStyle='rgba(255,208,90,.7)'; c.setLineDash([4,4]); c.beginPath(); c.moveTo(L,Y(0.5)); c.lineTo(X(hvl),Y(0.5)); c.lineTo(X(hvl),Tp+ph); c.stroke(); c.setLineDash([]); label(c,'EHR = '+fmt(hvl,2)+' cm',X(hvl)+6,Y(0.5)-10,'#FFD05A',12,'left',700); }
+  else label(c,'EHR = '+fmt(hvl,1)+' cm (fuera del espesor)',L+pw-4,Tp+18,'#FFD05A',12,'right',700);
+  c.strokeStyle='#A77BFF'; c.lineWidth=2.4; c.beginPath(); for(let i=0;i<=80;i++){ const x=d*i/80; const px=X(x), py=Y(Math.exp(-mu*x)); i?c.lineTo(px,py):c.moveTo(px,py);} c.stroke();
+  // puntos medidos
+  if(P2.res>20){ let cum=0; for(let b=0;b<24;b++){ cum+=P2.bins[b]; const x=(b+1)/24*d; const v=1-cum/P2.res; c.fillStyle='#FFFFFF'; c.beginPath(); c.arc(X(x),Y(v),3,0,TAU); c.fill(); } }
+  label(c,'e^(−μx), μ = '+fmt(mu,3)+' cm⁻¹',L+pw-4,Tp+36,'#B99CFF',12,'right',600);
+}
+function p2DrawMech(){
+  const c=ctxM, W=440,H=270,L=44,R=12,Tp=14,B=44, pw=W-L-R, ph=H-Tp-B, m=P2.mat;
+  c.clearRect(0,0,W,H); c.fillStyle='#0A1520'; c.fillRect(0,0,W,H);
+  const X=E=>L+(Math.log10(E)-1)/4*pw, Y=v=>Tp+ph*(1-v);
+  const N=120, xs=[],pe=[],co=[],pp=[]; for(let i=0;i<=N;i++){ const E=Math.pow(10,1+4*i/N), f=fractions(m,E); xs.push(E); pe.push(f.pe); co.push(f.co); pp.push(f.pp); }
+  const area=(top,bot,col)=>{ c.beginPath(); for(let i=0;i<=N;i++){ const x=X(xs[i]),y=Y(top(i)); i?c.lineTo(x,y):c.moveTo(x,y);} for(let i=N;i>=0;i--) c.lineTo(X(xs[i]),Y(bot(i))); c.closePath(); c.fillStyle=col; c.fill(); };
+  area(i=>pe[i],()=>0,'rgba(47,208,138,.85)'); area(i=>pe[i]+co[i],i=>pe[i],'rgba(255,160,58,.85)'); area(()=>1,i=>pe[i]+co[i],'rgba(233,91,224,.85)');
+  c.strokeStyle='#8FA3B3'; c.lineWidth=1.5; c.beginPath(); c.moveTo(L,Tp); c.lineTo(L,Tp+ph); c.lineTo(L+pw,Tp+ph); c.stroke();
+  for(const [E,t] of [[10,'10 keV'],[100,'100 keV'],[1000,'1 MeV'],[10000,'10 MeV']]) label(c,t,X(E),Tp+ph+14,'#8FA3B3',11.5,'center',500);
+  for(const v of [0,0.5,1]) label(c,(v*100)+'%',L-6,Y(v),'#8FA3B3',11.5,'right',500);
+  label(c,'E del fotón',L+pw,Tp+ph+32,'#C9D6E2',12,'right',600);
+  c.strokeStyle='rgba(255,255,255,.55)'; c.setLineDash([3,4]); c.beginPath(); c.moveTo(X(1022),Tp); c.lineTo(X(1022),Tp+ph); c.stroke(); c.setLineDash([]);
+  label(c,'2·m_e·c²',X(1022)+4,Tp+ph-8,'rgba(255,255,255,.8)',11,'left',600);
+  label(c,'fotoeléctrico',L+8,Y(0.5*fractions(m,10).pe)+0,'#06281A',11.5,'left',700);
+  const xe=X(P2.E); c.strokeStyle='#fff'; c.lineWidth=2; c.beginPath(); c.moveTo(xe,Tp); c.lineTo(xe,Tp+ph); c.stroke();
+  const f=fractions(m,P2.E); label(c,fmtE(P2.E),clamp(xe,50,W-50),Tp-2+8,'#fff',12,'center',700);
+  label(c,'Compton',X(300),Y(0.55),'#3A2000',12,'center',700); label(c,'pares',X(9000),Y(0.93),'#3B0A38',11.5,'center',700);
+}
+function p2Readout(){
+  const mu=p2mu(), f=fractions(P2.mat,P2.E), d=P2.d, hvl=Math.LN2/mu, T=Math.exp(-mu*d);
+  $('#o-E').textContent=fmtE(P2.E); $('#o-d').textContent=d+' cm'; $('#o-rate').textContent=P2.rate;
+  const ed=P2.e0sum>0?P2.edep/P2.e0sum*100:0;
+  $('#readout2').innerHTML=
+   `<dt>μ (atenuación lineal)</dt><dd>${fmt(mu,mu<0.1?4:3)} cm⁻¹</dd>`+
+   `<dt>EHR = ln2/μ</dt><dd>${fmt(hvl,hvl<1?3:2)} cm</dd>`+
+   `<dt>Transmitido teórico</dt><dd>${fmt(T*100,T<0.01?3:1)} %</dd>`+
+   `<dt>Transmitido simulado</dt><dd>${P2.res?fmt(P2.trans/P2.res*100,1)+' %':'—'} <span class="sub">(${P2.res} fotones)</span></dd>`+
+   `<dt>PE · Compton · Pares (prob.)</dt><dd>${fmt(f.pe*100,0)} · ${fmt(f.co*100,0)} · ${fmt(f.pp*100,0)} %</dd>`+
+   `<dt>Interacciones (PE · C · P)</dt><dd>${P2.pe} · ${P2.co} · ${P2.pp}</dd>`+
+   `<dt>Energía cedida al medio</dt><dd>${P2.res?fmt(ed,0)+' %':'—'}</dd>`;
+}
+function p2Bind(){
+  const setE=E=>{ P2.E=E; $('#eE').value=Math.round((Math.log10(E)-1)/3*100); p2ResetStats(); };
+  $('#eE').addEventListener('input',e=>{ P2.E=eFromSlider(+e.target.value); if(P2.E>50&&P2.E<80) P2.E=60; p2ResetStats(); });
+  $$('#presetE button').forEach(b=>b.addEventListener('click',()=>setE(+b.dataset.e)));
+  $('#eMat').addEventListener('change',e=>{ P2.mat=e.target.value; p2ResetStats(); });
+  $('#eD').addEventListener('input',e=>{ P2.d=+e.target.value; p2ResetStats(); });
+  $('#eRate').addEventListener('input',e=>{ P2.rate=+e.target.value; p2Readout(); });
+  $('#eFast').addEventListener('click',()=>{ p2FastBatch(500); p2Readout(); });
+  $('#eReset').addEventListener('click',p2ResetStats);
+  $('#ePause').addEventListener('click',e=>{ P2.paused=!P2.paused; e.target.textContent=P2.paused?'Reanudar':'Pausa'; });
+  $$('#atomSeg2 button').forEach(b=>b.addEventListener('click',()=>{
+    const k=b.dataset.k, E=P2.E, mat=P2.mat; let p=P2.lastAtom[k]; const En=mat==='bone'?4:0.5;
+    if(k==='pe'){ p={E,Ee:Math.max(0.1,E-En),En}; }
+    else if(k==='compton'){ const s=comptonSample(E); p={E,Ep:s.Ep,Ee:E-s.Ep,theta:Math.acos(clamp(s.cos,-1,1))}; }
+    else { const Ep=Math.max(E,1500); p={E:Ep}; if(E<1022) $('#atomCap2').textContent='La materialización solo es posible con E > 1,022 MeV; se muestra con 1,5 MeV. Sube la energía del fotón para verla ocurrir en el tejido.'; }
+    atom2.manual=true; atom2.ev=null; atom2.play(k,p); setTimeout(()=>{atom2.manual=false;},200);
+    $$('#atomSeg2 button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  }));
+  p2Readout();
+}
+
+// ===================== PESTAÑA 3: IMAGEN =====================
+const IW=240, IH=300, CMX=16, CMY=20;
+const P3={kv:70,mas:20,al:2.0,py:0,dirty:true};
+const cvRad=$('#cvRad'), ctxR=fitCanvas(cvRad,480,600,300);
+const cvProf=$('#cvProf'), ctxP=fitCanvas(cvProf,640,270,420);
+const off=document.createElement('canvas'); off.width=IW; off.height=IH; const offc=off.getContext('2d');
+const NOISE=new Float32Array(IW*IH); (function(){ for(let i=0;i<NOISE.length;i+=2){ const u=Math.random()||1e-9,v=Math.random(); const r=Math.sqrt(-2*Math.log(u)); NOISE[i]=r*Math.cos(TAU*v); if(i+1<NOISE.length) NOISE[i+1]=r*Math.sin(TAU*v); } })();
+function roF(y){ return 1.5+1.5*Math.exp(-Math.pow((Math.abs(y)-0.9)/2.6,2)); }
+function phantom(x,y){
+  const R=6.0, ax=Math.abs(x); if(ax>=R) return null;
+  const cs=2*Math.sqrt(R*R-x*x), Rf=R-0.8, cin=ax<Rf?2*Math.sqrt(Rf*Rf-x*x):0;
+  let fat=cs-cin, bone=0, cart=0, inner=0, marrow=0; const ay=Math.abs(y);
+  if(ay>0.9){ const rb=roF(y), ct=0.35-0.2*Math.exp(-Math.pow((ay-0.9)/2.6,2));
+    if(ax<rb){ const co=2*Math.sqrt(rb*rb-x*x), ri=rb-ct, ci=ax<ri?2*Math.sqrt(ri*ri-x*x):0; bone=co-ci; marrow=ci; inner=co; } }
+  else { const rb=3.0; if(ax<rb){ const co=2*Math.sqrt(rb*rb-x*x); cart=co; inner=co; } }
+  return {fat:fat+marrow,mus:Math.max(0,cin-inner),bone,cart};
+}
+function p3Spec(kv,al,n){ return spectrum({anode:'W',kV:kv,mA:1,al:al,inh:0.5,n:n||64}); }
+function p3Prep(){
+  const s=P3.s=p3Spec(P3.kv,P3.al,64), n=s.n; const w=new Float64Array(n); let I0=0;
+  for(let j=0;j<n;j++){ w[j]=s.cont[j]+s.chr[j]; I0+=w[j]; }
+  P3.w=w; P3.I0=I0; P3.mu={}; for(const m of ['fat','muscle','bone','cart']) P3.mu[m]=Float64Array.from(s.E,E=>muLin(m==='mus'?'muscle':m,Math.max(E,10)));
+  const s0=p3Spec(P3.kv,0,64); P3.Tf=s.area/s0.area;
+  P3.N0=250*P3.mas*Math.pow(P3.kv/80,2)*P3.Tf;
+}
+function transOf(p){
+  const {w,mu,I0}=P3, n=w.length; let a=0;
+  for(let j=0;j<n;j++) a+=w[j]*Math.exp(-(mu.fat[j]*p.fat+mu.muscle[j]*p.mus+mu.bone[j]*p.bone+mu.cart[j]*p.cart));
+  return a/I0;
+}
+function p3Render(){
+  p3Prep();
+  const img=offc.createImageData(IW,IH), d=img.data, A=new Float32Array(IW*IH), N0=P3.N0; const amax=[];
+  for(let j=0;j<IH;j++){ const y=(j+0.5)/IH*CMY-CMY/2;
+    for(let i=0;i<IW;i++){ const x=(i+0.5)/IW*CMX-CMX/2, ph=phantom(x,y); const k=j*IW+i;
+      let T=ph?transOf(ph):1; const n=N0*T, val=Math.max(0.5,n+Math.sqrt(n)*NOISE[k]); A[k]=-Math.log(val/N0); if(ph&&i%3===0&&j%3===0) amax.push(A[k]); } }
+  amax.sort((a,b)=>a-b); const a1=amax[Math.floor(amax.length*0.997)]||1;
+  for(let k=0;k<IW*IH;k++){ let g=clamp(A[k]/a1,0,1); g=Math.pow(g,1.2); const v=Math.round(255*g); d[k*4]=v; d[k*4+1]=v; d[k*4+2]=Math.min(255,v+6); d[k*4+3]=255; }
+  offc.putImageData(img,0,0);
+  const c=ctxR; c.clearRect(0,0,480,600); c.imageSmoothingEnabled=true; c.drawImage(off,0,0,480,600);
+  // etiquetas
+  const px=x=>(x+CMX/2)/CMX*480, py=y=>(y+CMY/2)/CMY*600;
+  const tag=(t,x,y,al)=>{ c.font='600 12px "Public Sans",system-ui,sans-serif'; const w=c.measureText(t).width+10; const bx=al==='right'?x-w:x-w/2; c.fillStyle='rgba(10,21,32,.78)'; c.beginPath(); c.roundRect(bx,y-10,w,20,5); c.fill(); label(c,t,bx+5,y,'#E5EDF3',12,'left',600); };
+  tag('fémur',px(0),py(-6.6)); tag('tibia',px(0),py(6.6)); tag('cartílago',px(0),py(0)); tag('músculo',px(4.3),py(-2.2));
+  c.strokeStyle='rgba(255,255,255,.6)'; c.lineWidth=1; c.beginPath(); c.moveTo(px(5.6),py(-8)); c.lineTo(px(7.2),py(-8.6)); c.stroke(); tag('grasa/piel',px(8)-2,py(-8.6),'right');
+  // línea de perfil
+  const yy=py(P3.py); c.strokeStyle='#FFD05A'; c.setLineDash([6,5]); c.lineWidth=2; c.beginPath(); c.moveTo(0,yy); c.lineTo(480,yy); c.stroke(); c.setLineDash([]);
+  p3Profile(); p3Readout();
+}
+function p3Profile(){
+  const c=ctxP, W=640, H=270, L=58, R=16, Tp=16, B=44, pw=W-L-R, ph=H-Tp-B; c.clearRect(0,0,W,H); c.fillStyle='#0A1520'; c.fillRect(0,0,W,H);
+  const y=P3.py, N=200, xs=[], T=[], Tn=[], reg=[]; let mn=1;
+  const j=clamp(Math.round((y+CMY/2)/CMY*IH-0.5),0,IH-1);
+  for(let i=0;i<N;i++){ const x=(i+0.5)/N*CMX-CMX/2, p=phantom(x,y); const t=p?transOf(p):1; xs.push(x); T.push(t); reg.push(p?(p.bone>0.05?'b':p.cart>0.05?'c':'s'):'a'); mn=Math.min(mn,t);
+    const ii=clamp(Math.round((x+CMX/2)/CMX*IW-0.5),0,IW-1); const n=P3.N0*t, val=Math.max(0.5,n+Math.sqrt(n)*NOISE[j*IW+ii]); Tn.push(val/P3.N0); }
+  const lo=clamp(Math.floor(Math.log10(mn))-0.3,-6,-1), X=x=>L+(x+CMX/2)/CMX*pw, Yf=v=>Tp+ph*(1-(Math.log10(Math.max(v,1e-8))-lo)/(0-lo));
+  for(let i=0;i<N;i++){ const x0=X(xs[i]-CMX/N/2), w=pw/N+1.2; if(reg[i]==='b'){ c.fillStyle='rgba(230,230,220,.16)'; c.fillRect(x0,Tp,w,ph);} else if(reg[i]==='c'){ c.fillStyle='rgba(47,208,138,.16)'; c.fillRect(x0,Tp,w,ph);} }
+  c.strokeStyle='rgba(160,185,210,.15)'; c.lineWidth=1; for(let e=Math.ceil(lo);e<=0;e++){ c.beginPath(); c.moveTo(L,Yf(Math.pow(10,e))); c.lineTo(L+pw,Yf(Math.pow(10,e))); c.stroke(); label(c,e===0?'1':'10'+sup(e),L-6,Yf(Math.pow(10,e)),'#8FA3B3',11.5,'right',500); }
+  c.strokeStyle='#8FA3B3'; c.lineWidth=1.5; c.beginPath(); c.moveTo(L,Tp); c.lineTo(L,Tp+ph); c.lineTo(L+pw,Tp+ph); c.stroke();
+  for(let x=-8;x<=8;x+=2) label(c,String(x),X(x),Tp+ph+14,'#8FA3B3',11.5,'center',500);
+  label(c,'x (cm)',L+pw,Tp+ph+32,'#C9D6E2',12,'right',600); label(c,'I/I₀',L-4,Tp-4,'#C9D6E2',12,'right',700);
+  c.strokeStyle='rgba(255,255,255,.35)'; c.lineWidth=1; c.beginPath(); for(let i=0;i<N;i++){ const px=X(xs[i]),py=Yf(Tn[i]); i?c.lineTo(px,py):c.moveTo(px,py);} c.stroke();
+  c.strokeStyle='#FFD05A'; c.lineWidth=2.4; c.beginPath(); for(let i=0;i<N;i++){ const px=X(xs[i]),py=Yf(T[i]); i?c.lineTo(px,py):c.moveTo(px,py);} c.stroke();
+  label(c,'gris: con ruido estadístico (pocos fotones); amarillo: valor esperado',L+pw-4,Tp+10,'rgba(201,214,226,.7)',11.5,'right',500);
+  const ay=Math.abs(y); $('#o-py').textContent=fmt(y,1)+' cm · '+(ay<0.9?'articulación':(y<0?'fémur':'tibia'));
+}
+function mueffOf(kv,mat,al,inh){ const s=spectrum({anode:'W',kV:kv,mA:1,al:al||0,inh:inh,n:200,lines:false}); let a=0,b=0; for(let j=0;j<s.n;j++){ const w=s.cont[j]; a+=w; b+=w*Math.exp(-muLin(mat,Math.max(s.E[j],10))); } return -Math.log(b/a); }
+function p3Readout(){
+  $('#o-kv3').textContent=P3.kv+' kV'; $('#o-mas').textContent=fmt(P3.mas,P3.mas<10?1:0); $('#o-al3').textContent=fmt(P3.al,1)+' mm';
+  const mb=mueffOf(P3.kv,'bone',P3.al,0.5), mm=mueffOf(P3.kv,'muscle',P3.al,0.5), dose=P3.mas*Math.pow(P3.kv/80,2)*P3.Tf;
+  $('#readout3').innerHTML=
+   `<dt>Energía media del haz</dt><dd>${fmt(P3.s.mean,0)} keV</dd>`+
+   `<dt>μ efectivo del hueso</dt><dd>${fmt(mb,2)} cm⁻¹</dd>`+
+   `<dt>μ efectivo del músculo</dt><dd>${fmt(mm,2)} cm⁻¹</dd>`+
+   `<dt>Cociente hueso / músculo</dt><dd>${fmt(mb/mm,1)}</dd>`+
+   `<dt>Fotones incidentes por píxel</dt><dd>${sci(P3.N0,1)}</dd>`+
+   `<dt>Dosis en piel (relativa)</dt><dd>${fmt(dose,0)}</dd>`;
+  const r=mb/mm; let h;
+  if(P3.kv<=60) h=`<div class="callout"><b>Energía baja: domina el efecto fotoeléctrico</b> (μ ∝ Z³/E³). El calcio del hueso absorbe mucho más que el músculo: contraste alto (hueso/músculo ≈ ${fmt(r,1)}), pero más dosis en la piel para llegar al detector.</div>`;
+  else if(P3.kv<=110) h=`<div class="callout"><b>Transición fotoeléctrico → Compton.</b> El contraste hueso/músculo baja a ≈ ${fmt(r,1)} pero el haz atraviesa mejor el paciente.</div>`;
+  else h=`<div class="callout"><b>Energía alta: domina Compton</b>, que depende del número de electrones, casi igual en todos los tejidos: contraste bajo (≈ ${fmt(r,1)}); se pierde diferenciación entre estructuras.</div>`;
+  if(P3.mas<3) h+=`<div class="callout warn"><b>Pocos fotones.</b> La cantidad de fotones la fija la intensidad de corriente (mAs): con pocos, la imagen es ruidosa (diap. 24).</div>`;
+  $('#notes3').innerHTML=h;
+}
+const f2=v=>v.toLocaleString('es-ES',{minimumFractionDigits:v<0.1?3:2,maximumFractionDigits:v<0.1?3:2});
+function p3Table(){
+  const slide={50:[3.32,0.54],100:[0.60,0.21],250:[0.32,0.16],4000:[0.087,0.049]};
+  let h='<tr><th>E máx. del haz</th><th>Hueso (sim.)</th><th>Hueso (diap.)</th><th>Músculo (sim.)</th><th>Músculo (diap.)</th></tr>';
+  for(const kv of [50,100,250,4000]){ const b=mueffOf(kv,'bone',0,1.0), m=mueffOf(kv,'muscle',0,1.0);
+    h+=`<tr><td>${kv>=1000?kv/1000+' MeV':kv+' keV'}</td><td>${f2(b)}</td><td>${f2(slide[kv][0])}</td><td>${f2(m)}</td><td>${f2(slide[kv][1])}</td></tr>`; }
+  $('#tabMu').innerHTML=h;
+}
+let p3Timer=0;
+function p3Schedule(){ if(p3Timer) return; p3Timer=requestAnimationFrame(()=>{ p3Timer=0; p3Render(); }); }
+function p3Bind(){
+  $('#kv3').addEventListener('input',e=>{P3.kv=+e.target.value; p3Schedule();});
+  $('#mas').addEventListener('input',e=>{ P3.mas=Math.round(Math.pow(10,-0.3+2.3*e.target.value/100)*10)/10; p3Schedule(); });
+  $('#al3').addEventListener('input',e=>{P3.al=e.target.value/10; p3Schedule();});
+  $('#py').addEventListener('input',e=>{P3.py=e.target.value/10; p3Schedule();});
+  $('#btn70').addEventListener('click',()=>{ setP3(40,20,2.0); });
+  $('#btn120').addEventListener('click',()=>{ setP3(120,20,2.0); });
+}
+function setP3(kv,mas,al){ P3.kv=kv; $('#kv3').value=kv; P3.mas=mas; $('#mas').value=Math.round((Math.log10(mas)+0.3)/2.3*100); P3.al=al; $('#al3').value=al*10; p3Schedule(); }
+
+// ===================== PESTAÑA 4: PROBLEMAS =====================
+const cvP9=$('#cvP9'), ctx9=fitCanvas(cvP9,640,320,400);
+const cvP10=$('#cvP10'), ctx10=fitCanvas(cvP10,640,300,400);
+function p9Draw(){
+  const m1=+$('#m1').value/10, m2=+$('#m2').value/10, x=+$('#x9').value/10;
+  $('#o-m1').textContent=fmt(m1,1)+' cm⁻¹'; $('#o-m2').textContent=fmt(m2,1)+' cm⁻¹'; $('#o-x9').textContent=fmt(x,1)+' cm';
+  const I1=Math.exp(-m1*x), I2=Math.exp(-m2*x), ratio=I1/I2;
+  const c=ctx9; c.clearRect(0,0,640,320); c.fillStyle='#0A1520'; c.fillRect(0,0,640,320);
+  const h=30+x/4*100, top=100, cols=[{x:150,m:m1,I:I1,col:'#5B8CFF',n:'1'},{x:360,m:m2,I:I2,col:'#E95BE0',n:'2'}];
+  for(const k of cols){
+    c.fillStyle='rgba(167,123,255,.9)'; c.fillRect(k.x+50,20,30,top-20); label(c,'I₀',k.x+65,12,'#B99CFF',13,'center',700);
+    c.fillStyle='rgba('+(k.n==='1'?'91,140,255':'233,91,224')+','+(0.18+0.5*Math.min(1,k.m/4))+')'; c.fillRect(k.x,top,130,h); c.strokeStyle=k.col; c.lineWidth=2; c.strokeRect(k.x,top,130,h);
+    label(c,'μ'+(k.n==='1'?'₁':'₂')+' = '+fmt(k.m,1)+' cm⁻¹',k.x+65,top+h/2,'#fff',13,'center',700);
+    const wOut=Math.max(0.5,30*k.I); c.fillStyle='rgba(167,123,255,.9)'; c.fillRect(k.x+65-wOut/2,top+h,wOut,300-(top+h)-20);
+    label(c,'I'+(k.n==='1'?'₁':'₂')+' = '+fmt(k.I,k.I<0.01?4:3)+' I₀',k.x+65,300-6,k.col,13,'center',700);
+  }
+  c.strokeStyle='#8FA3B3'; c.lineWidth=1.5; c.beginPath(); c.moveTo(120,top); c.lineTo(120,top+h); c.stroke(); c.beginPath(); c.moveTo(114,top); c.lineTo(126,top); c.moveTo(114,top+h); c.lineTo(126,top+h); c.stroke(); label(c,'x = '+fmt(x,1)+' cm',116,top+h/2,'#C9D6E2',12,'right',600);
+  label(c,'ancho ∝ intensidad',630,60,'rgba(201,214,226,.6)',11.5,'right',500);
+  $('#sol9').innerHTML=`I₁ = I₀·e<sup>−μ₁x</sup> = I₀·e<sup>−${fmt(m1,1)}·${fmt(x,1)}</sup> = ${fmt(I1,4)}·I₀<br>I₂ = I₀·e<sup>−μ₂x</sup> = ${fmt(I2,4)}·I₀<br>I₁/I₂ = e<sup>(μ₂−μ₁)·x</sup> = e<sup>${fmt((m2-m1)*x,2)}</sup> = <span class="res">${fmt(ratio,2)}</span>`+((Math.abs(m1-1)<0.05&&Math.abs(m2-2)<0.05&&Math.abs(x-2)<0.05)?'<br><span class="sub">Con los datos del enunciado (μ₁ = 1, μ₂ = 2 cm⁻¹, x = 2 cm): I₁/I₂ = e² ≈ 7,39.</span>':'');
+}
+function p10Calc(){
+  const mu=6931, lam=2480e-10, I=20, l=10e-6, h=6.62607e-34, cc=2.99792458e8, ev=1.602177e-19;
+  const Eph=h*cc/lam, phi=I/Eph, A=l*l, N0=phi*A, fa=1-Math.exp(-mu*l);
+  const zi=+$('#z10').value, z=zi*l, Nz=N0*Math.exp(-mu*z);
+  return {Eph,phi,A,N0,fa,zi,z,Nz,abs:Nz*fa,absSurf:N0*fa,mu,l,ev};
+}
+function p10Draw(){
+  const r=p10Calc(); $('#o-z').textContent=fmt(r.zi*10,0)+' μm';
+  const c=ctx10; c.clearRect(0,0,640,300); c.fillStyle='#0A1520'; c.fillRect(0,0,640,300);
+  const n=30, sz=8.6, x0=110, y0=18;
+  label(c,'superficie',x0-8,y0-6,'#8FA3B3',11.5,'right',500); label(c,'luz UV (λ = 248 nm)',x0+40,10,'#B99CFF',12,'left',700);
+  for(let i=0;i<n;i++){ const f=Math.exp(-r.mu*i*r.l), y=y0+i*(sz+1); const a=0.15+0.85*f;
+    c.fillStyle='rgba(255,170,80,'+a+')'; c.fillRect(x0,y,70,sz); if(i===r.zi){ c.strokeStyle='#fff'; c.lineWidth=2; c.strokeRect(x0-1,y-1,72,sz+2); } }
+  label(c,'cada cuadrado = 1 célula (10 μm)',x0+82,y0+14,'#8FA3B3',11.5,'left',500);
+  // curva
+  const cx=330, cw=280, cy=40, ch=200;
+  c.strokeStyle='#8FA3B3'; c.lineWidth=1.5; c.beginPath(); c.moveTo(cx,cy); c.lineTo(cx,cy+ch); c.lineTo(cx+cw,cy+ch); c.stroke();
+  label(c,'fotones/s que llegan a la célula (z)',cx,cy-14,'#C9D6E2',12,'left',600);
+  label(c,'z (μm)',cx+cw,cy+ch+22,'#C9D6E2',12,'right',600); label(c,'0',cx,cy+ch+12,'#8FA3B3',11.5,'center',500); label(c,'300',cx+cw,cy+ch+12,'#8FA3B3',11.5,'center',500);
+  c.strokeStyle='#FFA24A'; c.lineWidth=2.4; c.beginPath(); for(let i=0;i<=60;i++){ const z=i/60*300e-6, v=Math.exp(-mu_(r)*z); const x=cx+i/60*cw, y=cy+ch*(1-v); i?c.lineTo(x,y):c.moveTo(x,y);} c.stroke();
+  const zx=cx+r.z/300e-6*cw, zy=cy+ch*(1-Math.exp(-r.mu*r.z)); c.fillStyle='#fff'; c.beginPath(); c.arc(zx,zy,5,0,TAU); c.fill();
+  const hv=Math.LN2/r.mu; const hx=cx+hv/300e-6*cw; c.strokeStyle='rgba(255,208,90,.7)'; c.setLineDash([4,4]); c.beginPath(); c.moveTo(cx,cy+ch*0.5); c.lineTo(hx,cy+ch*0.5); c.lineTo(hx,cy+ch); c.stroke(); c.setLineDash([]);
+  label(c,'EHR = ln2/μ = '+fmt(hv*1e6,0)+' μm',hx+6,cy+ch*0.5-10,'#FFD05A',12,'left',700);
+  $('#sol10').innerHTML=
+   `E<sub>fotón</sub> = hc/λ = <span class="res">${fmt(r.Eph/r.ev,2)} eV</span> = ${sci(r.Eph,2)} J<br>`+
+   `Flujo de fotones = I/E = ${sci(r.phi,2)} fotones·s⁻¹·m⁻²<br>`+
+   `Superficie de la célula = (10 μm)² = 10⁻¹⁰ m² → llegan ${sci(r.N0,2)} fotones/s a la superficie<br>`+
+   `Fracción absorbida por una célula = 1 − e<sup>−μℓ</sup> = 1 − e<sup>−${fmt(r.mu*r.l,4)}</sup> = ${fmt(r.fa*100,2)} %<br>`+
+   `<b>(a)</b> célula en la superficie: <span class="res">${sci(r.absSurf,2)} fotones/s</span><br>`+
+   `<b>(b)</b> a z = ${fmt(r.zi*10,0)} μm: llegan N₀·e<sup>−μz</sup> = ${sci(r.Nz,2)} → absorbe <span class="res">${sci(r.abs,2)} fotones/s</span>`+
+   (r.zi===15?'':'')+`<br><span class="sub">Interpretación: μ = 6931 m⁻¹, λ = 2480 Å y células de 10 μm (las unidades del enunciado aparecen sin prefijo). La célula a «z» es la que empieza a esa profundidad. Con μℓ ≪ 1 se puede aproximar μℓ ≈ 6,9 %, un 3,5 % más alto.</span>`;
+}
+function mu_(r){ return r.mu; }
+
+// ===================== PESTAÑAS Y BUCLE =====================
+let active='prod', last=performance.now();
+function setTab(t){
+  active=t; $$('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t)); $$('.panel').forEach(p=>p.classList.remove('on')); $('#tab-'+t).classList.add('on');
+  if(t==='img') p3Render(); if(t==='ex'){ p9Draw(); p10Draw(); } if(t==='prod'){ p1DrawSpec(); }
+  if(t==='int'){ p2Readout(); }
+}
+$$('.tabs button').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
+$$('#speedSeg button').forEach(b=>b.addEventListener('click',()=>{ SPEED=+b.dataset.s; $$('#speedSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b)); }));
+function frame(now){
+  // realDt: tiempo real transcurrido; dt: tiempo de simulación (se ralentiza con SPEED).
+  // SIM_T es el reloj que usan el tubo, el tejido y los eventos atómicos, así que
+  // bajar la velocidad ralentiza el movimiento Y da más tiempo a leer cada paso.
+  const realDt=Math.min(0.05,(now-last)/1000); last=now; const dt=realDt*SPEED; SIM_T+=dt*1000;
+  if(active==='prod'){
+    p1Update(dt); p1DrawTube(SIM_T);
+    if(atomKind1==='auto'&&!atom1.busy){ atom1.autoT-=realDt; if(atom1.autoT<=0){ atom1.autoT=0.8; p1Atom(pickKind1()); } }
+    atom1.draw(SIM_T);
+    if(now-P1.lastSpecDraw>140){ P1.lastSpecDraw=now; p1DrawSpec(); }
+  } else if(active==='int'){
+    p2Update(dt); p2DrawSlab(SIM_T); atom2.draw(SIM_T);
+    if(now-(P2.lastDraw||0)>200){ P2.lastDraw=now; p2DrawAtt(); p2DrawMech(); p2Readout(); }
+  }
+  requestAnimationFrame(frame);
+}
+// init
+p1Bind(); p1Recompute(); p2Bind(); p3Bind(); p3Table();
+$('#m1').addEventListener('input',p9Draw); $('#m2').addEventListener('input',p9Draw); $('#x9').addEventListener('input',p9Draw); $('#z10').addEventListener('input',p10Draw);
+p2ResetStats(); p2FastBatch(0);
+p1DrawSpec(); requestAnimationFrame(frame);
+
+
+</script>
+</body>
+</html>

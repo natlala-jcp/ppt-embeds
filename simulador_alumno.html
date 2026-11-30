@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Difusión iónica y potencial de membrana — Simulador Nernst / Goldman</title>
+<style>
+  :root{
+    --bg: #F3F5F3;
+    --panel-bg: #FFFFFF;
+    --ink: #1B222B;
+    --ink-soft: #55625E;
+    --accent: #0E6E6C;
+    --accent-dark: #0A4F4E;
+    --scope-bg: #0E1720;
+    --scope-grid: #24333F;
+    --trace-a: #4FD8C4;
+    --warn: #B4691E;
+    --border: #DCE3DF;
+    --border-soft: #E7ECE9;
+    --serif: Georgia, 'Iowan Old Style', 'Palatino Linotype', Palatino, serif;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:var(--sans); line-height:1.55; -webkit-font-smoothing:antialiased;
+  }
+  .page{max-width:960px; margin:0 auto; padding:2.75rem 1.5rem 4rem;}
+  header.masthead h1{
+    font-family:var(--serif); font-weight:600; font-size:2rem; letter-spacing:-0.01em;
+    margin:0 0 0.6rem;
+  }
+  header.masthead .lede{font-size:1.03rem; color:var(--ink-soft); max-width:66ch; margin:0;}
+
+  .panel{
+    background:var(--panel-bg); border:1px solid var(--border); border-radius:10px;
+    padding:1.75rem 1.9rem; margin-top:2rem;
+  }
+  .panel h2{font-family:var(--serif); font-weight:600; font-size:1.28rem; margin:0 0 0.7rem;}
+  .panel > p{color:var(--ink-soft); margin:0 0 1.1rem; max-width:70ch;}
+
+  label{display:flex; flex-direction:column; gap:.35rem; font-size:.88rem; color:var(--ink-soft); font-weight:600;}
+  input[type=text], input[type=number]{
+    font-family:var(--sans); font-size:.98rem; padding:.55rem .7rem; border:1px solid var(--border);
+    border-radius:6px; background:#fff; color:var(--ink);
+  }
+  input:focus-visible, button:focus-visible, textarea:focus-visible{
+    outline:2px solid var(--accent); outline-offset:2px;
+  }
+
+  button{
+    font-family:var(--sans); font-size:.95rem; font-weight:600; color:#fff; background:var(--accent);
+    border:none; border-radius:6px; padding:.68rem 1.15rem; cursor:pointer; transition:background .15s ease;
+  }
+  button:hover:not(:disabled){background:var(--accent-dark);}
+  button:disabled{background:#BEC7C4; cursor:not-allowed;}
+  button.ghost{background:transparent; color:var(--ink-soft); border:1px solid var(--border);}
+  button.ghost:hover:not(:disabled){background:var(--border-soft); color:var(--ink);}
+
+  /* --- setup --- */
+  .setup-row{display:flex; gap:1rem; align-items:flex-end; flex-wrap:wrap;}
+  .setup-row label{flex:1 1 240px;}
+  .membrane-readout{display:flex; gap:.9rem; margin-top:1.2rem; flex-wrap:wrap;}
+  .membrane-readout.reveal{animation:fadeInUp .45s ease;}
+  @keyframes fadeInUp{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+  @media (prefers-reduced-motion: reduce){.membrane-readout.reveal{animation:none;}}
+  .badge{
+    background:#EEF6F5; border:1px solid var(--border); border-radius:8px; padding:.6rem .95rem;
+    display:flex; flex-direction:column; gap:.15rem; min-width:170px;
+  }
+  .badge-label{font-size:.7rem; color:var(--ink-soft); text-transform:none;}
+  .badge-value{font-family:var(--mono); font-size:1.05rem; font-weight:700; color:var(--accent-dark);}
+
+  /* --- experiment layout --- */
+  .exp-grid{display:grid; grid-template-columns:260px 1fr; gap:1.6rem; align-items:start;}
+  @media (max-width:720px){.exp-grid{grid-template-columns:1fr;}}
+  .controls{display:flex; flex-direction:column; gap:1rem;}
+  .hint{font-size:.82rem; color:var(--warn); min-height:1.1em; margin:0;}
+  .live-readout{
+    display:flex; gap:1.2rem; font-family:var(--mono); font-size:.95rem;
+    background:var(--border-soft); border-radius:6px; padding:.55rem .8rem;
+  }
+  .scope{background:var(--scope-bg); border-radius:10px; padding:.7rem; box-shadow:inset 0 0 0 1px #000;}
+  canvas{width:100%; height:auto; display:block; border-radius:6px;}
+  .scope-caption{font-size:.75rem; color:var(--ink-soft); margin:.5rem 0 0;}
+  .legend{display:flex; flex-wrap:wrap; gap:.5rem 1.3rem; margin-top:.8rem; font-size:.82rem; color:var(--ink-soft);}
+  .legend-item{display:flex; align-items:center; gap:.4rem;}
+  .legend-swatch{width:10px; height:10px; border-radius:2px; display:inline-block; flex:none;}
+  .summary-line{font-family:var(--mono); font-size:.88rem; color:var(--ink-soft); margin-top:.6rem;}
+
+  /* --- data table --- */
+  .table-wrap{max-height:320px; overflow-y:auto; border:1px solid var(--border); border-radius:8px;}
+  table{width:100%; border-collapse:collapse; font-family:var(--mono); font-size:.8rem;}
+  th, td{padding:.42rem .6rem; text-align:right; border-bottom:1px solid var(--border-soft); white-space:nowrap;}
+  th:nth-child(1), td:nth-child(1), th:nth-child(2), td:nth-child(2), th:nth-child(3), td:nth-child(3){text-align:left;}
+  thead th{color:var(--ink-soft); font-weight:700; border-bottom:2px solid var(--border); position:sticky; top:0; background:#fff;}
+  .export-row{display:flex; gap:.7rem; margin-top:1rem; flex-wrap:wrap;}
+  textarea#dataDump{
+    width:100%; height:86px; margin-top:.9rem; font-family:var(--mono); font-size:.76rem;
+    padding:.6rem; border:1px solid var(--border); border-radius:6px; resize:vertical; background:#FAFBFA; color:var(--ink);
+  }
+  .locale-note{font-size:.78rem; color:var(--ink-soft); margin-top:.5rem;}
+
+  /* --- worksheet --- */
+  .worksheet ol{padding-left:1.4rem; margin:0; display:flex; flex-direction:column; gap:1.4rem;}
+  .worksheet li::marker{font-family:var(--mono); color:var(--accent-dark); font-weight:700;}
+  .worksheet li p{margin:0 0 .5rem;}
+  .worksheet textarea{
+    width:100%; min-height:66px; padding:.6rem .7rem; border:1px solid var(--border); border-radius:6px;
+    font-family:var(--sans); font-size:.92rem; color:var(--ink); resize:vertical;
+  }
+
+  details.panel summary{
+    cursor:pointer; font-family:var(--serif); font-weight:600; font-size:1.15rem; list-style:none;
+  }
+  details.panel summary::-webkit-details-marker{display:none;}
+  details.panel summary::before{content:"▸ "; font-family:var(--sans); color:var(--ink-soft);}
+  details.panel[open] summary::before{content:"▾ ";}
+  details.notes .model-notes p, details.notes .model-notes li{color:var(--ink-soft); font-size:.92rem;}
+  .formula{font-family:var(--mono); background:var(--border-soft); padding:.15rem .4rem; border-radius:4px;}
+
+  .exp-card{border:1px solid var(--border); border-radius:8px; padding:.7rem 1rem; margin-bottom:.6rem; background:#FAFBFA;}
+  .exp-card summary{cursor:pointer; font-family:var(--mono); font-size:.85rem; font-weight:600; color:var(--ink); list-style:none;}
+  .exp-card summary::-webkit-details-marker{display:none;}
+  .exp-card summary::before{content:"▸ "; color:var(--ink-soft); font-family:var(--sans);}
+  .exp-card[open] summary::before{content:"▾ ";}
+  .exp-card textarea{
+    width:100%; height:110px; margin-top:.6rem; font-family:var(--mono); font-size:.76rem;
+    padding:.5rem; border:1px solid var(--border); border-radius:6px; resize:vertical; background:#fff; color:var(--ink);
+  }
+  .exp-card .export-row{margin-top:.5rem;}
+  .btn-small{padding:.42rem .8rem; font-size:.82rem;}
+  h3.subhead{font-family:var(--serif); font-weight:600; font-size:1.05rem; margin:1.5rem 0 .5rem;}
+
+  .reset-bar{text-align:center; margin-top:2.6rem;}
+
+  footer{margin-top:2.5rem; font-size:.8rem; color:var(--ink-soft); text-align:center;}
+
+  .status-flash{
+    position:fixed; bottom:1.3rem; left:50%; transform:translateX(-50%) translateY(10px);
+    background:var(--ink); color:#fff; padding:.6rem 1.05rem; border-radius:8px; font-size:.85rem;
+    opacity:0; pointer-events:none; transition:opacity .25s ease, transform .25s ease; z-index:50;
+  }
+  .status-flash.show{opacity:1; transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="masthead">
+    <h1>Difusión iónica y potencial de membrana</h1>
+    <p class="lede">Simulador para caracterizar membranas mediante las ecuaciones de Nernst y Goldman — práctica de Biofísica Médica, primer curso de Medicina.</p>
+  </header>
+
+  <section class="panel" id="setup">
+    <h2>1. Tu membrana</h2>
+    <p>Cada estudiante trabaja con una membrana distinta, generada a partir de tu nombre o código. Qué ion es permeable —o con qué permeabilidad relativa lo son ambos— queda oculto: tu tarea es deducirlo a partir de las medidas del electrodo, no leerlo directamente.</p>
+    <div class="setup-row">
+      <label>Nombre o código de estudiante
+        <input type="text" id="studentId" placeholder="p. ej. ana.garcia">
+      </label>
+      <button id="btnGenerate">Generar mi membrana</button>
+    </div>
+    <div class="membrane-readout" id="membraneReadout" hidden>
+      <div class="badge">
+        <span class="badge-label">Sal asignada</span>
+        <span class="badge-value" id="saltName">—</span>
+      </div>
+      <div class="badge">
+        <span class="badge-label">Código de membrana</span>
+        <span class="badge-value" id="membraneCode">—</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="shortExp">
+    <h2>2. Caracterización rápida (60 s por ensayo)</h2>
+    <p>El electrodo mide V<sub>m</sub> = V(A) − V(B) cada segundo. Fija la concentración de tu sal en cada compartimento y ejecuta varios ensayos, subiendo la concentración de forma creciente en uno de los dos lados. Anota el signo y la magnitud del V<sub>m</sub> en estado estacionario de cada ensayo.</p>
+    <div class="exp-grid">
+      <div class="controls">
+        <label>[<span class="saltLabel">sal</span>] en compartimento A (mM)
+          <input type="number" id="concA" value="10" min="0.5" max="500" step="0.5">
+        </label>
+        <label>[<span class="saltLabel">sal</span>] en compartimento B (mM)
+          <input type="number" id="concB" value="100" min="0.5" max="500" step="0.5">
+        </label>
+        <button id="btnRunShort" disabled>Ejecutar medición (60 s)</button>
+        <p class="hint" id="shortWarning"></p>
+        <div class="live-readout">
+          <span>t = <span id="shortT">0</span> s</span>
+          <span>V<sub>m</sub> = <span id="shortVm">—</span> mV</span>
+        </div>
+      </div>
+      <div>
+        <div class="scope"><canvas id="chartShort" width="720" height="360"></canvas></div>
+        <p class="scope-caption">Eje temporal simulado (0–60 s); la animación se reproduce acelerada para no perder tiempo de laboratorio.</p>
+        <div class="legend" id="legendShort"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="dataSection">
+    <h2>3. Registro de datos</h2>
+    <p>Los experimentos largos (5 min) no se incluyen aquí — consúltalos directamente en su propia gráfica, en la sección 4.</p>
+
+    <h3 class="subhead">Resumen (Vm medio por ensayo)</h3>
+    <p class="locale-note" style="margin-top:0;">Vm medio calculado excluyendo el transitorio inicial (t &lt; 15 s). Filas ordenadas siempre de menor a mayor gradiente de concentración ([·]B / [·]A creciente), sea cual sea el orden en que ejecutaste los ensayos. Esta es la tabla que necesitarás para comparar con el potencial de Nernst en Excel.</p>
+    <div class="table-wrap">
+      <table id="summaryTable">
+        <thead><tr><th>Ensayo</th><th>Sal</th><th>[·]A (mM)</th><th>[·]B (mM)</th><th>Vm medio (mV)</th></tr></thead>
+        <tbody id="summaryTableBody"></tbody>
+      </table>
+    </div>
+    <div class="export-row">
+      <button id="btnCopySummary" class="ghost">Copiar resumen</button>
+      <button id="btnDownloadSummary" class="ghost">Descargar resumen (CSV)</button>
+    </div>
+    <textarea id="summaryDump" readonly aria-label="Resumen en formato de columnas, listo para pegar en Excel"></textarea>
+
+    <h3 class="subhead">Datos por ensayo</h3>
+    <p class="locale-note" style="margin-top:0;">Cada ensayo corto queda registrado por separado. Ábrelo y cópialo de forma independiente si necesitas la traza completa (t y Vm segundo a segundo).</p>
+    <div id="experimentsContainer"></div>
+
+    <div class="export-row">
+      <button id="btnClearData" class="ghost">Borrar todos los datos</button>
+    </div>
+    <p class="locale-note">Formato tabulado (pégalo directamente en Excel). La tabla de resumen usa la coma como separador decimal (Excel en catalán/castellano); su CSV usa además punto y coma como separador de campos. Los datos por ensayo conservan el punto decimal.</p>
+  </section>
+
+  <section class="panel" id="longExp">
+    <h2>4. Comportamiento a largo plazo (5 min)</h2>
+    <p>Elige una pareja de concentraciones y deja correr el experimento 300 s sin tocar nada. Observa si V<sub>m</sub> se mantiene estable o decae hacia 0.</p>
+    <div class="exp-grid">
+      <div class="controls">
+        <label>[<span class="saltLabel">sal</span>] en compartimento A (mM)
+          <input type="number" id="concALong" value="10" min="0.5" max="500" step="0.5">
+        </label>
+        <label>[<span class="saltLabel">sal</span>] en compartimento B (mM)
+          <input type="number" id="concBLong" value="100" min="0.5" max="500" step="0.5">
+        </label>
+        <button id="btnRunLong" disabled>Ejecutar experimento largo (300 s)</button>
+        <p class="hint" id="longWarning"></p>
+        <div class="live-readout">
+          <span>t = <span id="longT">0</span> s</span>
+          <span>V<sub>m</sub> = <span id="longVm">—</span> mV</span>
+        </div>
+        <p class="summary-line" id="longSummary"></p>
+      </div>
+      <div>
+        <div class="scope"><canvas id="chartLong" width="720" height="360"></canvas></div>
+        <p class="scope-caption">Eje temporal simulado (0–300 s); la animación se reproduce acelerada.</p>
+        <div class="legend" id="legendLong"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel worksheet" id="questions">
+    <h2>5. Cuestionario guiado</h2>
+    <ol>
+      <li>
+        <p>Ejecuta un primer ensayo con una concentración baja en A y alta en B. Anota el signo de V<sub>m</sub>. ¿Qué ion —catión o anión— crees que genera ese potencial? Justifica tu respuesta a partir del signo y de la dirección del gradiente.</p>
+        <textarea></textarea>
+      </li>
+      <li>
+        <p>Invierte las concentraciones (ahora alta en A, baja en B) y repite la medida. ¿Cambia el signo de V<sub>m</sub> como esperabas? ¿Sigue siendo coherente con tu hipótesis sobre el ion permeante?</p>
+        <textarea></textarea>
+      </li>
+      <li>
+        <p>Realiza al menos cinco ensayos con concentraciones crecientes (por ejemplo, fija [·]A y aumenta [·]B en varios pasos, o al revés). Anota el V<sub>m</sub> en estado estacionario de cada ensayo.</p>
+        <textarea></textarea>
+      </li>
+      <li>
+        <p>Pasa tus datos a Excel. Para cada ensayo, calcula el potencial de Nernst teórico del catión y del anión de tu sal con las concentraciones que empleaste. ¿Tu V<sub>m</sub> medido coincide con alguno de los dos valores?</p>
+        <textarea></textarea>
+      </li>
+      <li>
+        <p>Si tus datos no encajan con ningún potencial de Nernst puro, ¿qué modelo alternativo podría explicarlos? Plantea una hipótesis de permeabilidad diferencial y estima, a partir de tus datos, qué ion parece más permeable.</p>
+        <textarea></textarea>
+      </li>
+      <li>
+        <p>Representa en Excel el V<sub>m</sub> medido frente al logaritmo de la razón de concentraciones [·]B/[·]A. Nernst predice una recta. ¿Tus puntos se ajustan a una recta? ¿Qué implica una desviación sistemática de esa recta?</p>
+        <textarea></textarea>
+      </li>
+      <li>
+        <p>Ejecuta el experimento largo (300 s) con una pareja de concentraciones. ¿El V<sub>m</sub> se mantiene estable o decae hacia 0 a lo largo del tiempo?</p>
+        <textarea></textarea>
+      </li>
+      <li>
+        <p>Relaciona ese resultado con el tipo de membrana. ¿Por qué un potencial de equilibrio (Nernst, un solo ion permeable) puede mantenerse estable, mientras que un potencial de Goldman (dos iones permeables) tiende a disiparse con el tiempo?</p>
+        <textarea></textarea>
+      </li>
+      <li>
+        <p>En una célula real, los gradientes iónicos no se disipan con el tiempo pese a que la membrana es permeable a varios iones. ¿Qué mecanismo biológico falta en este modelo para mantener esos gradientes de forma indefinida?</p>
+        <textarea></textarea>
+      </li>
+      <li>
+        <p>Con toda la evidencia reunida —signo de V<sub>m</sub>, ajuste a Nernst, comportamiento a largo plazo— concluye qué tipo de membrana (a o b) tenías asignada y qué ion o iones son responsables del potencial observado. Compara tu conclusión con la de un compañero que tenga el otro tipo de membrana.</p>
+        <textarea></textarea>
+      </li>
+    </ol>
+    <div class="export-row">
+      <button id="btnDownloadAnswers" class="ghost">Descargar respuestas (.txt)</button>
+    </div>
+  </section>
+
+  <details class="panel notes">
+    <summary>Notas del modelo y simplificaciones</summary>
+    <div class="model-notes">
+      <p>Ecuación de Nernst para un ion de valencia z: <span class="formula">Vm = (RT/zF) · ln([ion]B / [ion]A)</span></p>
+      <p>Ecuación de Goldman para un catión y un anión monovalentes: <span class="formula">Vm = (RT/F) · ln( (Pcat·[cat]B + Pan·[an]A) / (Pcat·[cat]A + Pan·[an]B) )</span></p>
+      <p>RT/F ≈ 26.7 mV a 37 °C (310 K), valor fijado en todo el simulador.</p>
+      <ul>
+        <li>Se usan sales monovalentes 1:1 (NaCl, KCl, LiCl, HCl), así que [catión] = [anión] dentro de cada compartimento.</li>
+        <li>En los ensayos cortos (60 s) las concentraciones se consideran constantes: solo se simula ruido de electrodo y un breve transitorio de carga.</li>
+        <li>En el experimento largo, si la membrana es de tipo Goldman, las concentraciones se relajan de forma exponencial hacia el promedio de A y B (modelo simplificado de disipación neta de sal, no una solución completa de electrodifusión). Si la membrana es de tipo Nernst puro, las concentraciones se mantienen constantes: la cantidad de carga necesaria para establecer el potencial de equilibrio es despreciable frente a la concentración total.</li>
+        <li>Todo esto es un modelo pedagógico simplificado, no una simulación cuantitativa de un sistema biológico real.</li>
+      </ul>
+    </div>
+  </details>
+
+  <div class="reset-bar">
+    <button id="btnReset" class="ghost">Reiniciar todo (nuevo estudiante)</button>
+  </div>
+
+  <footer>Simulador de uso local, sin conexión a internet ni instalación. Los datos no se envían a ningún servidor.</footer>
+</div>
+
+<div class="status-flash" id="statusFlash"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- Constants ----------
+  var R = 8.314, T = 310, F = 96485;
+  var RTF_mV = (R * T / F) * 1000; // ≈ 26.7 mV
+
+  var SALTS = [
+    { formula: 'NaCl', label: 'Cloruro de sodio (NaCl)', cation: 'Na⁺', anion: 'Cl⁻' },
+    { formula: 'KCl',  label: 'Cloruro de potasio (KCl)', cation: 'K⁺',  anion: 'Cl⁻' },
+    { formula: 'LiCl', label: 'Cloruro de litio (LiCl)',  cation: 'Li⁺', anion: 'Cl⁻' },
+    { formula: 'HCl',  label: 'Ácido clorhídrico (HCl)',  cation: 'H⁺',  anion: 'Cl⁻' }
+  ];
+
+  var PALETTE = ['#1D7874', '#C9822B', '#7C4DFF', '#2F6FED', '#B5495B', '#3FA796', '#8A5A44', '#5C6BC0'];
+
+  // ---------- Seeded RNG (student id -> deterministic membrane) ----------
+  function hashStringToSeed(str) {
+    var h = 1779033703 ^ str.length;
+    for (var i = 0; i < str.length; i++) {
+      h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+      h = (h << 13) | (h >>> 19);
+    }
+    h = Math.imul(h ^ (h >>> 16), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    h ^= h >>> 16;
+    return h >>> 0;
+  }
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function buildMembrane(seed) {
+    var rng = mulberry32(seed);
+    var salt = SALTS[Math.floor(rng() * SALTS.length)];
+    var isNernst = rng() < 0.5;
+    var membrane = { salt: salt, code: seed.toString(16).slice(0, 6).toUpperCase() };
+    if (isNernst) {
+      var permeant = rng() < 0.5 ? 'cation' : 'anion';
+      membrane.type = 'nernst';
+      membrane.permeant = permeant;
+      membrane.Pcat = permeant === 'cation' ? 1 : 0;
+      membrane.Pan = permeant === 'anion' ? 1 : 0;
+    } else {
+      var ratio = 1.5 + rng() * 3.5; // 1.5x - 5x, satisfies >=50% difference
+      var catDominant = rng() < 0.5;
+      membrane.type = 'goldman';
+      membrane.Pcat = catDominant ? ratio : 1;
+      membrane.Pan = catDominant ? 1 : ratio;
+    }
+    return membrane;
+  }
+
+  function computeVm(cA, cB, membrane) {
+    if (membrane.type === 'nernst') {
+      if (membrane.permeant === 'cation') return RTF_mV * Math.log(cB / cA);
+      return RTF_mV * Math.log(cA / cB);
+    }
+    var num = membrane.Pcat * cB + membrane.Pan * cA;
+    var den = membrane.Pcat * cA + membrane.Pan * cB;
+    return RTF_mV * Math.log(num / den);
+  }
+
+  // ---------- App state ----------
+  var membrane = null;
+  var shortTrials = [], longTrials = [];
+  var summaryData = [];
+  var shortTrialCount = 0, longTrialCount = 0;
+  var runningShort = false, runningLong = false;
+
+  // ---------- DOM refs ----------
+  var $ = function (id) { return document.getElementById(id); };
+  var studentIdEl = $('studentId');
+  var btnGenerate = $('btnGenerate');
+  var membraneReadout = $('membraneReadout');
+  var saltNameEl = $('saltName');
+  var membraneCodeEl = $('membraneCode');
+  var saltLabelEls = document.querySelectorAll('.saltLabel');
+
+  var concAEl = $('concA'), concBEl = $('concB');
+  var btnRunShort = $('btnRunShort');
+  var shortWarning = $('shortWarning');
+  var shortTEl = $('shortT'), shortVmEl = $('shortVm');
+  var chartShort = $('chartShort');
+  var legendShort = $('legendShort');
+
+  var concALongEl = $('concALong'), concBLongEl = $('concBLong');
+  var btnRunLong = $('btnRunLong');
+  var longWarning = $('longWarning');
+  var longTEl = $('longT'), longVmEl = $('longVm');
+  var longSummary = $('longSummary');
+  var chartLong = $('chartLong');
+  var legendLong = $('legendLong');
+
+  var experimentsContainer = $('experimentsContainer');
+  var summaryTableBody = $('summaryTableBody');
+  var summaryDump = $('summaryDump');
+  var btnCopySummary = $('btnCopySummary'), btnDownloadSummary = $('btnDownloadSummary'), btnClearData = $('btnClearData');
+  var btnReset = $('btnReset');
+  var btnDownloadAnswers = $('btnDownloadAnswers');
+  var statusFlash = $('statusFlash');
+
+  // ---------- Utility: flash message ----------
+  var flashTimer = null;
+  function flashMsg(text) {
+    statusFlash.textContent = text;
+    statusFlash.classList.add('show');
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(function () { statusFlash.classList.remove('show'); }, 2600);
+  }
+
+  // ---------- Chart drawing ----------
+  function niceStep(range, targetTicks) {
+    if (range <= 0) range = 1;
+    var rough = range / targetTicks;
+    var mag = Math.pow(10, Math.floor(Math.log10(rough)));
+    var norm = rough / mag;
+    var step;
+    if (norm < 1.5) step = 1; else if (norm < 3) step = 2; else if (norm < 7) step = 5; else step = 10;
+    return step * mag;
+  }
+
+  function drawChart(canvas, trials, xMax) {
+    var ctx = canvas.getContext('2d');
+    var W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#0E1720';
+    ctx.fillRect(0, 0, W, H);
+
+    var marginLeft = 56, marginRight = 18, marginTop = 18, marginBottom = 38;
+    var plotW = W - marginLeft - marginRight;
+    var plotH = H - marginTop - marginBottom;
+
+    var vals = [0];
+    trials.forEach(function (tr) { tr.points.forEach(function (p) { vals.push(p.vm); }); });
+    var rawMin = Math.min.apply(null, vals), rawMax = Math.max.apply(null, vals);
+    var range = rawMax - rawMin;
+    if (range < 10) range = 10;
+    var pad = range * 0.18;
+    var yMin = rawMin - pad, yMax = rawMax + pad;
+
+    function xPx(t) { return marginLeft + (t / xMax) * plotW; }
+    function yPx(v) { return marginTop + (1 - (v - yMin) / (yMax - yMin)) * plotH; }
+
+    // grid
+    ctx.strokeStyle = '#24333F';
+    ctx.lineWidth = 1;
+    ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    ctx.fillStyle = '#7C8D95';
+
+    var yStep = niceStep(yMax - yMin, 5);
+    var yTick = Math.ceil(yMin / yStep) * yStep;
+    for (; yTick <= yMax; yTick += yStep) {
+      var yp = yPx(yTick);
+      ctx.beginPath(); ctx.moveTo(marginLeft, yp); ctx.lineTo(W - marginRight, yp); ctx.stroke();
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.fillText(yTick.toFixed(0), marginLeft - 8, yp);
+    }
+
+    var xStep = xMax <= 60 ? 10 : 50;
+    for (var xTick = 0; xTick <= xMax; xTick += xStep) {
+      var xp = xPx(xTick);
+      ctx.beginPath(); ctx.moveTo(xp, marginTop); ctx.lineTo(xp, H - marginBottom); ctx.stroke();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillText(String(xTick), xp, H - marginBottom + 8);
+    }
+
+    // zero line
+    if (0 >= yMin && 0 <= yMax) {
+      ctx.save();
+      ctx.strokeStyle = '#4B5D66';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.4;
+      var zp = yPx(0);
+      ctx.beginPath(); ctx.moveTo(marginLeft, zp); ctx.lineTo(W - marginRight, zp); ctx.stroke();
+      ctx.restore();
+    }
+
+    // axis titles
+    ctx.fillStyle = '#9BA9AE';
+    ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText('t (s)', marginLeft + plotW / 2, H - 4);
+    ctx.save();
+    ctx.translate(14, marginTop + plotH / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = 'center';
+    ctx.fillText('Vm (mV)', 0, 0);
+    ctx.restore();
+
+    // trials
+    trials.forEach(function (tr) {
+      if (tr.points.length === 0) return;
+      ctx.strokeStyle = tr.color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      tr.points.forEach(function (p, i) {
+        var px = xPx(p.t), py = yPx(p.vm);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+      ctx.fillStyle = tr.color;
+      tr.points.forEach(function (p) {
+        var px = xPx(p.t), py = yPx(p.vm);
+        ctx.beginPath(); ctx.arc(px, py, 1.6, 0, Math.PI * 2); ctx.fill();
+      });
+    });
+  }
+
+  function updateLegend(container, trials) {
+    container.innerHTML = trials.map(function (tr) {
+      return '<span class="legend-item"><span class="legend-swatch" style="background:' + tr.color + '"></span>' +
+        'Ensayo ' + tr.index + ' — A: ' + tr.cA0 + ' mM, B: ' + tr.cB0 + ' mM</span>';
+    }).join('');
+  }
+
+  // ---------- Copy helper (works for any textarea) ----------
+  async function copyTextarea(ta, successMsg) {
+    var text = ta.value;
+    if (!text) { flashMsg('No hay datos todavía.'); return; }
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        flashMsg(successMsg);
+        return;
+      }
+    } catch (e) { /* fall through */ }
+    try {
+      var wasReadonly = ta.hasAttribute('readonly');
+      ta.removeAttribute('readonly');
+      ta.focus(); ta.select();
+      var ok = document.execCommand('copy');
+      if (wasReadonly) ta.setAttribute('readonly', '');
+      flashMsg(ok ? successMsg : 'Selecciona el texto y usa Ctrl+C.');
+    } catch (e) {
+      flashMsg('No se pudo copiar automáticamente; selecciona el texto y usa Ctrl+C.');
+    }
+  }
+
+  // ---------- Per-experiment cards (short trials only) ----------
+  function createExperimentCard(trial) {
+    var details = document.createElement('details');
+    details.className = 'exp-card';
+    details.open = true;
+
+    var summary = document.createElement('summary');
+    summary.textContent = 'Ensayo ' + trial.index + ' — ' + membrane.salt.formula +
+      ' — A: ' + trial.cA0 + ' mM, B: ' + trial.cB0 + ' mM';
+    details.appendChild(summary);
+
+    var ta = document.createElement('textarea');
+    ta.readOnly = true;
+    ta.setAttribute('aria-label', 'Datos del ensayo ' + trial.index);
+    details.appendChild(ta);
+
+    var row = document.createElement('div');
+    row.className = 'export-row';
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ghost btn-small';
+    btn.textContent = 'Copiar este ensayo';
+    btn.addEventListener('click', function () { copyTextarea(ta, 'Ensayo ' + trial.index + ' copiado.'); });
+    row.appendChild(btn);
+    details.appendChild(row);
+
+    trial.textareaEl = ta;
+    experimentsContainer.appendChild(details);
+  }
+
+  function updateExperimentTextarea(trial) {
+    var header = ['t_s', 'CA_mM', 'CB_mM', 'Vm_mV'].join('\t');
+    var rows = trial.points.map(function (p) {
+      return [p.t, trial.cA0.toFixed(3), trial.cB0.toFixed(3), p.vm.toFixed(3)].join('\t');
+    });
+    trial.textareaEl.value = [header].concat(rows).join('\n');
+  }
+
+  // Decimal comma (Catalan/Spanish Excel) — used only for the summary outputs
+  function fc(x, d) { return x.toFixed(d).replace('.', ','); }
+
+  // ---------- Summary table (one averaged row per short trial) ----------
+  function sortedSummary() {
+    return summaryData.slice().sort(function (a, b) { return (a.cB / a.cA) - (b.cB / b.cA); });
+  }
+  function renderSummary() {
+    var sorted = sortedSummary();
+    summaryTableBody.innerHTML = sorted.map(function (r) {
+      return '<tr><td>' + r.experiment + '</td><td>' + r.salt + '</td><td>' + fc(r.cA, 2) +
+        '</td><td>' + fc(r.cB, 2) + '</td><td>' + fc(r.vmMean, 2) + '</td></tr>';
+    }).join('');
+    var header = ['Ensayo', 'Sal', 'CA_mM', 'CB_mM', 'Vm_medio_mV'].join('\t');
+    var rows = sorted.map(function (r) {
+      return [r.experiment, r.salt, fc(r.cA, 3), fc(r.cB, 3), fc(r.vmMean, 3)].join('\t');
+    });
+    summaryDump.value = [header].concat(rows).join('\n');
+  }
+
+  function downloadSummaryCSV() {
+    if (summaryData.length === 0) { flashMsg('No hay datos todavía.'); return; }
+    var sorted = sortedSummary();
+    var header = ['Ensayo', 'Sal', 'CA_mM', 'CB_mM', 'Vm_medio_mV'].join(';');
+    var rows = sorted.map(function (r) {
+      return [r.experiment, r.salt, fc(r.cA, 3), fc(r.cB, 3), fc(r.vmMean, 3)].join(';');
+    });
+    var csv = [header].concat(rows).join('\r\n');
+    var blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'resumen_potencial_membrana_' + (membrane ? membrane.code : 'sinasignar') + '.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    flashMsg('Resumen descargado.');
+  }
+
+  function downloadAnswers() {
+    var lines = ['Cuestionario — Potencial de membrana', ''];
+    lines.push('Estudiante/código: ' + (studentIdEl.value || '—'));
+    lines.push('Código de membrana: ' + (membrane ? membrane.code : '—'));
+    lines.push('');
+    document.querySelectorAll('.worksheet li').forEach(function (li, i) {
+      var q = li.querySelector('p').textContent;
+      var a = li.querySelector('textarea').value.trim() || '(sin responder)';
+      lines.push('P' + (i + 1) + '. ' + q);
+      lines.push('R: ' + a);
+      lines.push('');
+    });
+    var blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a2 = document.createElement('a');
+    a2.href = url;
+    a2.download = 'respuestas_' + (membrane ? membrane.code : 'sinasignar') + '.txt';
+    document.body.appendChild(a2); a2.click(); document.body.removeChild(a2);
+    URL.revokeObjectURL(url);
+    flashMsg('Respuestas descargadas.');
+  }
+
+  // ---------- Trial runner ----------
+  function runTrial(opts) {
+    // opts: mode ('short'|'long'), cA0, cB0, durationS, tickMs, onTick(point), onDone(points)
+    var t = 0, noise = 0;
+    var tau = (opts.mode === 'long' && membrane.type === 'goldman')
+      ? 200 / ((membrane.Pcat + membrane.Pan) / 2)
+      : Infinity;
+    var meanC = (opts.cA0 + opts.cB0) / 2;
+    var deltaC0 = opts.cA0 - opts.cB0;
+    var points = [];
+    var timer = setInterval(function () {
+      var cA, cB;
+      if (opts.mode === 'long' && membrane.type === 'goldman') {
+        var delta = deltaC0 * Math.exp(-t / tau);
+        cA = meanC + delta / 2;
+        cB = meanC - delta / 2;
+      } else {
+        cA = opts.cA0; cB = opts.cB0;
+      }
+      var target = computeVm(cA, cB, membrane);
+      var transient = 1 - Math.exp(-t / 2.5);
+      noise += (Math.random() - 0.5) * 0.4;
+      if (noise > 1.4) noise = 1.4; if (noise < -1.4) noise = -1.4;
+      var vm = target * transient + noise;
+      var point = { t: t, cA: cA, cB: cB, vm: vm };
+      points.push(point);
+      opts.onTick(point);
+      t++;
+      if (t > opts.durationS) {
+        clearInterval(timer);
+        opts.onDone(points);
+      }
+    }, opts.tickMs);
+  }
+
+  // ---------- Event: generate membrane ----------
+  btnGenerate.addEventListener('click', function () {
+    var id = studentIdEl.value.trim();
+    if (!id) { flashMsg('Introduce tu nombre o código antes de generar tu membrana.'); return; }
+    var hadData = shortTrials.length > 0 || summaryData.length > 0;
+    if (hadData && !confirm('Generar una nueva membrana borrará los datos y respuestas actuales. ¿Continuar?')) return;
+
+    var seed = hashStringToSeed(id);
+    membrane = buildMembrane(seed);
+
+    // reset experiment state
+    shortTrials = []; longTrials = []; summaryData = [];
+    shortTrialCount = 0; longTrialCount = 0;
+    experimentsContainer.innerHTML = '';
+    summaryTableBody.innerHTML = ''; summaryDump.value = '';
+    drawChart(chartShort, shortTrials, 60);
+    drawChart(chartLong, longTrials, 300);
+    legendShort.innerHTML = ''; legendLong.innerHTML = '';
+    longSummary.textContent = '';
+    shortTEl.textContent = '0'; shortVmEl.textContent = '—';
+    longTEl.textContent = '0'; longVmEl.textContent = '—';
+
+    saltNameEl.textContent = membrane.salt.formula + ' (' + membrane.salt.cation + ' / ' + membrane.salt.anion + ')';
+    membraneCodeEl.textContent = membrane.code;
+    saltLabelEls.forEach(function (el) { el.textContent = membrane.salt.formula; });
+
+    membraneReadout.hidden = false;
+    membraneReadout.classList.remove('reveal');
+    void membraneReadout.offsetWidth;
+    membraneReadout.classList.add('reveal');
+
+    btnRunShort.disabled = false;
+    btnRunLong.disabled = false;
+
+    flashMsg('Membrana generada.');
+  });
+
+  // ---------- Event: run short trial ----------
+  btnRunShort.addEventListener('click', function () {
+    if (!membrane || runningShort) return;
+    var cA = parseFloat(concAEl.value), cB = parseFloat(concBEl.value);
+    if (!isFinite(cA) || !isFinite(cB) || cA <= 0 || cB <= 0) {
+      shortWarning.textContent = 'Introduce concentraciones válidas (mayores que 0).';
+      return;
+    }
+    shortWarning.textContent = (Math.abs(cA - cB) < 1e-9)
+      ? 'Aviso: las concentraciones son iguales; no habrá gradiente neto.' : '';
+
+    runningShort = true;
+    btnRunShort.disabled = true;
+    shortTrialCount++;
+    var trial = { index: shortTrialCount, color: PALETTE[(shortTrialCount - 1) % PALETTE.length], cA0: cA, cB0: cB, points: [] };
+    shortTrials.push(trial);
+    createExperimentCard(trial);
+
+    runTrial({
+      mode: 'short', cA0: cA, cB0: cB, durationS: 60, tickMs: 40,
+      onTick: function (p) {
+        trial.points.push({ t: p.t, vm: p.vm });
+        shortTEl.textContent = String(p.t);
+        shortVmEl.textContent = p.vm.toFixed(1);
+        drawChart(chartShort, shortTrials, 60);
+        updateExperimentTextarea(trial);
+      },
+      onDone: function (points) {
+        runningShort = false;
+        btnRunShort.disabled = false;
+        updateLegend(legendShort, shortTrials);
+
+        // steady-state mean, excluding the initial charging transient (t < 15 s)
+        var steady = points.filter(function (p) { return p.t >= 15; });
+        var vmMean = steady.reduce(function (s, p) { return s + p.vm; }, 0) / steady.length;
+        summaryData.push({ experiment: trial.index, salt: membrane.salt.formula, cA: cA, cB: cB, vmMean: vmMean });
+        renderSummary();
+
+        // prefill long inputs with the most recently used concentrations
+        concALongEl.value = cA; concBLongEl.value = cB;
+        flashMsg('Ensayo ' + trial.index + ' completado.');
+      }
+    });
+  });
+
+  // ---------- Event: run long trial ----------
+  btnRunLong.addEventListener('click', function () {
+    if (!membrane || runningLong) return;
+    var cA = parseFloat(concALongEl.value), cB = parseFloat(concBLongEl.value);
+    if (!isFinite(cA) || !isFinite(cB) || cA <= 0 || cB <= 0) {
+      longWarning.textContent = 'Introduce concentraciones válidas (mayores que 0).';
+      return;
+    }
+    longWarning.textContent = (Math.abs(cA - cB) < 1e-9)
+      ? 'Aviso: las concentraciones son iguales; no habrá gradiente neto.' : '';
+
+    runningLong = true;
+    btnRunLong.disabled = true;
+    longTrialCount++;
+    var trial = { index: longTrialCount, color: PALETTE[(longTrialCount - 1) % PALETTE.length], cA0: cA, cB0: cB, points: [] };
+    longTrials.push(trial);
+
+    runTrial({
+      mode: 'long', cA0: cA, cB0: cB, durationS: 300, tickMs: 40,
+      onTick: function (p) {
+        trial.points.push({ t: p.t, vm: p.vm });
+        longTEl.textContent = String(p.t);
+        longVmEl.textContent = p.vm.toFixed(1);
+        drawChart(chartLong, longTrials, 300);
+      },
+      onDone: function (points) {
+        runningLong = false;
+        btnRunLong.disabled = false;
+        updateLegend(legendLong, longTrials);
+        var startAvg = points.slice(0, 5).reduce(function (s, p) { return s + p.vm; }, 0) / 5;
+        var endAvg = points.slice(-5).reduce(function (s, p) { return s + p.vm; }, 0) / 5;
+        longSummary.textContent = 'Ensayo ' + trial.index + ' — Vm inicial ≈ ' + startAvg.toFixed(1) +
+          ' mV | Vm final ≈ ' + endAvg.toFixed(1) + ' mV | ΔVm = ' + (endAvg - startAvg).toFixed(1) + ' mV';
+        flashMsg('Experimento largo ' + trial.index + ' completado.');
+      }
+    });
+  });
+
+  // ---------- Data section buttons ----------
+  btnCopySummary.addEventListener('click', function () { copyTextarea(summaryDump, 'Resumen copiado.'); });
+  btnDownloadSummary.addEventListener('click', downloadSummaryCSV);
+  btnClearData.addEventListener('click', function () {
+    if (shortTrials.length === 0) return;
+    if (!confirm('¿Borrar todos los ensayos cortos y el resumen? El experimento largo no se ve afectado.')) return;
+    shortTrials = []; summaryData = [];
+    shortTrialCount = 0;
+    experimentsContainer.innerHTML = '';
+    summaryTableBody.innerHTML = ''; summaryDump.value = '';
+    drawChart(chartShort, shortTrials, 60);
+    legendShort.innerHTML = '';
+    flashMsg('Datos de ensayos cortos borrados.');
+  });
+  btnDownloadAnswers.addEventListener('click', downloadAnswers);
+
+  // ---------- Full reset ----------
+  btnReset.addEventListener('click', function () {
+    if (!confirm('¿Reiniciar todo para un nuevo estudiante? Se perderán los datos y respuestas no exportados.')) return;
+    membrane = null;
+    shortTrials = []; longTrials = []; summaryData = [];
+    shortTrialCount = 0; longTrialCount = 0;
+    studentIdEl.value = '';
+    membraneReadout.hidden = true;
+    saltLabelEls.forEach(function (el) { el.textContent = 'sal'; });
+    btnRunShort.disabled = true; btnRunLong.disabled = true;
+    concAEl.value = 10; concBEl.value = 100;
+    concALongEl.value = 10; concBLongEl.value = 100;
+    shortWarning.textContent = ''; longWarning.textContent = '';
+    shortTEl.textContent = '0'; shortVmEl.textContent = '—';
+    longTEl.textContent = '0'; longVmEl.textContent = '—';
+    longSummary.textContent = '';
+    experimentsContainer.innerHTML = '';
+    summaryTableBody.innerHTML = ''; summaryDump.value = '';
+    drawChart(chartShort, shortTrials, 60);
+    drawChart(chartLong, longTrials, 300);
+    legendShort.innerHTML = ''; legendLong.innerHTML = '';
+    document.querySelectorAll('.worksheet textarea').forEach(function (ta) { ta.value = ''; });
+    flashMsg('Simulador reiniciado.');
+  });
+
+  // ---------- Initial paint ----------
+  drawChart(chartShort, shortTrials, 60);
+  drawChart(chartLong, longTrials, 300);
+})();
+</script>
+</body>
+</html>
