@@ -17,12 +17,13 @@ nav button.on{background:var(--a);color:#fff;border-color:var(--a)}
 .r{display:grid;grid-template-columns:150px 1fr 60px;gap:8px;align-items:center;margin:4px 0;font-size:13px}
 .r output{text-align:right;font-variant-numeric:tabular-nums}
 input[type=range]{width:100%}
-canvas{width:100%;height:230px;display:block}
+canvas{width:100%;height:230px;display:block}#c0{height:230px}
 #msg{font-weight:600;min-height:1.4em;margin:6px 0 0}.nt{color:var(--mut);font-size:13px;margin:0 0 8px}
 </style></head><body><main>
 <h1>Neuron: animaciones de neurofisiología</h1>
 <nav id="nav"></nav>
 <div class="c"><p class="nt" id="nt"></p><div id="ctl"></div><button class="pl" id="pl">▶ Reproducir</button></div>
+<div class="c" id="b0"><canvas id="c0"></canvas></div>
 <div class="c"><canvas id="c1"></canvas><div id="msg"></div></div>
 <div class="c" id="b2"><canvas id="c2"></canvas></div>
 <script>
@@ -62,17 +63,37 @@ const TABS=[
  run(s){const e=[],t=T0.map(t=>t*1.5);for(let i=0;i<s.n;i++)e.push(t.map(u=>4*al(u-3-i*s.dt,s.tau)));
   const sum=t.map((_,k)=>e.reduce((a,y)=>a+y[k],0)),A=e.map(y=>({y:y.map(v=>v-65),c:"--mut",w:1})).concat({y:sum.map(v=>v-65),c:"--a",l:"Vm"});
   return{x:t,A,ya:[-70,-20],H:[{v:-55,l:"umbral"}],m:mx(sum)>10?"Umbral superado: dispara":"Sumación insuficiente ("+mx(sum).toFixed(1)+" mV)"}}},
-{n:"Integración sináptica",nt:"Sumación espacial: tres PPSE a distinta distancia del soma y un PPSI. Activa o desactiva sinapsis.",
+{n:"Integración sináptica",nt:"Sumación espacial: tres PPSE a distinta distancia del soma y un PPSI. Activa o desactiva sinapsis y mira en el esquema de la neurona (dendrita → soma → cono axónico → axón) cómo cada señal se atenúa por el camino y se suma en el soma.",
  p:[["e1","E1 (0,2 λ)",0,1,1,1],["e2","E2 (0,6 λ)",0,1,1,1],["e3","E3 (1,0 λ)",0,1,1,0],["i1","I1 inhibitoria (0,3 λ)",0,1,1,0]],
  run(s){const q=[[s.e1,9,.2,"--a"],[s.e2,9,.6,"--c"],[s.e3,9,1,"--d"],[s.i1,-8,.3,"--b"]],t=T0,y=q.map(([o,a,x,c])=>({y:t.map(u=>o*a*Math.exp(-x)*al(u-5,3)),c,w:1})),
   sum=t.map((_,k)=>y.reduce((a,z)=>a+z.y[k],0));
-  return{x:t,A:y.map(z=>({...z,y:z.y.map(v=>v-65)})).concat({y:sum.map(v=>v-65),c:"--tx",l:"Suma en el soma"}),ya:[-75,-40],H:[{v:-55,l:"umbral"}],m:mx(sum)>10?"Umbral superado: la neurona dispara":"No se alcanza el umbral ("+mx(sum).toFixed(1)+" mV)"}}}];
+  return{x:t,A:y.map(z=>({...z,y:z.y.map(v=>v-65)})).concat({y:sum.map(v=>v-65),c:"--tx",l:"Suma en el soma"}),ya:[-75,-40],H:[{v:-55,l:"umbral"}],m:mx(sum)>10?"Umbral superado: la neurona dispara":"No se alcanza el umbral ("+mx(sum).toFixed(1)+" mV)",d0:(pr,cv)=>anat(pr,cv,q,sum)}}}];
+function anat(pr,cv,q,sum){const d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*d;cv.height=h*d;const g=cv.getContext("2d");g.setTransform(d,0,0,d,0,0);
+ const cy=h*.5,sx=w*.5,sr=26,L0=sx-sr,sc=(L0-30)/1.15,x=u=>L0-u*sc,tx=pr*30,pk=Math.max(0,...sum),fire=pk>10,mu=css("--mut"),bd=css("--bd"),tx0=css("--tx"),
+ ln=(a,b,c,e,co,lw)=>{g.strokeStyle=co;g.lineWidth=lw;g.lineCap="round";g.beginPath();g.moveTo(a,b);g.lineTo(c,e);g.stroke()},
+ tt=(t,a,b,co)=>{g.fillStyle=co||mu;g.font="11px system-ui";g.textAlign="center";g.fillText(t,a,b)};
+ ln(x(1.15),cy,L0,cy,mu,7);[[.5,.7,-30],[.5,.7,28],[.9,1.15,-24],[.9,1.15,22]].forEach(([a,b,o])=>ln(x(a),cy,x(b),cy+o,mu,4));
+ const ax0=sx+sr+28,ax1=w-48;ln(ax0,cy,ax1,cy,mu,4);
+ for(let a=ax0+22;a+40<ax1-10;a+=48){g.fillStyle="#f0c75e";g.globalAlpha=.9;g.fillRect(a,cy-8,40,16);g.globalAlpha=1}
+ g.fillStyle=bd;g.strokeStyle=mu;g.lineWidth=2;g.beginPath();g.arc(ax1+8,cy,10,0,7);g.fill();g.stroke();
+ g.beginPath();g.moveTo(sx+sr-2,cy-13);g.lineTo(ax0,cy-2);g.lineTo(ax0,cy+2);g.lineTo(sx+sr-2,cy+13);g.fill();g.stroke();
+ g.fillStyle=fire?"#f59f00":bd;g.beginPath();g.arc(sx,cy,sr,0,7);g.fill();g.stroke();g.fillStyle=mu;g.globalAlpha=.35;g.beginPath();g.arc(sx,cy,9,0,7);g.fill();g.globalAlpha=1;
+ tt("Soma",sx,cy+sr+16);tt("Dendritas",x(.95),cy+54);tt("Cono axónico",sx+sr+16,cy-26);tt("Axón mielínico",(ax0+ax1)/2,cy-24);tt("Mielina",ax0+42,cy+26,"#b8860b");tt("Nodo de Ranvier",ax0+68,cy+42);tt("Terminal",ax1+8,cy+28);
+ const fr=Math.min(1,Math.max(0,(tx-5)/10));
+ q.forEach(([o,a,u,c],i)=>{const px=x(u),co=css(c),am=a*Math.exp(-u);g.globalAlpha=o?1:.25;ln(px,cy-62,px,cy-8,co,2);g.fillStyle=co;g.beginPath();g.arc(px,cy-64,6,0,7);g.fill();tt(i<3?"E"+(i+1):"I1",px,cy-76,co);g.globalAlpha=1;
+  tt(o?(am>0?"+":"")+am.toFixed(1)+" mV":"—",px,cy+20,tx0);
+  if(o&&fr<1){const p=px+(L0-px)*fr,r=3+.5*Math.abs(a)*Math.exp(-u*fr);g.globalAlpha=.85;g.beginPath();g.arc(p,cy,r,0,7);if(a>0){g.fillStyle=co;g.fill()}else{g.strokeStyle=co;g.lineWidth=2.5;g.stroke()}g.globalAlpha=1}});
+ if(fire&&tx>15){const p=ax0+Math.min(1,(tx-15)/12)*(ax1-ax0);g.fillStyle="#f59f00";g.beginPath();g.arc(p,cy,6,0,7);g.fill()}
+ const BW=Math.min(220,w*.34),bx=16,by=h-26,sk=BW/15;g.fillStyle=bd;g.fillRect(bx,by,BW,10);let acc=0;
+ q.forEach(([o,a,u,c])=>{if(o&&a>0){const v=a*Math.exp(-u);g.fillStyle=css(c);g.fillRect(bx+acc*sk,by,v*sk,10);acc+=v}});
+ q.forEach(([o,a,u,c])=>{if(o&&a<0){const v=-a*Math.exp(-u);g.fillStyle=css(c);g.fillRect(bx+(acc-v)*sk,by,v*sk,10);acc-=v}});
+ ln(bx+10*sk,by-4,bx+10*sk,by+14,tx0,2);tt("umbral",bx+10*sk,by-8);g.textAlign="left";g.fillStyle=tx0;g.fillText("Suma espacial en el soma: "+pk.toFixed(1)+" mV",bx,by+26)}
 let cur=0,S={},res,t0=0,raf;
 function build(i){cur=i;const T=TABS[i];S={};$("#nt").textContent=T.nt;$("#ctl").innerHTML="";
  document.querySelectorAll("nav button").forEach((b,k)=>b.classList.toggle("on",k==i));
  T.p.forEach(([k,l,a,b,st,v])=>{S[k]=v;const r=document.createElement("div");r.className="r";r.innerHTML=`<label>${l}</label><input type=range min=${a} max=${b} step=${st} value=${v}><output>${v}</output>`;
   const g=r.querySelector("input"),o=r.querySelector("output");g.oninput=()=>{S[k]=+g.value;o.textContent=g.value;play()};$("#ctl").append(r)});play()}
-function draw(pr){const r=res;plot($("#c1"),r.x,r.A,r.ya[0],r.ya[1],r.H,pr);$("#b2").style.display=r.B?"":"none";
+function draw(pr){const r=res;$("#b0").style.display=r.d0?"":"none";if(r.d0)r.d0(pr,$("#c0"));plot($("#c1"),r.x,r.A,r.ya[0],r.ya[1],r.H,pr);$("#b2").style.display=r.B?"":"none";
  if(r.B)plot($("#c2"),r.B.x||r.x,r.B.S,r.B.y[0],r.B.y[1],[],pr,r.B.u);$("#msg").textContent=pr>=1?r.m:""}
 function play(){res=TABS[cur].run(S);t0=performance.now();cancelAnimationFrame(raf);
  const f=n=>{const p=Math.min(1,(n-t0)/2200);draw(p);if(p<1)raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
