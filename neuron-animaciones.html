@@ -29,31 +29,39 @@ canvas{width:100%;height:230px;display:block}#c0{height:230px}
 <script>
 const $=s=>document.querySelector(s),css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 // Hodgkin–Huxley
-function hh(T,P,dt=.02){let V=-65,m=.053,h=.596,n=.318;const o={t:[],V:[],na:[],k:[]},f=x=>Math.abs(x)<1e-4?10:x/(1-Math.exp(-x/10));
- for(let i=0;i<T/dt;i++){const t=i*dt;let I=0;for(const p of P)if(t>=p.t&&t<p.t+p.d)I+=p.a;
-  const am=.1*f(V+40),bm=4*Math.exp(-(V+65)/18),ah=.07*Math.exp(-(V+65)/20),bh=1/(1+Math.exp(-(V+35)/10)),an=.01*f(V+55),bn=.125*Math.exp(-(V+65)/80);
-  m+=dt*(am*(1-m)-bm*m);h+=dt*(ah*(1-h)-bh*h);n+=dt*(an*(1-n)-bn*n);
-  const gn=120*m*m*m*h,gk=36*n**4;V+=dt*(I-gn*(V-50)-gk*(V+77)-.3*(V+54.4));
-  o.t.push(t);o.V.push(V);o.na.push(gn);o.k.push(gk)}return o}
-const al=(s,w)=>s>0?s/w*Math.exp(1-s/w):0,lin=(a,b,n)=>Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1)),T0=lin(0,30,300);
-function plot(cv,x,S,y0,y1,H=[],pr=1,xl="ms"){const d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*d;cv.height=h*d;
- const c=cv.getContext("2d");c.setTransform(d,0,0,d,0,0);const L=44,B=22,T=8,R=10,pw=w-L-R,ph=h-B-T,xm=x[x.length-1],X=v=>L+v/xm*pw,Y=v=>T+(1-(v-y0)/(y1-y0))*ph;
- c.strokeStyle=css("--bd");c.fillStyle=css("--mut");c.font="11px system-ui";c.strokeRect(L,T,pw,ph);c.textAlign="right";
- for(let i=0;i<=4;i++){const v=y0+(y1-y0)*i/4;c.fillText(v.toFixed(0),L-4,Y(v)+4)}c.textAlign="center";
- for(let i=0;i<=5;i++){const v=xm*i/5;c.fillText(v.toFixed(xm<10?1:0),X(v),h-8)}c.fillText(xl,w-22,h-8);
- for(const l of H){c.setLineDash([5,4]);c.strokeStyle=css("--mut");c.beginPath();c.moveTo(L,Y(l.v));c.lineTo(L+pw,Y(l.v));c.stroke();c.setLineDash([]);c.textAlign="left";c.fillStyle=css("--mut");c.fillText(l.l,L+4,Y(l.v)-3)}
- S.forEach((s,k)=>{c.strokeStyle=css(s.c);c.lineWidth=s.w||2;c.beginPath();const N=Math.floor(pr*s.y.length);
-  for(let i=0;i<N;i++)i?c.lineTo(X(x[i]),Y(s.y[i])):c.moveTo(X(x[i]),Y(s.y[i]));c.stroke();
-  c.fillStyle=css(s.c);c.textAlign="left";c.fillText(s.l||"",L+6+k*110,T+13)})}
+function hh(T,P,ph=1){const dt=.01;let V=-65,m=.053,h=.596,n=.318;const o={t:[],V:[],na:[],k:[]},f=x=>Math.abs(x)<1e-4?10:x/(1-Math.exp(-x/10)),N=Math.round(T/dt);
+ for(let i=0;i<=N;i++){const t=i*dt;let I=0;for(const p of P)if(t>=p.t&&t<p.t+p.d)I+=p.a;
+  const am=ph*.1*f(V+40),bm=ph*4*Math.exp(-(V+65)/18),ah=ph*.07*Math.exp(-(V+65)/20),bh=ph/(1+Math.exp(-(V+35)/10)),an=ph*.01*f(V+55),bn=ph*.125*Math.exp(-(V+65)/80);
+  m+=dt*(am*(1-m)-bm*m);h+=dt*(ah*(1-h)-bh*h);n+=dt*(an*(1-n)-bn*n);const gn=120*m*m*m*h,gk=36*n**4;V+=dt*(I-gn*(V-50)-gk*(V+77)-.3*(V+54.4));
+  if(i%5==0){o.t.push(t);o.V.push(V);o.na.push(gn);o.k.push(gk)}}return o}
+const PHI=T=>3**((T-6.3)/10),RC={},rheo=ph=>RC[ph]??=(()=>{let lo=0,hi=200;for(let k=0;k<13;k++){const md=(lo+hi)/2;mx(hh(8,[{t:2,d:1,a:md}],ph).V)>0?hi=md:lo=md}return hi})(),
+ spk=o=>{let c=0;for(let i=1;i<o.V.length;i++)if(o.V[i-1]<0&&o.V[i]>=0)c++;return c};
+const CK={},gk=(s,w)=>(1-Math.exp(-s/(.5*w)))**2*Math.exp(-s/(1.5*w)),al=(s,w)=>{if(s<=0)return 0;const key=w.toFixed(2);let c=CK[key];if(!c){c=0;for(let u=.05;u<14*w;u+=.05)c=Math.max(c,gk(u,w));CK[key]=c}return gk(s,w)/c},lin=(a,b,n)=>Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1)),T0=lin(0,30,300);
+const TM=hh(12,[{t:2,d:1,a:30}],PHI(18)),I0=TM.V.findIndex(q=>q>-55);
+function withAP(x,v,thr){const ic=v.findIndex(q=>q>thr);return v.map((q,i)=>{if(ic<0||i<ic)return q-65;const k=(x[i]-x[ic]+TM.t[I0])/.05,j=Math.floor(k);return j+1<TM.V.length?TM.V[j]+(TM.V[j+1]-TM.V[j])*(k-j):-65})}
+function nt(a,b,n){const s0=(b-a)/n,p=10**Math.floor(Math.log10(s0)),f=s0/p,st=(f<1.5?1:f<3?2:f<7?5:10)*p,t=[];for(let v=Math.ceil(a/st-1e-9)*st;v<=b+1e-9;v+=st)t.push(+v.toPrecision(10));return[t,st]}
+function plot(cv,x,S,y0,y1,H=[],pr=1,xl="ms",M=[]){const d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*d;cv.height=h*d;
+ const c=cv.getContext("2d");c.setTransform(d,0,0,d,0,0);const L=46,B=34,T=16,R=12,pw=w-L-R,ph=h-B-T,xa=x[0],xm=x[x.length-1],X=v=>L+(v-xa)/(xm-xa)*pw,Y=v=>T+(1-(v-y0)/(y1-y0))*ph,[yt,ys]=nt(y0,y1,4),[xt]=nt(xa,xm,6);c.font="11px system-ui";
+ M.forEach(q=>{c.fillStyle=css("--b");c.globalAlpha=.14;c.fillRect(X(q.t),T,Math.max(2,X(q.t1)-X(q.t)),ph);c.globalAlpha=1;c.textAlign="left";c.fillText(q.l,X(q.t)+3,T+12)});
+ c.strokeStyle=css("--bd");c.lineWidth=1;yt.forEach(v=>{c.beginPath();c.moveTo(L,Y(v));c.lineTo(L+pw,Y(v));c.stroke()});c.strokeRect(L,T,pw,ph);
+ c.fillStyle=css("--mut");c.textAlign="right";yt.forEach(v=>c.fillText(v.toFixed(ys<1?1:0),L-5,Y(v)+4));c.textAlign="center";xt.forEach(v=>c.fillText(v,X(v),h-18));c.fillText(xl,L+pw/2,h-4);
+ for(const l of H){c.setLineDash([5,4]);c.strokeStyle=css("--mut");c.beginPath();c.moveTo(L,Y(l.v));c.lineTo(L+pw,Y(l.v));c.stroke();c.setLineDash([]);c.textAlign="left";c.fillStyle=css("--mut");c.fillText(l.l,L+pw-90,Y(l.v)-3)}
+ S.forEach((q,k)=>{c.strokeStyle=css(q.c);c.lineWidth=q.w||2;c.beginPath();const N=Math.floor(pr*q.y.length);
+  for(let i=0;i<N;i++)i?c.lineTo(X(x[i]),Y(q.y[i])):c.moveTo(X(x[i]),Y(q.y[i]));c.stroke();c.fillStyle=css(q.c);c.textAlign="left";c.fillText(q.l||"",L+6+k*130,11)})}
 const mx=a=>Math.max(...a);
 const TABS=[
-{n:"Potencial de acción",nt:"Un estímulo despolarizante supera el umbral: entra Na⁺ (gNa), luego sale K⁺ (gK). Prueba intensidades bajas.",
- p:[["amp","Intensidad (µA/cm²)",0,30,.5,10]],
- run(s){const o=hh(30,[{t:2,d:1,a:s.amp}]);return{x:o.t,A:[{y:o.V,c:"--a",l:"Vm (mV)"}],ya:[-85,60],H:[{v:-55,l:"umbral aprox."}],B:{S:[{y:o.na,c:"--b",l:"gNa"},{y:o.k,c:"--c",l:"gK"}],y:[0,45],u:"mS/cm²"},m:mx(o.V)>0?"Potencial de acción: todo o nada":"Sin disparo: respuesta subumbral"}}},
-{n:"Período refractario",nt:"Dos estímulos separados Δt. Con Δt corto el 2º no dispara (refractario absoluto); con intensidad mayor sí (relativo).",
- p:[["dt","Intervalo Δt (ms)",2,25,.5,6],["a2","Intensidad 2º estímulo",10,80,1,20]],
- run(s){const o=hh(45,[{t:2,d:1,a:20},{t:2+s.dt,d:1,a:s.a2}]);let sp=0;for(let i=1;i<o.V.length;i++)if(o.V[i-1]<0&&o.V[i]>=0)sp++;
-  return{x:o.t,A:[{y:o.V,c:"--a",l:"Vm (mV)"}],ya:[-85,60],H:[],B:{S:[{y:o.na,c:"--b",l:"gNa"},{y:o.k,c:"--c",l:"gK"}],y:[0,45],u:"mS/cm²"},m:sp>1?"El 2º estímulo dispara un potencial":"El 2º estímulo no logra disparar"}}},
+{n:"Potencial de acción",nt:"Un estímulo de 1 ms despolariza la membrana. Si no llega a Vu la respuesta es pasiva y graduada; si lo supera, el Na⁺ entra (gNa) y luego sale K⁺ (gK): todo o nada. La intensidad se da en múltiplos de la corriente umbral. Baja la temperatura y el potencial se ensancha.",
+ p:[["f","Estímulo (× corriente umbral)",.2,3,.05,1.5],["T","Temperatura (°C)",6,24,1,18]],
+ run(s){const ph=PHI(s.T),rh=rheo(ph),o=hh(12,[{t:2,d:1,a:s.f*rh}],ph),Vu=mx(hh(8,[{t:2,d:1,a:.97*rh}],ph).V),sub=mx(o.V)<0,gm=Math.max(10,Math.ceil(1.1*mx(o.na.concat(o.k))/5)*5);
+  return{x:o.t,A:[{y:o.V,c:"--a",l:"Vm (mV)"}],ya:sub?[Math.floor(Math.min(-66,Math.min(...o.V)-1)),Math.ceil(Vu+3)]:[-85,60],H:[{v:Vu,l:"Vu ≈ "+Vu.toFixed(0)+" mV"},{v:-65,l:"reposo"}],M:[{t:2,t1:3,l:"estímulo"}],
+   B:{S:[{y:o.na,c:"--b",l:"gNa"},{y:o.k,c:"--c",l:"gK"}],y:[0,gm],xl:"ms · conductancias (mS/cm²)"},
+   m:sub?"Respuesta subumbral: pasiva y graduada (+"+(mx(o.V)+65).toFixed(1)+" mV sobre el reposo; eje ampliado). Corriente umbral ≈ "+rh.toFixed(1)+" µA/cm²":"Potencial de acción: todo o nada (pico "+mx(o.V).toFixed(0)+" mV). Corriente umbral ≈ "+rh.toFixed(1)+" µA/cm²"}}},
+{n:"Período refractario",nt:"S1 (2× umbral) dispara un potencial. S2 llega Δt después. Mientras la compuerta h del Na⁺ sigue cerrada (refractario absoluto) S2 no dispara por grande que sea; después hace falta más corriente de la normal (refractario relativo), y la tabla indica cuánta.",
+ p:[["dt","Intervalo Δt entre S1 y S2 (ms)",1.5,10,.25,3],["f","S2 (× corriente umbral)",.5,8,.1,2],["T","Temperatura (°C)",6,24,1,18]],
+ run(s){const ph=PHI(s.T),rh=rheo(ph),mk=f=>hh(20,[{t:2,d:1,a:2*rh},{t:2+s.dt,d:1,a:f*rh}],ph),o=mk(s.f);let need=null;
+  if(spk(mk(8))>1){let lo=.3,hi=8;for(let k=0;k<9;k++){const md=(lo+hi)/2;spk(mk(md))>1?hi=md:lo=md}need=hi}
+  return{x:o.t,A:[{y:o.V,c:"--a",l:"Vm (mV)"}],ya:[-85,60],H:[],M:[{t:2,t1:3,l:"S1"},{t:2+s.dt,t1:3+s.dt,l:"S2"}],B:{S:[{y:o.na,c:"--b",l:"gNa"},{y:o.k,c:"--c",l:"gK"}],y:[0,Math.max(10,Math.ceil(1.1*mx(o.na.concat(o.k))/5)*5)],xl:"ms · conductancias (mS/cm²)"},
+   m:(spk(o)>1?"S2 dispara un segundo potencial. ":"S2 no logra disparar. ")+(need==null?"Con Δt = "+s.dt+" ms es refractario absoluto: ni 8× el umbral basta.":"Con Δt = "+s.dt+" ms S2 necesita ≥ "+need.toFixed(1)+"× el umbral"+(need>1.15?" (refractario relativo).":"."))}}},
 {n:"Propagación en dendritas",nt:"Un PPSE decae con la distancia (constante de espacio λ), se retrasa y se ensancha.",
  p:[["lam","λ (mm)",.2,2,.1,.8]],
  run(s){const X=[0,.5,1,2],cs=["--a","--b","--c","--d"],A=X.map((x,i)=>({y:T0.map(t=>10*Math.exp(-x/s.lam)*al(t-2-x/.5,2+3*x)),c:cs[i],l:x+" mm"}));
@@ -61,13 +69,13 @@ const TABS=[
 {n:"Sumación temporal",nt:"PPSE sucesivos de la misma sinapsis se suman si llegan antes de que el anterior decaiga.",
  p:[["n","Nº de estímulos",1,8,1,4],["dt","Intervalo (ms)",1,20,.5,3],["tau","Duración PPSE τ (ms)",2,10,.5,3]],
  run(s){const e=[],t=T0.map(t=>t*1.5);for(let i=0;i<s.n;i++)e.push(t.map(u=>4*al(u-3-i*s.dt,s.tau)));
-  const sum=t.map((_,k)=>e.reduce((a,y)=>a+y[k],0)),A=e.map(y=>({y:y.map(v=>v-65),c:"--mut",w:1})).concat({y:sum.map(v=>v-65),c:"--a",l:"Vm"});
-  return{x:t,A,ya:[-70,-20],H:[{v:-55,l:"umbral"}],m:mx(sum)>10?"Umbral superado: dispara":"Sumación insuficiente ("+mx(sum).toFixed(1)+" mV)"}}},
+  const sum=t.map((_,k)=>e.reduce((a,y)=>a+y[k],0)),A=e.map(y=>({y:y.map(v=>v-65),c:"--mut",w:1})).concat({y:withAP(t,sum,10),c:"--a",l:"Vm"});
+  return{x:t,A,ya:mx(sum)>10?[-85,50]:[-70,-45],H:[{v:-55,l:"umbral"}],m:mx(sum)>10?"Umbral superado: dispara":"Sumación insuficiente ("+mx(sum).toFixed(1)+" mV)"}}},
 {n:"Integración sináptica",nt:"Sumación espacial: tres PPSE a distinta distancia del soma y un PPSI. Activa o desactiva sinapsis y mira en el esquema de la neurona (dendrita → soma → cono axónico → axón) cómo cada señal se atenúa por el camino y se suma en el soma.",
  p:[["e1","E1 (0,2 λ)",0,1,1,1],["e2","E2 (0,6 λ)",0,1,1,1],["e3","E3 (1,0 λ)",0,1,1,0],["i1","I1 inhibitoria (0,3 λ)",0,1,1,0]],
  run(s){const q=[[s.e1,9,.2,"--a"],[s.e2,9,.6,"--c"],[s.e3,9,1,"--d"],[s.i1,-8,.3,"--b"]],t=T0,y=q.map(([o,a,x,c])=>({y:t.map(u=>o*a*Math.exp(-x)*al(u-5,3)),c,w:1})),
   sum=t.map((_,k)=>y.reduce((a,z)=>a+z.y[k],0));
-  return{x:t,A:y.map(z=>({...z,y:z.y.map(v=>v-65)})).concat({y:sum.map(v=>v-65),c:"--tx",l:"Suma en el soma"}),ya:[-75,-40],H:[{v:-55,l:"umbral"}],m:mx(sum)>10?"Umbral superado: la neurona dispara":"No se alcanza el umbral ("+mx(sum).toFixed(1)+" mV)",d0:(pr,cv)=>anat(pr,cv,q,sum)}}}];
+  return{x:t,A:y.map(z=>({...z,y:z.y.map(v=>v-65)})).concat({y:withAP(t,sum,10),c:"--tx",l:"Suma en el soma"}),ya:mx(sum)>10?[-85,50]:[-75,-45],H:[{v:-55,l:"umbral"}],m:mx(sum)>10?"Umbral superado: la neurona dispara":"No se alcanza el umbral ("+mx(sum).toFixed(1)+" mV)",d0:(pr,cv)=>anat(pr,cv,q,sum)}}}];
 function anat(pr,cv,q,sum){const d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*d;cv.height=h*d;const g=cv.getContext("2d");g.setTransform(d,0,0,d,0,0);
  const cy=h*.5,sx=w*.5,sr=26,L0=sx-sr,sc=(L0-30)/1.15,x=u=>L0-u*sc,tx=pr*30,pk=Math.max(0,...sum),fire=pk>10,mu=css("--mut"),bd=css("--bd"),tx0=css("--tx"),
  ln=(a,b,c,e,co,lw)=>{g.strokeStyle=co;g.lineWidth=lw;g.lineCap="round";g.beginPath();g.moveTo(a,b);g.lineTo(c,e);g.stroke()},
@@ -78,23 +86,23 @@ function anat(pr,cv,q,sum){const d=devicePixelRatio||1,w=cv.clientWidth,h=cv.cli
  g.fillStyle=bd;g.strokeStyle=mu;g.lineWidth=2;g.beginPath();g.arc(ax1+8,cy,10,0,7);g.fill();g.stroke();
  g.beginPath();g.moveTo(sx+sr-2,cy-13);g.lineTo(ax0,cy-2);g.lineTo(ax0,cy+2);g.lineTo(sx+sr-2,cy+13);g.fill();g.stroke();
  g.fillStyle=fire?"#f59f00":bd;g.beginPath();g.arc(sx,cy,sr,0,7);g.fill();g.stroke();g.fillStyle=mu;g.globalAlpha=.35;g.beginPath();g.arc(sx,cy,9,0,7);g.fill();g.globalAlpha=1;
- tt("Soma",sx,cy+sr+16);tt("Dendritas",x(.95),cy+54);tt("Cono axónico",sx+sr+16,cy-26);tt("Axón mielínico",(ax0+ax1)/2,cy-24);tt("Mielina",ax0+42,cy+26,"#b8860b");tt("Nodo de Ranvier",ax0+68,cy+42);tt("Terminal",ax1+8,cy+28);
+ tt("Soma",sx,cy+sr+16);tt("Dendritas",x(.95),cy+54);tt("Cono axónico",sx+sr+16,cy-26);tt("Axón mielínico",(ax0+ax1)/2,cy-24);tt("Mielina",ax0+42,cy+26,"#b8860b");tt("Nodo de Ranvier",ax0+78,cy+46);tt("Terminal",ax1+8,cy+28);
  const fr=Math.min(1,Math.max(0,(tx-5)/10));
  q.forEach(([o,a,u,c],i)=>{const px=x(u),co=css(c),am=a*Math.exp(-u);g.globalAlpha=o?1:.25;ln(px,cy-62,px,cy-8,co,2);g.fillStyle=co;g.beginPath();g.arc(px,cy-64,6,0,7);g.fill();tt(i<3?"E"+(i+1):"I1",px,cy-76,co);g.globalAlpha=1;
-  tt(o?(am>0?"+":"")+am.toFixed(1)+" mV":"—",px,cy+20,tx0);
+  if(o)tt((am>0?"+":"")+am.toFixed(1)+" mV",px,cy+22,tx0);
   if(o&&fr<1){const p=px+(L0-px)*fr,r=3+.5*Math.abs(a)*Math.exp(-u*fr);g.globalAlpha=.85;g.beginPath();g.arc(p,cy,r,0,7);if(a>0){g.fillStyle=co;g.fill()}else{g.strokeStyle=co;g.lineWidth=2.5;g.stroke()}g.globalAlpha=1}});
  if(fire&&tx>15){const p=ax0+Math.min(1,(tx-15)/12)*(ax1-ax0);g.fillStyle="#f59f00";g.beginPath();g.arc(p,cy,6,0,7);g.fill()}
  const BW=Math.min(220,w*.34),bx=16,by=h-26,sk=BW/15;g.fillStyle=bd;g.fillRect(bx,by,BW,10);let acc=0;
  q.forEach(([o,a,u,c])=>{if(o&&a>0){const v=a*Math.exp(-u);g.fillStyle=css(c);g.fillRect(bx+acc*sk,by,v*sk,10);acc+=v}});
  q.forEach(([o,a,u,c])=>{if(o&&a<0){const v=-a*Math.exp(-u);g.fillStyle=css(c);g.fillRect(bx+(acc-v)*sk,by,v*sk,10);acc-=v}});
- ln(bx+10*sk,by-4,bx+10*sk,by+14,tx0,2);tt("umbral",bx+10*sk,by-8);g.textAlign="left";g.fillStyle=tx0;g.fillText("Suma espacial en el soma: "+pk.toFixed(1)+" mV",bx,by+26)}
+ ln(bx+10*sk,by-4,bx+10*sk,by+14,tx0,2);tt("umbral",bx+10*sk,by-8);g.textAlign="left";g.fillStyle=tx0;g.fillText("Suma en el soma: "+pk.toFixed(1)+" mV (umbral 10)",bx+BW+10,by+9)}
 let cur=0,S={},res,t0=0,raf;
 function build(i){cur=i;const T=TABS[i];S={};$("#nt").textContent=T.nt;$("#ctl").innerHTML="";
  document.querySelectorAll("nav button").forEach((b,k)=>b.classList.toggle("on",k==i));
  T.p.forEach(([k,l,a,b,st,v])=>{S[k]=v;const r=document.createElement("div");r.className="r";r.innerHTML=`<label>${l}</label><input type=range min=${a} max=${b} step=${st} value=${v}><output>${v}</output>`;
   const g=r.querySelector("input"),o=r.querySelector("output");g.oninput=()=>{S[k]=+g.value;o.textContent=g.value;play()};$("#ctl").append(r)});play()}
-function draw(pr){const r=res;$("#b0").style.display=r.d0?"":"none";if(r.d0)r.d0(pr,$("#c0"));plot($("#c1"),r.x,r.A,r.ya[0],r.ya[1],r.H,pr);$("#b2").style.display=r.B?"":"none";
- if(r.B)plot($("#c2"),r.B.x||r.x,r.B.S,r.B.y[0],r.B.y[1],[],pr,r.B.u);$("#msg").textContent=pr>=1?r.m:""}
+function draw(pr){const r=res;$("#b0").style.display=r.d0?"":"none";if(r.d0)r.d0(pr,$("#c0"));plot($("#c1"),r.x,r.A,r.ya[0],r.ya[1],r.H||[],pr,"ms",r.M||[]);$("#b2").style.display=r.B?"":"none";
+ if(r.B)plot($("#c2"),r.B.x||r.x,r.B.S,r.B.y[0],r.B.y[1],[],pr,r.B.xl||r.B.u,r.M||[]);$("#msg").textContent=pr>=1?r.m:""}
 function play(){res=TABS[cur].run(S);t0=performance.now();cancelAnimationFrame(raf);
  const f=n=>{const p=Math.min(1,(n-t0)/2200);draw(p);if(p<1)raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
 TABS.forEach((t,i)=>{const b=document.createElement("button");b.textContent=t.n;b.onclick=()=>build(i);$("#nav").append(b)});

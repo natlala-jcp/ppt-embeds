@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P11 · Guia del professor</title>
+<style>
+:root{
+  --bg:#f3f6fa; --card:#fff; --ink:#152a4a; --muted:#5b6b7c; --line:#d9e1ea;
+  --teal:#0e9488; --teal-d:#0b756c; --teal-l:#e1f3f1; --amber-l:#fff3e0; --orange:#e67e22;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);line-height:1.5;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif;
+  font-size:clamp(.95rem,.4vw + .9rem,1.05rem)}
+main{max-width:960px;margin:0 auto;padding:clamp(1rem,3vw,2rem) clamp(.8rem,2.5vw,1.4rem) 3rem}
+.kicker{color:var(--teal-d);font-weight:700;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}
+h1{font-size:clamp(1.5rem,3.5vw,2.1rem);line-height:1.15;margin:.2rem 0 .4rem}
+h2{font-size:clamp(1.15rem,2.4vw,1.5rem);margin:1.6rem 0 .5rem}
+.card{background:var(--card);border-radius:16px;box-shadow:0 6px 24px rgba(21,42,74,.08);padding:clamp(.9rem,2.2vw,1.4rem);margin:.8rem 0}
+.formula{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--teal-l);padding:.1rem .35rem;border-radius:5px;font-size:.95em;overflow-wrap:anywhere}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{border-bottom:1px solid var(--line);padding:.5rem .55rem;text-align:left;vertical-align:top}
+th{background:var(--teal-l);color:var(--teal-d);white-space:nowrap}
+ul{padding-left:1.2rem;margin:.4rem 0}
+li{margin:.3rem 0}
+.note{background:var(--amber-l);border-left:4px solid var(--orange);border-radius:8px;padding:.7rem 1rem;margin:1rem 0}
+a{color:var(--teal-d)}
+</style>
+</head>
+<body>
+<main>
+  <span class="kicker">Pràctica 11 · Energètica de membranes</span>
+  <h1>Guia del professor</h1>
+  <p><b>Fitxer extern</b>: mantén-lo a la mateixa carpeta que <span class="formula">P11_cas_interactiu.html</span>.
+    La pàgina de l'alumne hi enllaça amb el botó «Guia del professor»; les solucions ja no són dins del fitxer de l'alumne.</p>
+
+  <h2>Estructura i mecànica</h2>
+  <div class="card">
+    <ul>
+      <li><b>Pestanya 0 · Exemple resolt</b>: la bomba Na⁺/K⁺ calculada completament (6 passos: pregunta i model → esquema amb estequiometria → exergònic → endergònic → acoblament → càlcul explícit) i un simulador de lliscadors.</li>
+      <li><b>Pestanyes 1–5 · Problemes</b>, tots amb la mateixa mecànica: simulació per explorar (els resultats es dibuixen quan es resol) + resolució pas a pas + simulador de lliscadors propi de cada problema.</li>
+      <li><b>Pestanya 6 · El cas final</b>: veredicte de 3 preguntes, simulador de repàs i informe copiable amb nom, encerts, intents i revelacions.</li>
+      <li><b>3 intents per apartat</b>: 1r error → pista numerada · 2n error → pista + botó «Mostra la solució» · 3r error → solució revelada (compta com a revelada, no com a correcta). Un encert reinicia el comptador d'errors.</li>
+      <li>Format de resposta: coma o punt decimal (42,9 o 42.9), separador de milers, unitats ignorades, «9 M» acceptat per a 9.000 mM. Tolerància d'arrodoniment de ±0,3 a ±4 segons la magnitud.</li>
+      <li>Cada apartat demana la <b>unitat</b> i, en les energies, el <b>signe</b>. El progrés es desa al navegador (localStorage).</li>
+    </ul>
+  </div>
+
+  <h2>Solucions i errors típics</h2>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Pestanya</th><th>Solucions</th><th>Errors típics</th><th>Temps</th></tr></thead>
+    <tbody>
+      <tr><td>Exemple resolt</td><td>W = 42,9 kJ/mol ATP · η = 76,6 % · Q = −13,1 kJ/mol (calculat pas a pas a la pàgina)</td>
+        <td>Llegir-lo en diagonal: cal seguir els termes químic/elèctric perquè els problemes els reutilitzen</td><td>15′</td></tr>
+      <tr><td>1 · Sense bomba</td><td>[Cl⁻]i 352,9 · [Na⁺]i 625,7 · [K⁺]i 27,2 mM · VM −7,9 mV</td>
+        <td>Oblidar l'electroneutralitat; resoldre Nernst ió a ió</td><td>15′</td></tr>
+      <tr><td>2 · Amb bomba</td><td>[K⁺]i 270,5 · [Cl⁻]i 35,5 mM · VM −66,9 mV · W = 11,3 kJ/mol Na⁺</td>
+        <td>Signe del terme elèctric (Ve − Vi = +67 mV)</td><td>12′</td></tr>
+      <tr><td>3 · Cost i verí</td><td>W = 42,9 kJ/mol ATP · rendiment 76,6 % · Q = −13,1 kJ · ió: Na⁺ · W mín = 14,9 kJ/mol</td>
+        <td>Confondre W amb Q; usar ln(12/145) per expulsar Na⁺</td><td>15′</td></tr>
+      <tr><td>4 · Caldera</td><td>ΔG<sub>H</sub> = −21,1 kJ/mol · 3ΔG<sub>H</sub> = −63,3 kJ · Q = −7,3 kJ/mol ATP</td>
+        <td>Signe de (pHe − pHi); oblidar el terme F·VM</td><td>12′</td></tr>
+      <tr><td>5 · Cotransport</td><td>ΔG<sub>2Na</sub> = −19,1 kJ/mol · [gluc]i,màx ≈ 9.000 mM (límit teòric)</td>
+        <td>Creure que 9 M és real; oblidar que ΔG(2 Na⁺) és negatiu (a favor)</td><td>15′</td></tr>
+      <tr><td>El cas final</td><td>Febre: les càpsules (desacoplador) · Arrítmia: la tintura de dedalera (<i>foxglove tincture</i>, bloqueja la bomba) · Sense bomba: la cèl·lula s'infla i es lisa</td>
+        <td>Relacionar el símptoma amb el mecanisme, no amb l'etiqueta del producte</td><td>8′</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Física i convencions</h2>
+  <div class="card">
+    <ul>
+      <li>Energia per moure 1 mol d'ió del compartiment 1 al 2: <span class="formula">ΔG = RT·ln(c₂/c₁) + z·F·(V₂ − V₁)</span></li>
+      <li>Potencial de Nernst: <span class="formula">V<sub>N</sub> = (RT/zF)·ln(c<sub>e</sub>/c<sub>i</sub>)</span>; a l'EED, VM = V<sub>N</sub> per a tots els ions.</li>
+      <li>Expulsar un catió: <span class="formula">ΔG = F·(V<sub>N</sub> − V<sub>M</sub>)</span> · Bomba: <span class="formula">W = 3·ΔG<sub>Na</sub> + 2·ΔG<sub>K</sub></span> · Acoblament: <span class="formula">Q = W + ΔG<sub>ATP</sub></span></li>
+      <li>Protons: <span class="formula">ΔG<sub>H</sub> = 2,3·RT·(pHe − pHi) + F·VM</span> · Cotransport a l'equilibri: <span class="formula">RT·ln([gluc]i/[gluc]e) + ΔG(2 Na⁺) = 0</span></li>
+      <li>Constants (T = 25 °C): R = 8,314 J·mol⁻¹·K⁻¹ · F = 96.500 C/mol → RT = 2,48 kJ/mol · RT/F = 25,7 mV · convenció: <span class="formula">VM = V<sub>i</sub> − V<sub>e</sub></span>.</li>
+      <li>Els valors són els dels problemes originals de la pràctica. La pàgina calcula les solucions a partir de les constants (a la consola: <span class="formula">P11.key</span>) i en el menú «Caixa d'eines» de la pàgina hi ha les fórmules, sense resultats.</li>
+    </ul>
+  </div>
+
+  <div class="note"><b>Ús:</b> individual o per parelles, amb calculadora. Temps orientatiu 75–90 min (120 amb posada en comú).
+    L'alumne copia l'informe final i el lliura; «revelada» indica que ha acabat veient la solució d'un apartat.
+    El botó «Reinicia» de la pestanya 6 esborra el progrés del navegador.</div>
+</main>
+</body>
+</html>

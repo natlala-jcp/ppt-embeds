@@ -1,0 +1,1626 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pràctica 11 · El cas de la febre i de l'arrítmia</title>
+<style>
+:root{
+  --bg:#f3f6fa; --card:#fff; --ink:#152a4a; --muted:#5b6b7c; --line:#d9e1ea;
+  --teal:#0e9488; --teal-d:#0b756c; --teal-l:#e1f3f1;
+  --orange:#e67e22; --purple:#7b5cd6; --green:#27996a; --red:#c8392b;
+  --red-l:#fdecea; --green-l:#e4f4ea; --amber-l:#fff3e0;
+  --radius:16px; --shadow:0 6px 24px rgba(21,42,74,.08);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);line-height:1.5;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif;
+  font-size:clamp(.98rem,.4vw + .9rem,1.08rem);-webkit-font-smoothing:antialiased}
+button{font:inherit}
+.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.top-in{max-width:1120px;margin:0 auto;padding:.45rem clamp(.7rem,2.5vw,1.4rem);display:flex;align-items:center;gap:.6rem 1rem;flex-wrap:wrap}
+.brand{font-weight:700;font-size:clamp(.88rem,1.4vw,1rem);white-space:nowrap;line-height:1.15}
+.brand small{display:block;font-weight:500;color:var(--muted);font-size:.78rem}
+nav.steps{display:flex;gap:.35rem;overflow-x:auto;flex:1 1 auto;min-width:0;padding:.25rem 0;scrollbar-width:thin}
+nav.steps button{white-space:nowrap;border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:.35rem .8rem;font-size:.86rem;cursor:pointer}
+nav.steps button.cur{background:var(--teal);border-color:var(--teal);color:#fff}
+nav.steps button.done{border-color:var(--teal);color:var(--teal-d);background:var(--teal-l)}
+.top-links{display:flex;gap:.4rem}
+.top-links button,.top-links a{background:none;border:1.5px solid var(--line);border-radius:999px;padding:.35rem .8rem;color:var(--ink);cursor:pointer;font-size:.86rem;text-decoration:none;white-space:nowrap}
+#progress{height:5px;background:var(--line)}
+#progress i{display:block;height:100%;width:0;background:var(--teal);transition:width .5s}
+main{max-width:1120px;margin:0 auto;padding:clamp(.8rem,2.5vw,1.6rem) clamp(.7rem,2.5vw,1.4rem) 3rem}
+.step{display:none}
+.step.on{display:block;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.kicker{color:var(--teal-d);font-weight:700;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}
+h1{font-size:clamp(1.6rem,4vw,2.4rem);line-height:1.12;margin:.2rem 0 .6rem}
+h2{font-size:clamp(1.25rem,2.6vw,1.75rem);line-height:1.2;margin:.2rem 0 .8rem}
+h3{font-size:1.1rem;margin:1rem 0 .3rem}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:clamp(.9rem,2.2vw,1.4rem)}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(.8rem,2vw,1.4rem);align-items:start;margin-bottom:1rem}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.viz-svg{width:100%;height:auto;display:block;border-radius:12px}
+.controls{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.7rem}
+.btn{border:0;background:var(--teal);color:#fff;border-radius:999px;padding:.55rem 1.1rem;font-weight:600;cursor:pointer}
+.btn:hover{background:var(--teal-d)}
+.btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.btn.ghost:hover{border-color:var(--teal)}
+.btn.ghost[aria-pressed="true"]{background:var(--teal-l);border-color:var(--teal);color:var(--teal-d)}
+.controls label{font-size:.92rem;color:var(--muted)}
+input[type=range]{flex:1 1 140px;min-width:0;accent-color:var(--teal)}
+.readouts{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.7rem}
+.chip{display:inline-flex;align-items:center;gap:.3rem;border-radius:999px;padding:.25rem .75rem;background:var(--teal-l);color:var(--teal-d);font-weight:600;font-size:.9rem}
+.chip.q{background:#fff;border:1.5px dashed var(--line);color:var(--muted);font-weight:500}
+.chip.hot{background:var(--red-l);color:var(--red)}
+.legend{display:flex;flex-wrap:wrap;gap:.3rem .9rem;margin-top:.5rem;color:var(--muted);font-size:.88rem}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:.3rem;vertical-align:-1px}
+.ctx{margin:0 0 .8rem}
+.task-item{border:1.5px solid var(--line);border-radius:12px;padding:.6rem .8rem;margin:.55rem 0;background:#fff;transition:border-color .2s,background .2s}
+.task-item.ok{border-color:var(--green);background:var(--green-l)}
+.task-item.bad{border-color:var(--red)}
+.task-item.rev{border-color:var(--orange);background:var(--amber-l)}
+.task-main{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem}
+.task-main label{font-weight:600;flex:1 1 100%}
+input[type=text]{font:inherit;width:min(9rem,100%);padding:.4rem .6rem;border:1.5px solid var(--line);border-radius:.6rem;background:#fff;color:var(--ink)}
+.ok input{border-color:var(--green)}.bad input{border-color:var(--red)}.rev input{border-color:var(--orange)}
+input:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--teal)}
+.unit{color:var(--muted);font-size:.9rem}
+.fb{font-weight:700;font-size:.95rem}
+.ok .fb{color:var(--green)}.bad .fb{color:var(--red)}.rev .fb{color:var(--orange)}
+.hint{font-size:.92rem;color:var(--muted);margin-top:.45rem;padding-left:.6rem;border-left:3px solid var(--line)}
+.reveal{margin-top:.45rem;background:none;border:0;color:var(--teal-d);text-decoration:underline;cursor:pointer;padding:0}
+.choice{display:flex;flex-wrap:wrap;gap:.45rem}
+.choice label{border:1.5px solid var(--line);border-radius:999px;padding:.35rem .85rem;cursor:pointer;background:#fff}
+.choice input{position:absolute;opacity:0;pointer-events:none}
+.choice label.sel{border-color:var(--teal);background:var(--teal-l);color:var(--teal-d);font-weight:600}
+.step-foot{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap;margin-top:1rem}
+.score{color:var(--muted);font-size:.92rem}
+details.why{border-radius:12px;border:1.5px solid var(--line);background:#fff;padding:.1rem 1rem;margin-bottom:1rem}
+details.why summary{cursor:pointer;font-weight:700;color:var(--teal-d);padding:.55rem 0}
+details.why p{margin:.2rem 0 .9rem}
+dialog{border:0;border-radius:var(--radius);box-shadow:0 20px 60px rgba(0,0,0,.28);max-width:min(780px,94vw);width:100%;padding:clamp(1rem,3vw,1.6rem);color:var(--ink)}
+dialog::backdrop{background:rgba(21,42,74,.45)}
+dialog h3{margin:.1rem 0 .8rem;font-size:1.25rem}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{border-bottom:1px solid var(--line);padding:.45rem .55rem;text-align:left;vertical-align:top}
+th{background:var(--teal-l);color:var(--teal-d)}
+.formula{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--teal-l);padding:.1rem .35rem;border-radius:5px;font-size:.95em;overflow-wrap:anywhere}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.7rem;margin:.9rem 0}
+.tile{border-radius:12px;padding:.8rem;border:1.5px solid var(--line);background:#fff}
+.tile .big{font-size:clamp(1.5rem,3.5vw,2.1rem);font-weight:800;color:var(--red);line-height:1.1}
+.tile .lbl{color:var(--muted);font-size:.88rem}
+.tile canvas{width:100%;height:64px;display:block}
+.ebar{margin-top:.8rem}
+.ebar-wrap{position:relative;height:22px;border-radius:999px;overflow:hidden;border:1.5px solid var(--line);background:#fff}
+.ebar-wrap i{position:absolute;left:0;top:0;display:block;height:100%;transition:width .6s,left .6s}
+.ebar-wrap .w{background:var(--teal)}.ebar-wrap .q{background:var(--orange)}
+.ebar-legend{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;font-size:.9rem;color:var(--muted);margin-top:.3rem}
+.how{padding-left:1.1rem;margin:.6rem 0 0}
+.how li{margin:.3rem 0}
+.summary{padding-left:1.1rem;margin:.4rem 0 0}
+.summary li{margin:.4rem 0}
+.name-row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-top:1rem}
+.name-row input{flex:1 1 14rem;width:auto}
+.flash{animation:flash .9s ease}
+@keyframes flash{0%{opacity:0;transform:scale(.6)}30%{opacity:1;transform:scale(1.15)}100%{opacity:1;transform:scale(1)}}
+.heat{animation:heat 1.6s ease-in-out infinite alternate}
+@keyframes heat{from{opacity:.25}to{opacity:.9}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="brand">El cas de la febre i de l'arrítmia<small>Pràctica 11 · Energètica de membranes</small></div>
+    <nav class="steps" id="nav" aria-label="Pestanyes"></nav>
+    <div class="top-links">
+      <button type="button" id="open-tools">Caixa d'eines</button>
+      <a href="P11_guia_professor.html" target="_blank" rel="noopener" title="Guia del professor (fitxer extern, amb les solucions)">Guia del professor</a>
+    </div>
+  </div>
+</header>
+<div id="progress" aria-hidden="true"><i></i></div>
+
+<main>
+<!-- ============ 0 · EXEMPLE RESOLT ============ -->
+<section class="step" id="step0">
+  <span class="kicker">Exemple resolt · la bomba energètica</span>
+  <h1>Quant costa mantenir el gradient?</h1>
+  <p class="ctx">Abans dels problemes, fem el càlcul complet <b>pas a pas i sense salts</b> amb la proteïna que paga la homeòstasi de tota cèl·lula animal: la <b>bomba Na⁺/K⁺</b>. Al final tindràs un simulador per jugar amb les variables.</p>
+
+  <div class="card">
+    <h3>Pas 1 · La pregunta i el model</h3>
+    <p>La pregunta que respon aquí — i que repetiràs als problemes següents amb altres bombes i gradients:</p>
+    <p class="ctx"><i>La bomba treu 3 Na⁺ i fica 2 K⁺ contra gradient gastant 1 ATP: quant costa cada transport, quanta energia aporta l'ATP, i quina es perd com a calor?</i></p>
+    <div id="ex-model"></div>
+    <p class="small muted">El model fisiològic: cèl·lula envoltada de líquid extracel·lular salí. Les bombes treballen sempre, i l'ATP els arriba del mitocondri.</p>
+  </div>
+
+  <div class="card">
+    <h3>Pas 2 · L'esquema del model: direcció de transport i estequiometria</h3>
+    <p>Abans de calcular res, dibuixem el model amb <b>tots els participants de la transformació</b>: qui es mou, cap a on, i quantes vegades per cicle.</p>
+    <div id="ex-schema"></div>
+  </div>
+
+  <div class="card">
+    <h3>Pas 3 · El procés exergònic: l'ATP</h3>
+    <p><b>Exergònic</b> = allibera energia (ΔG &lt; 0). Al cicle només n'hi ha un, i és la font de tot:</p>
+    <p class="ctx">ATP + H₂O → ADP + P<sub>i</sub> &nbsp;&nbsp; ΔG<sub>ATP</sub> = <b>−56 kJ/mol</b><br>
+      <span class="small muted">(l'estàndard és −30,5 kJ/mol; a la cèl·lula real, amb molt més ATP que ADP, el valor és més negatiu)</span></p>
+    <p>Estequiometria de l'exergònic: <b>1 ATP hidrolitzat per cicle</b>. Aquest −56 kJ/mol és el pressupost: tot el que faci la bomba ha de cabre-hi.</p>
+  </div>
+
+  <div class="card">
+    <h3>Pas 4 · El procés endergònic: transportar contra gradient</h3>
+    <p><b>Endergònic</b> = requereix energia (ΔG &gt; 0). Moure 1 mol d'ió del compartiment 1 al 2 costa:</p>
+    <p class="ctx">ΔG = RT·ln(c₂/c₁) + z·F·(V₂ − V₁) &nbsp;&nbsp; ← terme <b>químic</b> (gradient de concentració) + terme <b>elèctric</b> (potencial)</p>
+    <p>Amb les dades del model (T = 25 °C → RT = 2,48 kJ/mol, F = 96,5 kC/mol, VM = −70 mV):</p>
+    <ul class="summary">
+      <li><b>1 Na⁺ dins → fora</b>: puja el gradient químic (12 → 145 mM) <i>i</i> l'elèctric (surt cap al potencial més alt).<br>
+        ΔG<sub>Na</sub> = 2,48·ln(145/12) + 96,5·(+0,070) = 6,2 + 6,8 = <b>+12,9 kJ/mol</b></li>
+      <li><b>1 K⁺ fora → dins</b>: puja el gradient químic (4 → 140 mM) però <i>baixa</i> l'elèctric (entra cap al dins negatiu).<br>
+        ΔG<sub>K</sub> = 2,48·ln(140/4) + 96,5·(−0,070) = 8,8 − 6,8 = <b>+2,1 kJ/mol</b></li>
+    </ul>
+    <p>Els dos són endergònics: cap transport no passa sol. La seva suma és la <b>feina de la bomba</b>.</p>
+  </div>
+
+  <div class="card">
+    <h3>Pas 5 · Acoblar exergònic i endergònic</h3>
+    <p>La bomba acobla els dos processos: paga l'endergònic amb l'exergònic. El balanç del cicle sencer:</p>
+    <p class="ctx">W = 3·ΔG<sub>Na</sub> + 2·ΔG<sub>K</sub> = 3·(+12,9) + 2·(+2,1) = <b>+42,9 kJ/mol ATP</b> → aquesta és la feina útil</p>
+    <p class="ctx">ΔG<sub>cicle</sub> = W + ΔG<sub>ATP</sub> = 42,9 + (−56) = <b>−13,1 kJ/mol</b> → negatiu: el cicle acoblat <b>és espontani</b> ✓</p>
+    <p>El que sobra no desapareix: surt com a <b>calor</b> (Q = −13,1 kJ/mol). El rendiment és η = W/56 = <b>76,6 %</b>: la bomba és una màquina eficient que escalfa una mica, com tota màquina real.</p>
+  </div>
+
+  <div class="card">
+    <h3>Pas 6 · Càlcul explícit pas a pas, amb unitats</h3>
+    <ol class="how">
+      <li><b>Constants</b> (T = 25 °C): RT = 8,314 × 298 = 2,48 kJ/mol · RT/F = 25,7 mV · F = 96,5 kC/mol (96.500 C/mol).</li>
+      <li><b>Potencials de Nernst</b>: V<sub>N,Na</sub> = 25,7·ln(145/12) = <b>+64,0 mV</b> · V<sub>N,K</sub> = 25,7·ln(4/140) = <b>−91,3 mV</b>.</li>
+      <li><b>Expulsar 1 mol de Na⁺</b>: ΔG = F·(V<sub>N,Na</sub> − V<sub>M</sub>) = 96,5·(64,0 − (−70))·10⁻³ = 96,5 × 0,134 V = <b>+12,9 kJ/mol</b> (químic +6,2, elèctric +6,8).</li>
+      <li><b>Entrar 1 mol de K⁺</b>: ΔG = F·(V<sub>M</sub> − V<sub>N,K</sub>) = 96,5·(−70 − (−91,3))·10⁻³ = 96,5 × 0,021 V = <b>+2,1 kJ/mol</b> (químic +8,8, elèctric −6,8).</li>
+      <li><b>Cicle sencer</b>: W = 3 × 12,9 + 2 × 2,1 = <b>42,9 kJ/mol ATP</b> · η = 42,9/56 = <b>76,6 %</b> · Q = 42,9 − 56 = <b>−13,1 kJ/mol</b>.</li>
+    </ol>
+    <p class="ctx"><b>Resultat final:</b> per cada ATP, la bomba fa <b>42,9 kJ de treball útil (76,6 %)</b> i perd <b>13,1 kJ com a calor (23,4 %)</b>. Quan els problemes et demanin un valor, escriu sempre la <b>unitat</b> que demana cada apartat i, en les magnituds d'energia, <b>el signe</b> (ΔG negatiu = allibera energia).</p>
+  </div>
+
+  <div class="card">
+    <h3>Simulador: juga amb les variables</h3>
+    <p class="ctx">Mou els lliscadors i mira com canvien tots els termes del càlcul. Proves a fer: què passa si la cèl·lula es despolaritza (VM → −40)? I si puja el K⁺ de fora? <b>Troba les condicions en què la bomba ja no és rendable amb 1 ATP.</b></p>
+    <div id="ex-sim"></div>
+    <div class="readouts" id="ex-ro"></div>
+  </div>
+  <div class="step-foot" data-foot="0"></div>
+</section>
+
+<!-- ============ 1 · SENSE BOMBA ============ -->
+<section class="step" id="step1">
+  <span class="kicker">Problema 1 · l'equilibri sense bomba</span>
+  <h2>Si la bomba s'atura, la cèl·lula es perd</h2>
+  <p class="ctx small" style="margin:.15rem 0 .8rem;color:var(--muted)">Mecànica (igual a tots els problemes): <b>1)</b> explora la simulació — els resultats es dibuixen quan resols; <b>2)</b> resol pas a pas: cada apartada té <b>3 intents</b> (1r error → pista · 2n → pista + botó de solució · 3r → solució revelada). Escriu la unitat demanada i, en energies, el signe.</p>
+  <div class="grid">
+    <div class="card">
+      <div id="cell1"></div>
+      <div class="controls"><button type="button" class="btn" id="cell1-go">▶ Atura la bomba i deixa passar el temps</button></div>
+      <div class="readouts" id="cell1-ro"></div>
+    </div>
+    <div class="card">
+      <p class="ctx">A dins de la cèl·lula hi ha proteïnes carregades que no poden sortir:
+        <b>[A⁻]i = 300 mEq/L</b>. Fora: <b>[Na⁺]e = 460</b>, <b>[K⁺]e = 20</b> i <b>[Cl⁻]e = 480 mM</b>.
+        Sense bomba, els tres ions es mouen lliurement fins a l'equilibri d'electrodifusió (EED).</p>
+      <p class="ctx"><i>Quines concentracions hi haurà a dins? I quin potencial de membrana?</i></p>
+      <div id="tasks-1"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Simulador: juga amb les variables</h3>
+    <p class="ctx small muted">Puja les proteïnes [A⁻]i i mira què passa amb les concentracions, el VM i la diferència osmòtica. Comprova per què una cèl·lula sense bomba sempre acaba inflant-se.</p>
+    <div id="sim1"></div>
+    <div class="readouts" id="sim1-ro"></div>
+  </div>
+  <details class="why"><summary>Per què és clau per a la homeòstasi?</summary>
+    <p>A l'EED, dins de la cèl·lula hi ha uns 1.300 mosmol/L i fora uns 960: l'aigua entra i la
+      cèl·lula s'infla fins a trencar-se. La bomba Na⁺/K⁺ existeix per evitar-ho: treu 3 ions i en
+      posa 2, i així manté baix el Na⁺ interior, el potencial de repòs i el volum.</p>
+  </details>
+  <div class="step-foot" data-foot="1"></div>
+</section>
+
+<!-- ============ 2 · AMB BOMBA ============ -->
+<section class="step" id="step2">
+  <span class="kicker">Problema 2 · la bomba en marxa</span>
+  <h2>Engegem la bomba: torna la calma</h2>
+  <div class="grid">
+    <div class="card">
+      <div id="cell2"></div>
+      <div class="controls"><button type="button" class="btn" id="cell2-go">▶ Engega la bomba</button></div>
+      <div class="readouts" id="cell2-ro"></div>
+    </div>
+    <div class="card">
+      <p class="ctx">Partim de la cèl·lula inflada del problema 1. Ara la bomba treballa i fixa
+        <b>[Na⁺]i = 65 mM</b>; K⁺ i Cl⁻ tornen a l'equilibri amb el nou potencial.</p>
+      <p class="ctx"><i>Quines concentracions hi ha ara a dins, quin és el VM, i quant costa
+        expulsar cada mol de Na⁺?</i></p>
+      <div id="tasks-2"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Simulador: juga amb les variables</h3>
+    <p class="ctx small muted">Baixa el [Na⁺]i que fixa la bomba i observa el VM i el cost de cada expulsió: per què la cèl·lula no pot tenir un Na⁺ interior tan baix com vulgui?</p>
+    <div id="sim2"></div>
+    <div class="readouts" id="sim2-ro"></div>
+  </div>
+  <details class="why"><summary>Per què és clau per a la homeòstasi?</summary>
+    <p>Amb la bomba en marxa el potencial de repòs és −67 mV i el volum torna a la normalitat.
+      La cèl·lula no està en equilibri: està en un <b>estat estacionari</b> que es paga amb ATP.
+      Això és la homeòstasi: un equilibri dinàmic, mantingut amb treball.</p>
+  </details>
+  <div class="step-foot" data-foot="2"></div>
+</section>
+
+<!-- ============ 3 · COST I VERÍ ============ -->
+<section class="step" id="step3">
+  <span class="kicker">Problema 3 · el cost de la bomba i el verí</span>
+  <h2>Quant costa la bomba? I què fa el verí</h2>
+  <div class="grid">
+    <div class="card">
+      <div id="pump"></div>
+      <canvas id="ecg3" class="viz-svg" style="height:70px" aria-label="Electrocardiograma"></canvas>
+      <div class="controls">
+        <button type="button" class="btn ghost" id="pump-digital" aria-pressed="false">Afegeix la tintura de dedalera (foxglove)</button>
+      </div>
+      <div class="readouts" id="pump-ro"></div>
+      <div class="ebar">
+        <div class="ebar-wrap"><i class="w" id="eb-w"></i><i class="q" id="eb-q"></i></div>
+        <div class="ebar-legend"><span>1 ATP = 56 kJ/mol</span><span id="eb-w-l">treball útil W = ?</span><span id="eb-q-l">calor Q = ?</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>a) El cost de la bomba</h3>
+      <p class="ctx">La Na⁺/K⁺-ATPasa treu 3 Na⁺ i entra 2 K⁺ per cada ATP que gasta
+        (ΔG = +56 kJ/mol). Cèl·lula cardíaca: Na⁺ 12/145 mM, K⁺ 140/4 mM (dins/fora), VM = −70 mV.</p>
+      <div id="tasks-3"></div>
+      <h3>b) El verí de la dedalera (foxglove)</h3>
+      <p class="ctx">Mesura en una cèl·lula cardíaca: <b>[K⁺]i = 20·[K⁺]e</b>, <b>[Na⁺]e = 20·[Na⁺]i</b>,
+        <b>VM = −77 mV</b>. La tintura de dedalera bloqueja la bomba (prem el botó de l'esquerra per veure-ho).</p>
+      <div id="tasks-3b"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Simulador: juga amb les variables</h3>
+    <p class="ctx small muted">Les eines de l'exemple resolt, aquí: comprova-hi el càlcul del cost i prova condicions extremes (despolarització, K⁺ exterior alt). Troba quan la bomba deixa de ser rendable amb 1 ATP.</p>
+    <div id="sim3"></div>
+    <div class="readouts" id="sim3-ro"></div>
+  </div>
+  <details class="why"><summary>Per què és clau per a la homeòstasi?</summary>
+    <p>La dedalera (digital, foxglove) inhibeix la bomba: el Na⁺ s'acumula dins, l'intercanviador Na⁺/Ca²⁺ perd
+      força i el Ca²⁺ intracel·lular puja. El cor se salta el compàs: <b>extrasístoles</b>.
+      A dosis baixes és medicament; a doses altes, verí.</p>
+  </details>
+  <div class="step-foot" data-foot="3"></div>
+</section>
+
+<!-- ============ 4 · LA CALDERA ============ -->
+<section class="step" id="step4">
+  <span class="kicker">Problema 4 · el mitocondri: la caldera</span>
+  <h2>La febre: la caldera del mitocondri</h2>
+  <div class="grid">
+    <div class="card">
+      <div id="mito"></div>
+      <div class="controls">
+        <button type="button" class="btn ghost" id="mito-dnp" aria-pressed="false">Afegeix el desacoplador (càpsules)</button>
+      </div>
+      <div class="readouts" id="mito-ro"></div>
+    </div>
+    <div class="card">
+      <p class="ctx">Als mitocondris del seu múscul: <b>pHi = 7,8</b> (matriu), <b>pHe = 7,3</b>,
+        <b>VM = −189,2 mV</b>. Per cada ATP, l'ATP-sintasa deixa entrar <b>3 H⁺</b>;
+        fer 1 ATP costa <b>+56 kJ/mol</b>.</p>
+      <p class="ctx"><i>Quanta energia allibera cada protó que entra? N'hi ha prou per fer ATP?
+        I quant sobra com a calor?</i></p>
+      <div id="tasks-4"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Simulador: juga amb les variables</h3>
+    <p class="ctx small muted">Baixa el pH exterior o despolaritza el mitocondri (VM → −140 mV): quan deixa de ser rendable fabricar ATP? Troba la frontera (Q = 0) i compara-la amb els valors de la pacient.</p>
+    <div id="sim4"></div>
+    <div class="readouts" id="sim4-ro"></div>
+  </div>
+  <details class="why"><summary>Per què és clau per a la homeòstasi?</summary>
+    <p>Les càpsules contenien un <b>desacoplador</b> (tipus DNP): deixa passar els H⁺ sense passar
+      per l'ATP-sintasa. Els ~63 kJ de cada ATP es converteixen en calor → 39,6 °C. I falta l'ATP:
+      feblesa muscular. El mateix gradient de protons que fa ATP pot escalfar: tot depèn de per on tornen els H⁺.</p>
+  </details>
+  <div class="step-foot" data-foot="4"></div>
+</section>
+
+<!-- ============ 5 · COTRANSPORT ============ -->
+<section class="step" id="step5">
+  <span class="kicker">Problema 5 · el cotransport SGLT</span>
+  <h2>El mateix principi, treballant per tu</h2>
+  <div class="grid">
+    <div class="card">
+      <div id="sglt"></div>
+      <div class="readouts" id="sglt-ro"></div>
+    </div>
+    <div class="card">
+      <p class="ctx">No tots els gradients són per protegir la cèl·lula: la cèl·lula també <b>aprofita</b> la feina de la bomba per portar coses en contra de gradient. A l'intestí, el cotransportador <b>SGLT</b> fica glucosa dins de l'enteròcit arrossegada per l'entrada de <b>2 Na⁺</b> a favor del seu gradient: VM = −40 mV, [Na⁺] 12/120 mM (dins/fora), [glucosa]e = 4 mM. Després la glucosa surt cap a la sang per difusió facilitada: així el sucre del dinar arriba a la sang.</p>
+      <p class="ctx"><i>Quanta energia aporta l'entrada dels 2 Na⁺? Fins a quina concentració pot pujar la glucosa a dins?</i></p>
+      <div id="tasks-5"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Simulador: juga amb les variables</h3>
+    <p class="ctx small muted">Prova un Na⁺ exterior més baix o un VM menys negatiu: quan el gradient de Na⁺ deixa de bastar? Quanta glucosa pot arribar a acumular l'enteròcit?</p>
+    <div id="sim5"></div>
+    <div class="readouts" id="sim5-ro"></div>
+  </div>
+  <details class="why"><summary>Per què és clau per a la homeòstasi?</summary>
+    <p>El sèrum oral de rehidratació funciona perquè la glucosa entra «a gratis» amb el Na⁺:
+      el gradient el paga la bomba Na⁺/K⁺. Els ~9 M són el límit teòric (equilibri): a la realitat el flux
+      i l'osmosi el limiten molt abans. Un cotransportador és un segon tipus d'acoblament: l'endergònic
+      (pujar la glucosa) el paga l'exergònic (baixar el Na⁺), i el gradient del Na⁺, al seu torn, el paga l'ATP de la bomba.</p>
+  </details>
+  <div class="step-foot" data-foot="5"></div>
+</section>
+
+<!-- ============ 6 · EL CAS FINAL ============ -->
+<section class="step" id="step6">
+  <span class="kicker">El cas final</span>
+  <h2>Veredicte: què li passa a la pacient?</h2>
+  <p class="ctx">Els cinc problemes t'han donat tota la mecànica. Ara, el cas que ho lliga tot: amb les eines que ja tens, emet el veredicte i lliura l'informe.</p>
+  <div class="grid">
+    <div class="card">
+      <p><b>Dona de 34 anys.</b> Arriba a urgències desfeta després de córrer. Fa tres dies que pren
+        «pastilles per cremar greix» comprades per internet. Al seu armari hi ha dos flascons:
+        un pot de <b>càpsules</b> i un de <b>tintura de dedalera (foxglove tincture)</b>.</p>
+      <div class="tiles">
+        <div class="tile"><div class="big">39,6 °C</div><div class="lbl">febre alta</div></div>
+        <div class="tile"><canvas id="ecg0" aria-label="Electrocardiograma amb extrasístoles"></canvas><div class="lbl">extrasístoles: el cor se salta el compàs</div></div>
+        <div class="tile"><div class="big" style="color:var(--ink)">↓ ATP</div><div class="lbl">feblesa muscular</div></div>
+      </div>
+      <p><b>La missió.</b> Respon les tres preguntes amb el mecanisme molecular — no val «és la lletxa del producte»: val <b>quina bomba o gradient falla i quina energia es desvia</b>.</p>
+      <div id="tasks-6"></div>
+      <div class="name-row">
+        <label for="name">Nom i cognoms</label>
+        <input type="text" id="name" autocomplete="name" placeholder="Escriu el teu nom">
+        <button type="button" class="btn" id="copy-report">Copia l'informe</button>
+        <button type="button" class="btn ghost" id="reset-all">Reinicia</button>
+      </div>
+      <p class="score" id="report-msg" aria-live="polite"></p>
+      <textarea id="report-text" hidden readonly aria-label="Informe per copiar" style="width:100%;min-height:14rem;font:inherit;font-size:.9rem;padding:.6rem;border:1.5px solid var(--line);border-radius:.6rem"></textarea>
+    </div>
+    <div class="card">
+      <h3>La homeòstasi en 4 línies</h3>
+      <ol class="summary">
+        <li><b>Bomba → gradients</b> de Na⁺ i K⁺ → potencial de repòs i volum estables.</li>
+        <li>Els gradients són el <b>combustible</b> dels cotransportadors (glucosa) i dels intercanviadors (Na⁺/Ca²⁺).</li>
+        <li><b>Mitocondri → ATP</b>; si els H⁺ se salten l'ATP-sintasa, tot es torna calor.</li>
+        <li>Un verí no fa «cosa estranya»: <b>desvia una reacció que ja costava energia</b>.</li>
+      </ol>
+      <h3>Com ha anat el laboratori</h3>
+      <ul class="how">
+        <li>Exemple resolt: la bomba Na⁺/K⁺, calculada pas a pas i amb simulador de lliscadors.</li>
+        <li>Problemes 1–5: mateixa mecànica (simulació → pas a pas, màxim 3 intents per apartat amb pista i solució).</li>
+        <li>Els resultats s'escriuen amb la <b>unitat</b> demanada i, en energies, amb el <b>signe</b> (coma o punt, dues maneres valen).</li>
+        <li>El progrés es desa en aquest navegador; l'informe indica encerts, intents i si has usat solucions.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Simulador: repàs lliure</h3>
+    <p class="ctx small muted">Prova-hi les condicions que sospites per a la pacient (p. ex. el Na⁺ interior pujant per una bomba bloquejada) i observa el cost de cada cicle i el rendiment.</p>
+    <div id="sim6"></div>
+    <div class="readouts" id="sim6-ro"></div>
+  </div>
+  <div class="step-foot" data-foot="6"></div>
+</section>
+</main>
+
+<dialog id="tools">
+  <form method="dialog"><button class="btn ghost" style="float:right">Tanca</button></form>
+  <h3>Caixa d'eines</h3>
+  <ul>
+    <li>Energia per portar 1 mol d'ió de fora a dins: <span class="formula">ΔG = RT·ln(c<sub>i</sub>/c<sub>e</sub>) + z·F·VM</span></li>
+    <li>Potencial de Nernst: <span class="formula">V<sub>N</sub> = (RT/zF)·ln(c<sub>e</sub>/c<sub>i</sub>)</span>.
+      Equilibri (EED) ⟺ <span class="formula">V<sub>M</sub> = V<sub>N</sub></span></li>
+    <li>Expulsar un catió (dins → fora): <span class="formula">ΔG = F·(V<sub>N</sub> − V<sub>M</sub>)</span></li>
+    <li>Bomba: <span class="formula">W = 3·ΔG<sub>Na</sub>(int→ext) + 2·ΔG<sub>K</sub>(ext→int)</span>;
+      acoblament: <span class="formula">Q = W + ΔG<sub>ATP</sub></span>, amb <span class="formula">ΔG<sub>ATP</sub> = −56 kJ/mol</span></li>
+    <li>Protons: <span class="formula">ΔG<sub>H</sub> = RT·ln([H⁺]<sub>i</sub>/[H⁺]<sub>e</sub>) + F·VM = 2,3·RT·(pHe − pHi) + F·VM</span></li>
+    <li>Cotransport a l'equilibri: <span class="formula">RT·ln([gluc]<sub>i</sub>/[gluc]<sub>e</sub>) + ΔG(2 Na⁺) = 0</span></li>
+  </ul>
+  <p><b>Constants (T = 25 °C):</b> R = 8,314 J·mol⁻¹·K⁻¹ · F = 96.500 C/mol · T = 298 K
+    → RT = 2,48 kJ/mol · RT/F = 25,7 mV · ln 10 = 2,303 · VM = V<sub>i</sub> − V<sub>e</sub></p>
+</dialog>
+
+<script>
+'use strict';
+/* ============ utilitats ============ */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NS = 'http://www.w3.org/2000/svg';
+function svgEl(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function txt(parent, x, y, str, attrs) {
+  const t = svgEl('text', Object.assign({ x, y, 'font-size': 11, fill: '#152a4a' }, attrs || {}), parent);
+  t.textContent = str;
+  return t;
+}
+const easeIO = t => (t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+const lerp = (a, b, k) => a + (b - a) * k;
+function tween(dur, step, done) {
+  if (RM || dur <= 0) { step(1); if (done) done(); return { cancel() {} }; }
+  const t0 = performance.now(); let raf = 0, dead = false;
+  const frame = now => {
+    if (dead) return;
+    const k = Math.min(1, (now - t0) / dur);
+    step(easeIO(k));
+    if (k < 1) raf = requestAnimationFrame(frame); else if (done) done();
+  };
+  raf = requestAnimationFrame(frame);
+  return { cancel() { dead = true; cancelAnimationFrame(raf); } };
+}
+function rng(seed) { let s = (seed >>> 0) || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function fmt(v, d = 1) {
+  const parts = Math.abs(v).toFixed(d).split('.');
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return (v < 0 ? '−' : '') + parts.join(',');
+}
+function polyAt(pts, k) {
+  let L = 0; const seg = [];
+  for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); L += l; }
+  let target = k * L;
+  for (let i = 0; i < seg.length; i++) {
+    if (target <= seg[i] || i === seg.length - 1) {
+      const f = seg[i] ? target / seg[i] : 1;
+      return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f];
+    }
+    target -= seg[i];
+  }
+  return pts[pts.length - 1];
+}
+const stripTags = s => String(s).replace(/<[^>]+>/g, '');
+
+
+/* ============ física del cas (T = 25 °C, F = 96.500 C/mol, convencions del curs) ============ */
+const R = 8.314, F = 96500, T = 298;
+const RT_J = R * T, RT_kJ = RT_J / 1000, RT_mV = RT_J / F * 1000;
+const nernst = (ce, ci, z = 1) => RT_mV / z * Math.log(ce / ci);
+const mV2kJ = mv => F * mv / 1e6;                      // 1 mol d'ions monovalents a través d'una ddp (mV) → kJ/mol
+const DG_ATP = 56; // kJ/mol que costa fer 1 ATP
+
+/* EED de Donnan amb canals oberts: [Na]i = Na_e/q, [K]i = K_e/q, [Cl]i = q·Cl_e; electroneutralitat → q² + (A/Cl_e)q − (Na_e+K_e)/Cl_e = 0 */
+function donnanOpen(A, NaE, KE, ClE) {
+  const q = (-A + Math.sqrt(A * A + 4 * ClE * (NaE + KE))) / (2 * ClE);
+  const Cl_i = q * ClE, Na_i = NaE / q, K_i = KE / q;
+  return { q, Cl_i, Na_i, K_i, VM: nernst(ClE, Cl_i, -1), osmE: NaE + KE + ClE, osmI: Na_i + K_i + Cl_i + A };
+}
+/* Bomba que fixa [Na]i; K i Cl en EED: K_e q² + (Na_i − A) q − Cl_e = 0 */
+function donnanPump(NaI, A, NaE, KE, ClE) {
+  const q = (-(NaI - A) + Math.sqrt((NaI - A) ** 2 + 4 * KE * ClE)) / (2 * KE);
+  const K_i = q * KE, Cl_i = ClE / q, VM = nernst(KE, K_i);
+  return { q, K_i, Cl_i, VM, VN_Na: nernst(NaE, NaI), W_Na: RT_kJ * Math.log(NaE / NaI) + F * (-VM / 1000) / 1000 };
+}
+
+function computeKey() {
+  const k = {};
+  /* Acte 1 — Donnan: [A-]i = 300, bany Na 460 / K 20 / Cl 480 */
+  const A = 300, NaE = 460, KE = 20, ClE = 480;
+  const d1 = donnanOpen(A, NaE, KE, ClE);
+  k.q1 = d1.q; k.Cl_i1 = d1.Cl_i; k.Na_i1 = d1.Na_i; k.K_i1 = d1.K_i; k.VM1 = d1.VM;
+  k.osmE = d1.osmE; k.osmI = d1.osmI;
+  /* Acte 2 — bomba que fixa [Na]i = 65; K i Cl en EED */
+  k.Na_i2 = 65;
+  const d2 = donnanPump(k.Na_i2, A, NaE, KE, ClE);
+  k.K_i2 = d2.K_i; k.Cl_i2 = d2.Cl_i; k.VM2 = d2.VM; k.VN_Na2 = d2.VN_Na;
+  k.W2_chem = RT_kJ * Math.log(NaE / k.Na_i2); k.W2_elec = F * (-k.VM2 / 1000) / 1000; k.W2 = k.W2_chem + k.W2_elec;
+  /* Acte 3a — cost de la bomba (Na 12/145, K 140/4, VM -70): desglossament químic/elèctric per a l'exemple resolt */
+  const VM3 = -70;
+  k.VN_Na3 = nernst(145, 12); k.VN_K3 = nernst(4, 140);
+  k.dG_Na3_chem = RT_kJ * Math.log(145 / 12); k.dG_Na3_elec = mV2kJ(-VM3);
+  k.dG_K3_chem = RT_kJ * Math.log(140 / 4); k.dG_K3_elec = mV2kJ(VM3);
+  k.dG_Na3 = mV2kJ(k.VN_Na3 - VM3); k.dG_K3 = mV2kJ(VM3 - k.VN_K3);
+  k.W3 = 3 * k.dG_Na3 + 2 * k.dG_K3; k.eff3 = k.W3 / DG_ATP * 100; k.Q3 = k.W3 - DG_ATP;
+  /* Acte 3b — verí (K_i = 20 K_e, Na_e = 20 Na_i, VM -77) */
+  k.VM4 = -77; k.VN_K4 = nernst(1, 20); k.VN_Na4 = nernst(20, 1); k.Wmin4 = mV2kJ(k.VN_Na4 - k.VM4);
+  /* Acte 4 — protons (pHi 7,8, pHe 7,3, VM -189,2) */
+  const pHi = 7.8, pHe = 7.3, VM7 = -189.2;
+  k.dG_H_chem = RT_kJ * Math.log(10 ** (pHe - pHi)); k.dG_H_elec = mV2kJ(VM7); k.dG_H = k.dG_H_chem + k.dG_H_elec;
+  k.E3H = 3 * k.dG_H; k.Q4 = k.E3H + DG_ATP;
+  /* Acte 5 — SGLT (2 Na + glucosa, VM -40, Na 12/120, glucosa e 4 mM) */
+  k.dG_Na = RT_kJ * Math.log(12 / 120) + F * (-0.040) / 1000; k.dG_2Na = 2 * k.dG_Na;
+  k.Gmax = 4 * Math.exp(-k.dG_2Na / RT_kJ);
+  return k;
+}
+const KEY = computeKey();
+
+
+/* ============ tasques: cada resposta es comprova contra KEY amb una tolerància ============ */
+/* abs: s'admet el valor sense signe (es recorda el signe correcte) · ranges: intervals acceptats · alt: valors alternatius */
+const TASKS = [
+  /* Problema 1 — la cèl·lula sense bomba (EED de Donnan) */
+  { step: 1, id: 'cl1', label: 'Concentració de Cl⁻ dins, [Cl⁻]i', unit: 'mM', get: k => k.Cl_i1, tol: 3, dec: 1,
+    hints: ["A l'EED els tres ions comparteixen VM = VN. Com que Na⁺ i K⁺ són cations i Cl⁻ és un anió, si [Cl⁻]i = q·[Cl⁻]e aleshores [Na⁺]i = [Na⁺]e/q i [K⁺]i = [K⁺]e/q (mateix q).",
+      "Electroneutralitat a dins: [Na⁺]i + [K⁺]i = [Cl⁻]i + [A⁻]i → 460/q + 20/q = 480q + 300. Multiplica per q: 480q² + 300q − 480 = 0.",
+      "q = (−300 + √(300² + 4·480·480)) / 960 = 0,735 → [Cl⁻]i = 0,735·480."] },
+  { step: 1, id: 'na1', label: 'Concentració de Na⁺ dins, [Na⁺]i', unit: 'mM', get: k => k.Na_i1, tol: 4, dec: 0,
+    hints: ["[Na⁺]i = [Na⁺]e / q, amb q = [Cl⁻]i / [Cl⁻]e (l'has calculat abans).", "q = 352,9/480 = 0,735 → 460/0,735."] },
+  { step: 1, id: 'k1', label: 'Concentració de K⁺ dins, [K⁺]i', unit: 'mM', get: k => k.K_i1, tol: 0.8, dec: 1,
+    hints: ["[K⁺]i = [K⁺]e / q, amb el mateix q.", "20/0,735."] },
+  { step: 1, id: 'vm1', label: 'Potencial de membrana a l\'EED, VM (signe: dins negatiu)', unit: 'mV', get: k => k.VM1, tol: 1, dec: 1,
+    hints: ["VM = VN de qualsevol ió. Per al Cl⁻ (z = −1): VM = −(RT/F)·ln([Cl⁻]e/[Cl⁻]i) = +25,7·ln([Cl⁻]i/[Cl⁻]e).", "VM = 25,7·ln(352,9/480) = 25,7·(−0,308). Compte amb el signe: dins negatiu."] },
+  /* Problema 2 — la bomba en marxa */
+  { step: 2, id: 'k2', label: 'Concentració de K⁺ dins, [K⁺]i', unit: 'mM', get: k => k.K_i2, tol: 4, dec: 1,
+    hints: ["Ara el Na⁺ no està en equilibri (la bomba el fixa en 65). K⁺ i Cl⁻ sí: [K⁺]i = q·[K⁺]e i [Cl⁻]i = [Cl⁻]e/q, i l'electroneutralitat a dins: 65 + 20q = 480/q + 300.",
+      "Multiplica per q: 20q² − 235q − 480 = 0 → q = (235 + √(235² + 4·20·480)) / 40 = 13,5 → [K⁺]i = 20·13,5."] },
+  { step: 2, id: 'cl2', label: 'Concentració de Cl⁻ dins, [Cl⁻]i', unit: 'mM', get: k => k.Cl_i2, tol: 1.5, dec: 1,
+    hints: ["[Cl⁻]i = [Cl⁻]e / q, amb el q de l'apartat anterior.", "480/13,5."] },
+  { step: 2, id: 'vm2', label: 'Potencial de membrana, VM (signe: dins negatiu)', unit: 'mV', get: k => k.VM2, tol: 1.5, dec: 1,
+    hints: ["VM = VN,K = (RT/F)·ln([K⁺]e/[K⁺]i).", "25,7·ln(20/270,5) = 25,7·(−2,60)."] },
+  { step: 2, id: 'w2', label: 'Treball per expulsar 1 mol de Na⁺, dins → fora (positiu: cal aportar energia)', unit: 'kJ/mol', get: k => k.W2, tol: 0.4, dec: 1,
+    hints: ["ΔG(int→ext) = RT·ln([Na⁺]e/[Na⁺]i) + zF·(Ve − Vi). Compte: Ve − Vi = −VM = +67 mV (sortint, el catió va cap a un potencial més alt: cal energia).",
+      "2,48·ln(460/65) + 96,5·0,0669 = 4,85 + 6,45."] },
+  /* Problema 3 — el cost de la bomba i el verí */
+  { step: 3, id: 'w3', label: 'Treball útil de la bomba per cicle, W (3 Na⁺ + 2 K⁺)', unit: 'kJ/mol ATP', get: k => k.W3, tol: 0.6, dec: 1,
+    hints: ["Primer els potencials de Nernst: VN,Na = 25,7·ln(145/12) = +64,0 mV i VN,K = 25,7·ln(4/140) = −91,3 mV.",
+      "Expulsar Na⁺: F·(VN,Na − VM) = 96,5·(64,0 + 70)·10⁻³ = 12,9 kJ/mol. Entrar K⁺: F·(VM − VN,K) = 2,1 kJ/mol. W = 3·12,9 + 2·2,1."] },
+  { step: 3, id: 'eff3', label: 'Rendiment de la bomba, η = W/56', unit: '%', get: k => k.eff3, tol: 1.5, dec: 1,
+    hints: ["Rendiment = W / 56 kJ · 100."] },
+  { step: 3, id: 'q3', label: 'Calor dissipada per cicle, Q = W + ΔG(ATP) (escriu el signe)', unit: 'kJ/mol ATP', get: k => k.Q3, tol: 0.6, dec: 1, abs: true,
+    hints: ["Q = W + ΔG(ATP) = W − 56. Surt negatiu: és l'energia que es perd com a calor.", "42,9 − 56."] },
+  { step: 3, id: 'ion4', label: 'Amb el verí ([K⁺]i = 20·[K⁺]e): quin ió encara necessita la bomba (no és a l\'equilibri)?', choice: ['Na⁺', 'K⁺', 'Els dos'], correct: 0,
+    hints: ["Calcula VN,K = 25,7·ln(1/20) i VN,Na = 25,7·ln(20) i compara'ls amb VM = −77 mV. L'ió en equilibri és el que té VN = VM."] },
+  { step: 3, id: 'wmin4', label: 'Energia mínima per expulsar 1 mol de Na⁺ amb el verí', unit: 'kJ/mol', get: k => k.Wmin4, tol: 0.4, dec: 1,
+    hints: ["Per al Na⁺ (l'únic fora d'equilibri): VN,Na = 25,7·ln(20) = +76,9 mV.", "W mínim = F·(VN,Na − VM) = 96,5·(76,9 + 77)·10⁻³."] },
+  /* Problema 4 — el mitocondri: la caldera */
+  { step: 4, id: 'dgh', label: 'ΔG quan entra 1 mol de H⁺, fora → dins (escriu el signe)', unit: 'kJ/mol', get: k => k.dG_H, tol: 0.4, dec: 1, abs: true,
+    hints: ["ΔG_H = RT·ln([H⁺]i/[H⁺]e) + F·VM, amb [H⁺] = 10^(−pH) → ln([H⁺]i/[H⁺]e) = −2,303·(pHi − pHe) = 2,303·(pHe − pHi).",
+      "2,48·(−1,151) + 96,5·(−0,1892) = −2,85 − 18,26."] },
+  { step: 4, id: 'e3h', label: 'Energia que aporten els 3 H⁺ de l\'ATP-sintasa (negatiu: allibera energia)', unit: 'kJ/mol ATP', get: k => k.E3H, tol: 0.8, dec: 1, abs: true,
+    hints: ["L'ATP-sintasa deixa entrar 3 H⁺ per cada ATP: multiplica per 3."] },
+  { step: 4, id: 'q4', label: 'Calor dissipada per fabricar 1 ATP, Q = 3·ΔG_H + 56 (escriu el signe)', unit: 'kJ/mol ATP', get: k => k.Q4, tol: 0.4, dec: 1, abs: true,
+    hints: ["Q = (energia dels 3 H⁺) + ΔG(ATP) = 3·ΔG_H + 56.", "−63,3 + 56."] },
+  /* Problema 5 — el cotransport SGLT */
+  { step: 5, id: 'dg2na', label: 'ΔG de l\'entrada dels 2 Na⁺ (negatiu: a favor del gradient)', unit: 'kJ/mol', get: k => k.dG_2Na, tol: 0.3, dec: 1, abs: true,
+    hints: ["Cada Na⁺: ΔG = RT·ln(12/120) + F·VM = 2,48·(−2,303) + 96,5·(−0,040) = −5,71 − 3,86.", "Multiplica per 2."] },
+  { step: 5, id: 'gmax', label: 'Màxima [glucosa] possible dins a l\'equilibri (límit teòric)', unit: 'mM (o M)', get: k => k.Gmax, tol: 0, dec: 0, ranges: [[8800, 9300], [8.8, 9.3]],
+    hints: ["A l'equilibri l'energia total és 0: RT·ln([gluc]i/[gluc]e) + ΔG(2 Na⁺) = 0 → ln([gluc]i/4) = 19,1/2,48 = 7,72.",
+      "[gluc]i = 4·e^7,72 ≈ 4·2.255. És un límit teòric: a la realitat el flux i l'osmosi el limiten molt abans."] },
+  /* El cas final — veredicte */
+  { step: 6, id: 'v1', label: 'La febre (39,6 °C) l\'explica…', choice: ['Les càpsules: desacoblador del mitocondri', 'La tintura de dedalera', 'Cap dels dos'], correct: 0,
+    hints: ["Torna al problema 4: què passa amb l'energia del gradient de protons si els H⁺ no passen per l'ATP-sintasa?"] },
+  { step: 6, id: 'v2', label: 'L\'arrítmia (extrasístoles) l\'explica…', choice: ['Les càpsules', 'La tintura de dedalera (foxglove tincture): bloqueja la bomba', 'Cap dels dos'], correct: 1,
+    hints: ["Problema 3: què passa amb el Na⁺ i el Ca²⁺ intracel·lular quan la bomba s'atura?"] },
+  { step: 6, id: 'v3', label: 'Si la bomba s\'atura del tot, la cèl·lula…', choice: ['S\'infla (entra aigua) i acaba lisant-se', 'S\'arruga (perd aigua)', 'No canvia: tot és en equilibri'], correct: 0,
+    hints: ["Problema 1: compara els mosmol/L de dins i de fora a l'equilibri d'electrodifusió."] },
+];
+const STEP_TITLES = { 1: 'Problema 1 · Sense bomba', 2: 'Problema 2 · Amb bomba', 3: 'Problema 3 · Cost i verí', 4: 'Problema 4 · La caldera', 5: 'Problema 5 · El cotransport', 6: 'El cas final' };
+const NAV_LABELS = ['Exemple resolt', 'Sense bomba', 'Amb bomba', 'Cost i verí', 'La caldera', 'Cotransport', 'El cas final'];
+
+
+/* ============ estat, comprovació i renderitzat de les tasques ============ */
+const STORE = 'p11-cas-v1';
+const state = { answers: {}, tries: {}, ok: {}, revealed: {}, step: 0, name: '' };
+function loadState() {
+  try { const s = JSON.parse(localStorage.getItem(STORE) || 'null'); if (s && typeof s === 'object') Object.assign(state, s); } catch (e) { /* sense emmagatzematge */ }
+}
+function saveState() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* mode privat */ } }
+
+/* Accepta coma o punt decimal, separador de milers, signe i unitats. "9.022" pot ser 9.022 M o 9.022 mM: retorna tots dos. */
+function parseCandidates(raw) {
+  let s = String(raw || '').trim().replace(/\s+/g, '').replace(/[−–—]/g, '-').replace(/[′'"´`]/g, '');
+  if (!s) return [];
+  let mul = 1;
+  if (/M$/.test(s) && !/[a-zA-Z]M$/.test(s)) { mul = 1000; s = s.slice(0, -1); }   // "9 M" → 9.000 mM
+  let sign = 1;
+  if (s[0] === '-') { sign = -1; s = s.slice(1); } else if (s[0] === '+') s = s.slice(1);
+  s = s.replace(/[^\d.,].*$/, '');                                                   // treu unitats finals (mM, mV, kJ/mol…)
+  if (!/^\d[\d.,]*$/.test(s)) return [];
+  const out = new Set(); const add = v => { if (isFinite(v)) out.add(sign * mul * v); };
+  const hasC = s.includes(','), hasD = s.includes('.');
+  if (hasC && hasD) {                                                               // 1.234,5 o 1,234.5
+    const dec = s.lastIndexOf(',') > s.lastIndexOf('.') ? ',' : '.', other = dec === ',' ? '.' : ',';
+    add(parseFloat(s.split(other).join('').replace(dec, '.')));
+  } else if (hasC) {
+    const p = s.split(',');
+    if (p.length === 2 && p[1].length === 3) { add(parseFloat(s.replace(',', '.'))); add(parseFloat(s.replace(/,/g, ''))); }
+    else add(parseFloat(s.replace(/,/g, '.')));
+  } else if (hasD) {
+    const p = s.split('.');
+    if (p.length === 2 && p[1].length === 3) { add(parseFloat(s)); add(parseFloat(s.replace(/\./g, ''))); }
+    else add(parseFloat(s));
+  } else add(parseFloat(s));
+  return [...out];
+}
+function accepts(v, t) {
+  if (t.ranges) return t.ranges.some(r => v >= r[0] && v <= r[1]);
+  const target = t.get(KEY);
+  if (Math.abs(v - target) <= t.tol) return true;
+  if (t.abs && Math.abs(Math.abs(v) - Math.abs(target)) <= t.tol) return true;
+  if (t.alt && t.alt.some(a => Math.abs(v - a) <= 0.01)) return true;
+  return false;
+}
+
+const listeners = [];
+const onStatus = f => listeners.push(f);
+function emitStatus() { listeners.forEach(f => f()); updateProgress(); }
+function statusOf(t) { if (state.revealed[t.id]) return 'rev'; if (state.ok[t.id]) return 'ok'; return state.tries[t.id] ? 'bad' : ''; }
+function isSolved(id) { return !!state.ok[id] || !!state.revealed[id]; }
+const signNote = t => !!t.abs && t.get(KEY) < 0 && (parseCandidates(state.answers[t.id])[0] || 0) > 0;
+
+function renderTasks(hostId, ids) {
+  const host = document.getElementById(hostId); if (!host) return;
+  TASKS.filter(t => ids.includes(t.id)).forEach(t => {
+    const item = document.createElement('div'); item.className = 'task-item'; item.id = 'task-' + t.id;
+    if (t.choice) {
+      item.innerHTML = `<div class="task-main"><label>${t.label}</label><div class="choice" role="radiogroup" aria-label="${stripTags(t.label)}">` +
+        t.choice.map((o, i) => `<label><input type="radio" name="${t.id}" value="${i}"><span>${o}</span></label>`).join('') +
+        `</div><span class="fb" aria-live="polite"></span></div><div class="hint" hidden></div>`;
+      const labels = item.querySelectorAll('.choice label');
+      labels.forEach((l, i) => {
+        l.addEventListener('click', () => { labels.forEach(x => x.classList.remove('sel')); l.classList.add('sel'); });
+        l.querySelector('input').addEventListener('change', ev => check(t, ev.target.value));
+      });
+    } else {
+      item.innerHTML = `<div class="task-main"><label for="in-${t.id}">${t.label}</label>` +
+        `<input type="text" id="in-${t.id}" autocomplete="off" spellcheck="false" aria-label="${stripTags(t.label)} (${t.unit})">` +
+        `<span class="unit">${t.unit}</span><span class="fb" aria-live="polite"></span></div><div class="hint" hidden></div>`;
+      const inp = item.querySelector('input');
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); check(t, inp.value); } });
+      inp.addEventListener('blur', () => { if (inp.value.trim() && !isSolved(t.id)) check(t, inp.value); });
+    }
+    host.appendChild(item);
+    if (t.choice) { const i = +state.answers[t.id]; if (state.answers[t.id] !== undefined && t.choice[i]) { const r = item.querySelector(`input[value="${i}"]`); r.checked = true; r.closest('label').classList.add('sel'); } }
+    else if (state.answers[t.id] !== undefined) item.querySelector('input').value = state.answers[t.id];
+    refresh(t);
+  });
+}
+
+function showHint(t, item) {
+  const hint = item.querySelector('.hint'); const tries = state.tries[t.id] || 0;
+  if (tries >= 1 && t.hints && t.hints.length) { hint.hidden = false; hint.textContent = `Pista ${Math.min(tries, t.hints.length)}/${t.hints.length}: ` + t.hints[Math.min(tries - 1, t.hints.length - 1)]; }
+  else hint.hidden = true;
+  const old = item.querySelector('.reveal'); if (old) old.remove();
+  if (tries >= 2 && !state.revealed[t.id]) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'reveal'; b.textContent = 'Mostra la solució';
+    b.addEventListener('click', () => reveal(t)); hint.after(b);
+  }
+}
+function refresh(t) {
+  const item = document.getElementById('task-' + t.id); if (!item) return;
+  const st = statusOf(t);
+  item.classList.remove('ok', 'bad', 'rev');
+  const fb = item.querySelector('.fb'), hint = item.querySelector('.hint');
+  if (st === 'ok') { item.classList.add('ok'); fb.textContent = signNote(t) ? '✓ Correcte (compta el signe: és energia alliberada)' : '✓ Correcte'; hint.hidden = true; const r = item.querySelector('.reveal'); if (r) r.remove(); }
+  else if (st === 'rev') { item.classList.add('rev'); fb.textContent = 'Solució: ' + (t.choice ? t.choice[t.correct] : fmt(t.get(KEY), t.dec) + ' ' + t.unit); hint.hidden = true; const r = item.querySelector('.reveal'); if (r) r.remove(); }
+  else if (st === 'bad') { item.classList.add('bad'); fb.textContent = `✗ Encara no (intent ${state.tries[t.id] || 1} de 3)`; showHint(t, item); }
+  else { fb.textContent = ''; hint.hidden = true; const r = item.querySelector('.reveal'); if (r) r.remove(); }
+}
+function check(t, raw) {
+  raw = String(raw == null ? '' : raw).trim();
+  state.answers[t.id] = raw;
+  let res;
+  if (t.choice) { const i = +raw; res = t.choice[i] === undefined ? 'empty' : (i === t.correct ? 'ok' : 'no'); }
+  else { const c = parseCandidates(raw); if (!c.length) res = 'empty'; else res = c.some(v => accepts(v, t)) ? 'ok' : 'no'; }
+  if (res === 'empty') { state.ok[t.id] = false; }
+  else if (res === 'ok') { state.tries[t.id] = 0; state.ok[t.id] = true; }
+  else { state.tries[t.id] = (state.tries[t.id] || 0) + 1; state.ok[t.id] = false; }
+  if (res === 'no' && state.tries[t.id] >= 3) { saveState(); reveal(t); emitStatus(); return; }
+  saveState(); refresh(t); emitStatus();
+}
+function reveal(t) {
+  const item = document.getElementById('task-' + t.id);
+  state.revealed[t.id] = true; state.ok[t.id] = false;
+  if (t.choice) {
+    const r = item.querySelector(`input[value="${t.correct}"]`); r.checked = true;
+    item.querySelectorAll('.choice label').forEach(l => l.classList.toggle('sel', l.contains(r)));
+    state.answers[t.id] = String(t.correct);
+  } else { const inp = item.querySelector('input'); inp.value = fmt(t.get(KEY), t.dec); state.answers[t.id] = inp.value; }
+  saveState(); refresh(t); emitStatus();
+}
+
+
+/* ============ navegació, progrés, informe, diàlegs ============ */
+let syncViz = () => {};
+function buildNav() {
+  const nav = document.getElementById('nav');
+  NAV_LABELS.forEach((l, n) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n + ' · ' + l; b.onclick = () => go(n); nav.appendChild(b); });
+}
+function buildFoot() {
+  $$('.step-foot').forEach(f => {
+    const n = +f.dataset.foot; f.innerHTML = '';
+    const sc = document.createElement('span'); sc.className = 'score'; sc.id = 'score-' + n; f.appendChild(sc);
+    const right = document.createElement('div'); right.className = 'top-links';
+    if (n > 0) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; b.textContent = '← Anterior'; b.onclick = () => go(n - 1); right.appendChild(b); }
+    if (n < 6) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = n === 0 ? 'Començar →' : 'Següent →'; b.onclick = () => go(n + 1); right.appendChild(b); }
+    f.appendChild(right);
+  });
+}
+function go(n) {
+  n = Math.max(0, Math.min(6, n));
+  state.step = n; saveState();
+  $$('.step').forEach(s => s.classList.toggle('on', s.id === 'step' + n));
+  const nb = $$('#nav button');
+  nb.forEach((b, i) => b.classList.toggle('cur', i === n));
+  if (nb[n]) nb[n].scrollIntoView({ block: 'nearest', inline: 'center' });
+  window.scrollTo(0, 0);
+  syncViz(n);
+}
+function updateProgress() {
+  const done = TASKS.filter(t => isSolved(t.id)).length;
+  $('#progress i').style.width = (done / TASKS.length * 100) + '%';
+  const nb = $$('#nav button');
+  for (let n = 1; n <= 6; n++) {
+    const ts = TASKS.filter(t => t.step === n);
+    const ok = ts.filter(t => statusOf(t) === 'ok').length, rev = ts.filter(t => statusOf(t) === 'rev').length;
+    const el = document.getElementById('score-' + n);
+    if (el) el.textContent = `Resolt: ${ok + rev}/${ts.length}` + (rev ? ` (${rev} revelada${rev > 1 ? 's' : ''})` : '') + (ok === ts.length ? ' ✓' : '');
+    if (nb[n]) nb[n].classList.toggle('done', ok + rev === ts.length);
+  }
+}
+function buildReport() {
+  const L = ['Pràctica 11 · El cas de la febre i de l\'arrítmia', 'Nom: ' + (state.name || '—'), 'Data: ' + new Date().toLocaleDateString('ca-ES')];
+  let ok = 0, rev = 0;
+  for (let n = 1; n <= 6; n++) {
+    L.push('', STEP_TITLES[n]);
+    TASKS.filter(t => t.step === n).forEach(t => {
+      const st = statusOf(t); if (st === 'ok') ok++; else if (st === 'rev') rev++;
+      const ans = t.choice ? (t.choice[+state.answers[t.id]] || '—') : (state.answers[t.id] || '—');
+      L.push('  ' + stripTags(t.label) + ': ' + ans + ' → ' + (st === 'ok' ? 'correcte' : st === 'rev' ? 'solució revelada' : st === 'bad' ? 'incorrecte' : 'pendent') + (state.tries[t.id] ? ` (${state.tries[t.id]} intent${state.tries[t.id] === 1 ? '' : 's'})` : ''));
+    });
+  }
+  L.push('', `Resultat: ${ok}/${TASKS.length} correctes` + (rev ? `, ${rev} revelades` : ''));
+  return L.join('\n');
+}
+async function copyReport() {
+  const text = buildReport(); let done = false;
+  try { await navigator.clipboard.writeText(text); done = true; } catch (e) { /* file:// o navegador antic */ }
+  if (!done) {
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { done = document.execCommand('copy'); } catch (e) { /* res */ }
+    ta.remove();
+  }
+  const msg = document.getElementById('report-msg'), out = document.getElementById('report-text');
+  msg.textContent = done ? '✓ Informe copiat: enganxa\'l on et demani el professorat.' : 'No s\'ha pogut copiar sol: selecciona el text de sota i copia\'l.';
+  out.value = text; out.hidden = done;
+}
+function initDialogs() {
+  const tools = document.getElementById('tools');
+  document.getElementById('open-tools').onclick = () => tools.showModal();
+}
+function init() {
+  loadState();
+  buildNav(); buildFoot(); initDialogs();
+  renderTasks('tasks-1', ['cl1', 'na1', 'k1', 'vm1']);
+  renderTasks('tasks-2', ['k2', 'cl2', 'vm2', 'w2']);
+  renderTasks('tasks-3', ['w3', 'eff3', 'q3']);
+  renderTasks('tasks-3b', ['ion4', 'wmin4']);
+  renderTasks('tasks-4', ['dgh', 'e3h', 'q4']);
+  renderTasks('tasks-5', ['dg2na', 'gmax']);
+  renderTasks('tasks-6', ['v1', 'v2', 'v3']);
+  const name = document.getElementById('name');
+  name.value = state.name || '';
+  name.addEventListener('input', () => { state.name = name.value; saveState(); });
+  document.getElementById('copy-report').onclick = copyReport;
+  document.getElementById('reset-all').onclick = () => { if (confirm('Vols esborrar totes les respostes i tornar a començar?')) { try { localStorage.removeItem(STORE); } catch (e) { /* res */ } location.reload(); } };
+  updateProgress();
+  initViz();
+  go(Number(state.step) || 0);
+}
+/* API de comprovació (útil per al professorat i per a proves automàtiques) */
+window.P11 = {
+  go, key: KEY, state,
+  fill(id, v) { const t = TASKS.find(x => x.id === id); const inp = document.getElementById('in-' + id); if (inp) inp.value = v; check(t, v); return statusOf(t); },
+  pick(id, i) { const t = TASKS.find(x => x.id === id); check(t, String(i)); return statusOf(t); },
+  reveal(id) { reveal(TASKS.find(x => x.id === id)); },
+  status() { const o = {}; TASKS.forEach(t => { o[t.id] = statusOf(t) || '-'; }); return o; },
+  report: buildReport,
+};
+
+
+/* ============ base de les animacions: fitxes que es mouen per polilínies amb vibració tèrmica ============ */
+function makeTokens(svg, list) {
+  return list.map(o => {
+    const el = svgEl('circle', { cx: o.x, cy: o.y, r: o.r || 6, fill: o.fill, stroke: '#fff', 'stroke-width': 1.5, opacity: o.hidden ? 0 : 1 }, svg);
+    const t = { el, x: o.x, y: o.y, hx: o.x, hy: o.y, mv: null, hidden: !!o.hidden };
+    for (const k in o) if (!(k in t)) t[k] = o[k];
+    t.region = o.region || '';
+    return t;
+  });
+}
+function stepTokens(tokens, dt, amp) {
+  for (const d of tokens) {
+    if (d.hidden) continue;
+    if (d.mv) {
+      d.mv.t += dt * 1000;
+      const p = Math.min(1, d.mv.t / d.mv.dur), q = easeIO(p), xy = polyAt(d.mv.pts, q);
+      d.x = xy[0]; d.y = xy[1];
+      if (p >= 1) { const cb = d.mv.onEnd; d.mv = null; if (cb) cb(d); }
+    } else {
+      if (!RM && amp) { d.x += (Math.random() - .5) * amp * dt; d.y += (Math.random() - .5) * amp * dt; }
+      const k = Math.min(1, dt * 3); d.x += (d.hx - d.x) * k; d.y += (d.hy - d.y) * k;
+    }
+    d.el.setAttribute('cx', d.x); d.el.setAttribute('cy', d.y);
+  }
+}
+function travel(d, pts, dur, onEnd) { d.mv = { pts, t: 0, dur, onEnd }; }
+function setHome(d, x, y) { d.hx = x; d.hy = y; }
+function showTok(d, x, y, on) { d.hidden = !on; d.el.setAttribute('opacity', on ? 1 : 0); if (on) { d.x = x; d.y = y; d.mv = null; } }
+function loop(ms, fn, bag) { let id; const run = () => { fn(); id = setTimeout(run, ms); bag.add(id); }; id = setTimeout(run, ms); bag.add(id); return () => { clearTimeout(id); bag.delete(id); }; }
+function after(ms, fn, bag) { const id = setTimeout(() => { bag.delete(id); fn(); }, ms); bag.add(id); }
+function clearBag(bag) { bag.forEach(id => clearTimeout(id)); bag.clear(); }
+const randIn = (rnd, a, b) => a + rnd() * (b - a);
+const pickIdle = arr => { const c = arr.filter(d => !d.hidden && !d.mv); return c.length ? c[Math.floor(Math.random() * c.length)] : null; };
+const pickN = (arr, n) => arr.filter(d => !d.hidden && !d.mv).map(d => [d, Math.random()]).sort((a, b) => a[1] - b[1]).slice(0, n).map(x => x[0]);
+
+/* ============ ECG: ritme sinusal amb extrasístoles quan toca ============ */
+function makeEcg(canvas, arrhythmia) {
+  const ctx = canvas.getContext('2d'), N = 560, FS = 240, buf = new Float32Array(N);
+  let arr = !!arrhythmia, t = 0, nextBeat = .4, lastBeat = -1, lastType = 'N', pending = null, acc = 0, last = 0, raf = 0;
+  const g = (p, m, s) => Math.exp(-((p - m) * (p - m)) / (2 * s * s));
+  const wave = (p, type) => type === 'PVC'
+    ? 1.25 * g(p, .20, .045) - .35 * g(p, .32, .05) - .4 * g(p, .52, .08)
+    : .12 * g(p, .14, .025) - .08 * g(p, .27, .012) + 1.0 * g(p, .30, .014) - .22 * g(p, .335, .015) + .28 * g(p, .55, .055);
+  function sample() {
+    while (t >= nextBeat) {
+      lastBeat = nextBeat; let type = 'N';
+      if (arr && pending === 'PVC') { type = 'PVC'; pending = null; nextBeat = lastBeat + 1.25; }
+      else if (arr && Math.random() < .55) { pending = 'PVC'; nextBeat = lastBeat + .40; }
+      else nextBeat = lastBeat + .86 + Math.random() * .08;
+      lastType = type;
+    }
+    const p = t - lastBeat;
+    return p > .9 ? 0 : wave(p, lastType) * .5 + (Math.random() - .5) * .02;
+  }
+  function draw() {
+    const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = '#c8392b'; ctx.lineWidth = 1.8; ctx.lineJoin = 'round'; ctx.beginPath();
+    for (let i = 0; i < N; i++) { const x = i / (N - 1) * w, y = h * .74 - buf[i] * h * .6; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+    ctx.stroke();
+  }
+  function frame(now) {
+    if (!raf) return;
+    const dt = Math.min(.1, (now - last) / 1000); last = now; t += dt; acc += dt * FS;
+    while (acc >= 1) { buf.copyWithin(0, 1); buf[N - 1] = sample(); acc -= 1; }
+    draw(); raf = requestAnimationFrame(frame);
+  }
+  return {
+    set arrhythmia(v) { arr = v; },
+    start() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } },
+    stop() { cancelAnimationFrame(raf); raf = 0; },
+  };
+}
+
+
+/* ============ cèl·lula en un bany iònic: Donnan sense bomba i recuperació amb bomba ============ */
+const C_COL = { Na: '#e67e22', K: '#7b5cd6', Cl: '#27996a' };
+const C_ION = { Na: 'Na⁺', K: 'K⁺', Cl: 'Cl⁻' };
+function makeCell(hostId, roId, btnId, cfg) {
+  const host = document.getElementById(hostId), roHost = document.getElementById(roId), btn = document.getElementById(btnId);
+  const W = 480, H = 360, CX = 205, CY = 185, R0 = 100;
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'viz-svg', role: 'img', 'aria-label': cfg.aria }, host);
+  svgEl('rect', { x: 0, y: 0, width: W, height: H, rx: 14, fill: '#e6f0fb' }, svg);
+  txt(svg, 12, 18, 'BANY · medi extracel·lular', { 'font-size': 10, fill: '#4a6a8a' });
+  const pumpBody = svgEl('rect', { x: CX - 16, width: 32, height: 16, rx: 6, fill: '#9aa7b4', stroke: '#152a4a', 'stroke-width': 1 }, svg);
+  const pumpTxt = txt(svg, CX, 0, 'bomba Na⁺/K⁺', { 'text-anchor': 'middle', 'font-size': 10, fill: '#5b6b7c' });
+  const mem = svgEl('circle', { cx: CX, cy: CY, r: R0, fill: '#fff9ee', stroke: '#8a6d3b', 'stroke-width': 5 }, svg);
+  const mem2 = svgEl('circle', { cx: CX, cy: CY, r: R0 - 7, fill: 'none', stroke: '#dcc9a0', 'stroke-width': 1.5, 'stroke-dasharray': '5 6' }, svg);
+  const CH = { Na: 200, K: 340, Cl: 100 }, ch = {}, chT = {};
+  for (const k in CH) {
+    ch[k] = svgEl('rect', { width: 14, height: 8, rx: 2, fill: '#4a6a8a' }, svg);
+    chT[k] = txt(svg, 0, 0, C_ION[k], { 'font-size': 10, 'font-weight': 700, fill: C_COL[k], 'text-anchor': 'middle' });
+  }
+  const AH = [[-.5, -.3], [.1, -.55], [.45, .1], [-.2, .4], [.3, .55], [-.6, .15]];
+  const aD = AH.map(() => svgEl('circle', { r: 5, fill: '#8ea3b8' }, svg));
+  const aTxt = txt(svg, 0, 0, 'A⁻', { 'font-size': 10, fill: '#5b6b7c', 'text-anchor': 'middle' });
+  /* fitxes iòniques amb «cases» en espiral dins la cèl·lula */
+  const rnd = rng(cfg.seed || 7), homes = [];
+  for (let i = 0; i < 40; i++) { const a = i * 2.399, rr = .18 + .78 * Math.sqrt(i / 40); homes.push([rr * Math.cos(a), rr * Math.sin(a)]); }
+  const MAXN = { Na: 14, K: 12, Cl: 9 }, list = []; let hi = 0;
+  for (const k of ['Na', 'K', 'Cl']) for (let i = 0; i < MAXN[k]; i++) { list.push({ x: CX + homes[hi][0] * R0, y: CY + homes[hi][1] * R0, fill: C_COL[k], hidden: true }); hi++; }
+  const dots = { Na: makeTokens(svg, list.slice(0, 14)), K: makeTokens(svg, list.slice(14, 26)), Cl: makeTokens(svg, list.slice(26, 35)) };
+  const bathPos = [];
+  for (let i = 0; i < 6; i++) bathPos.push(['Na', 90 + i * 52 + rnd() * 20, 8 + rnd() * 12]);
+  for (let i = 0; i < 6; i++) bathPos.push(['Cl', 90 + i * 52 + rnd() * 20, 344 + rnd() * 8]);
+  for (let i = 0; i < 8; i++) bathPos.push([i === 0 ? 'K' : 'Cl', 348 + rnd() * 50, 200 + rnd() * 120]);
+  bathPos.forEach(p => svgEl('circle', { cx: p[1], cy: p[2], r: 6, fill: C_COL[p[0]], stroke: '#fff', 'stroke-width': 1.5 }, svg));
+  /* escala de potencial: agulla = VM, punts = VN de cada ió */
+  const GX = 432, GT = 45, GB = 335, yOf = V => GT + (60 - V) / 160 * (GB - GT);
+  txt(svg, GX, 32, 'mV', { 'text-anchor': 'middle', 'font-size': 10, fill: '#5b6b7c' });
+  svgEl('line', { x1: GX, y1: GT, x2: GX, y2: GB, stroke: '#9fb0c0', 'stroke-width': 3 }, svg);
+  [60, 20, -20, -60, -100].forEach(V => { const y = yOf(V); svgEl('line', { x1: GX - 4, y1: y, x2: GX + 4, y2: y, stroke: '#9fb0c0', 'stroke-width': 2 }, svg); txt(svg, GX + 12, y + 3.5, fmt(V, 0), { 'font-size': 9, fill: '#5b6b7c' }); });
+  const mk = {}; for (const k of ['Na', 'K', 'Cl']) mk[k] = svgEl('circle', { cx: GX + 6, r: 4, fill: C_COL[k], stroke: '#fff', 'stroke-width': 1 }, svg);
+  const needle = svgEl('polygon', { points: '', fill: '#152a4a' }, svg);
+  const vmTxt = txt(svg, GX - 20, 0, 'VM', { 'text-anchor': 'end', 'font-size': 10, 'font-weight': 700 });
+  const lg = document.createElement('div'); lg.className = 'legend';
+  lg.innerHTML = ['Na', 'K', 'Cl'].map(k => `<span><i style="background:${C_COL[k]}"></i>${C_ION[k]}</span>`).join('') +
+    '<span><i style="background:#8ea3b8"></i>A⁻ (proteïnes fixes)</span><span>Punts de color a l\'escala = VN de cada ió · ▶ = VM</span>';
+  host.appendChild(lg);
+  const chip = {}; for (const n of ['Na', 'K', 'Cl', 'VM', 'st', 'atp']) { const s = document.createElement('span'); s.className = (n === 'st' || n === 'atp') ? 'chip' : 'chip q'; if (n === 'atp' && !cfg.pumpRun) s.hidden = true; roHost.appendChild(s); chip[n] = s; }
+
+  let conc = { ...cfg.start.conc }, r = cfg.start.r, vm = cfg.start.vm, pumpOn = cfg.start.pumpOn, atp = 0, phase = 'idle', raf = 0, last = 0, tw = null;
+  const bag = new Set();
+  const cnt = c => ({ Na: Math.min(14, Math.round(c.Na / 50)), K: Math.min(12, Math.round(c.K / 25)), Cl: Math.min(9, Math.round(c.Cl / 45)) });
+  const nStart = cnt(cfg.start.conc);
+
+  function layout() {
+    const R = R0 * r;
+    mem.setAttribute('r', R); mem2.setAttribute('r', R - 7);
+    pumpBody.setAttribute('y', CY - R - 16); pumpTxt.setAttribute('y', CY - R - 22);
+    pumpBody.setAttribute('fill', pumpOn ? '#0e9488' : '#9aa7b4');
+    pumpTxt.textContent = pumpOn ? 'bomba Na⁺/K⁺ (3 Na⁺ fora / 2 K⁺ dins)' : 'bomba ATURADA';
+    pumpTxt.setAttribute('fill', pumpOn ? '#0b756c' : '#c8392b');
+    for (const k in CH) {
+      const a = CH[k] * Math.PI / 180;
+      ch[k].setAttribute('x', CX + Math.cos(a) * R - 7); ch[k].setAttribute('y', CY + Math.sin(a) * R - 4);
+      chT[k].setAttribute('x', CX + Math.cos(a) * (R + 18)); chT[k].setAttribute('y', CY + Math.sin(a) * (R + 18) + 4);
+    }
+    AH.forEach((p, i) => { aD[i].setAttribute('cx', CX + p[0] * R); aD[i].setAttribute('cy', CY + p[1] * R); });
+    aTxt.setAttribute('x', CX + AH[0][0] * R - 14); aTxt.setAttribute('y', CY + AH[0][1] * R + 4);
+    for (const k of ['Na', 'K', 'Cl']) for (const d of dots[k]) if (!d.hidden && !d.mv) setHome(d, CX + d.u * R, CY + d.v * R);
+    mk.Na.setAttribute('cy', yOf(nernst(460, conc.Na))); mk.K.setAttribute('cy', yOf(nernst(20, conc.K))); mk.Cl.setAttribute('cy', yOf(nernst(480, conc.Cl, -1)));
+    const y = yOf(vm);
+    needle.setAttribute('points', `${GX - 16},${y - 5} ${GX - 16},${y + 5} ${GX - 7},${y}`); vmTxt.setAttribute('y', y + 3.5);
+  }
+  const lastChip = new WeakMap();
+  function setChip(el, label, val, show) { const s = show ? label + ' ' + val : label + ' ?'; if (lastChip.get(el) !== s) { el.textContent = s; el.classList.toggle('q', !show); lastChip.set(el, s); } }
+  function readouts() {
+    const f = v => fmt(v, v < 100 ? 1 : 0) + ' mM';
+    const show = k => phase === 'done' && (cfg.hide[k] ? isSolved(cfg.hide[k]) : true);   // els valors només es mostren al final de l'animació i amb l'apartat resolt
+    setChip(chip.Na, '[Na⁺]i', f(conc.Na), show('Na'));
+    setChip(chip.K, '[K⁺]i', f(conc.K), show('K'));
+    setChip(chip.Cl, '[Cl⁻]i', f(conc.Cl), show('Cl'));
+    setChip(chip.VM, 'VM', fmt(vm, 1) + ' mV', show('VM'));
+    const st = pumpOn ? 'bomba en marxa: estat estacionari' : r < 1.05 ? 'bomba aturada' : r < 1.2 ? "l'aigua entra: s'infla" : 'molt inflada: pot lisar-se';
+    if (chip.st.textContent !== st) chip.st.textContent = st;
+    chip.st.classList.toggle('hot', !pumpOn && r >= 1.05); chip.st.classList.remove('q');
+    if (chip.atp) { const s = 'ATP consumits: ' + atp; if (chip.atp.textContent !== s) chip.atp.textContent = s; }
+  }
+  const chanPoint = k => { const a = CH[k] * Math.PI / 180, R = R0 * r; return [CX + Math.cos(a) * R, CY + Math.sin(a) * R]; };
+  function bathPoint(k) {
+    const a = CH[k] * Math.PI / 180 + (rnd() - .5) * 1.2, R = R0 * r + randIn(rnd, 26, 44);
+    return [Math.max(10, Math.min(W - 60, CX + Math.cos(a) * R)), Math.max(10, Math.min(H - 10, CY + Math.sin(a) * R))];
+  }
+  const insidePoint = () => { const a = rnd() * Math.PI * 2, rr = R0 * r * randIn(rnd, .25, .9); return [CX + Math.cos(a) * rr, CY + Math.sin(a) * rr]; };
+  const pumpPoint = () => [CX, CY - R0 * r - 8];
+  const topPoint = () => [CX + randIn(rnd, -34, 34), Math.max(10, CY - R0 * r - 42)];
+  function enter(k, via) {
+    const d = dots[k].find(d => d.hidden); if (!d) return;
+    const p0 = via === 'pump' ? topPoint() : bathPoint(k), p1 = via === 'pump' ? pumpPoint() : chanPoint(k);
+    showTok(d, p0[0], p0[1], true);
+    travel(d, [p0, p1, insidePoint()], cfg.dur || 1000, dd => { dd.u = (dd.x - CX) / (R0 * r); dd.v = (dd.y - CY) / (R0 * r); });
+  }
+  function leave(k, via) {
+    const d = pickIdle(dots[k]); if (!d) return;
+    const p1 = via === 'pump' ? pumpPoint() : chanPoint(k), p2 = via === 'pump' ? topPoint() : bathPoint(k);
+    travel(d, [[d.x, d.y], p1, p2], cfg.dur || 1000, dd => showTok(dd, dd.x, dd.y, false));
+  }
+  const morph = D => { const c0 = { ...conc }, r0 = r, v0 = vm, c1 = cfg.end.conc;
+    tw = tween(D, k => { for (const t of ['Na', 'K', 'Cl']) conc[t] = lerp(c0[t], c1[t], k); r = lerp(r0, cfg.end.r, k); vm = lerp(v0, cfg.end.vm, k); }); };
+  function runPassive() {
+    phase = 'anim'; pumpOn = false; const D = 5200, n0 = cnt(cfg.start.conc), n1 = cnt(cfg.end.conc);
+    morph(D);
+    let d = 300; for (let i = n0.Na; i < n1.Na; i++) { const x = d; after(x, () => enter('Na', 'chan'), bag); d += 330; }
+    d = 600; for (let i = n1.K; i < n0.K; i++) { const x = d; after(x, () => leave('K', 'chan'), bag); d += 400; }
+    d = 500; for (let i = n0.Cl; i < n1.Cl; i++) { const x = d; after(x, () => enter('Cl', 'chan'), bag); d += 480; }
+    after(D + 600, () => finish(), bag);
+  }
+  function runPump() {
+    phase = 'anim'; pumpOn = true; const D = 5600, CYC = 1120; let naOut = 0, kIn = 0;
+    morph(D);
+    for (let c = 0; c < 5; c++) after(c * CYC, () => {
+      for (let i = 0; i < 3 && naOut < 12; i++, naOut++) { const x = i * 110; after(x, () => leave('Na', 'pump'), bag); }
+      after(420, () => { atp++; }, bag);
+      for (let i = 0; i < 2 && kIn < 10; i++, kIn++) { const x = 480 + i * 110; after(x, () => enter('K', 'pump'), bag); }
+    }, bag);
+    for (let i = 0; i < 7; i++) after(900 + i * 650, () => leave('Cl', 'chan'), bag);
+    after(D + 600, () => finish(), bag);
+  }
+  function finish() { phase = 'done'; }
+  function reset() {
+    clearBag(bag); if (tw) tw.cancel();
+    conc = { ...cfg.start.conc }; r = cfg.start.r; vm = cfg.start.vm; pumpOn = cfg.start.pumpOn; atp = 0; phase = 'idle';
+    let idx = 0;
+    for (const k of ['Na', 'K', 'Cl']) dots[k].forEach((d, i) => { const h = homes[idx++]; d.u = h[0]; d.v = h[1]; showTok(d, CX + h[0] * R0 * cfg.start.r, CY + h[1] * R0 * cfg.start.r, i < nStart[k]); });
+    btn.textContent = cfg.goLabel; layout(); readouts();
+  }
+  function frame(now) {
+    if (!raf) return;
+    const dt = Math.min(.05, (now - last) / 1000) || 0; last = now;
+    for (const k of ['Na', 'K', 'Cl']) stepTokens(dots[k], dt, 30);
+    layout(); readouts(); raf = requestAnimationFrame(frame);
+  }
+  onStatus(readouts);
+  btn.addEventListener('click', () => { if (phase === 'idle') { btn.textContent = cfg.resetLabel; (cfg.pumpRun ? runPump : runPassive)(); } else reset(); });
+  reset();
+  return { start() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }, stop() { cancelAnimationFrame(raf); raf = 0; } };
+}
+
+
+/* ============ bomba Na⁺/K⁺ de prop: 3 Na⁺ fora / 2 K⁺ dins per ATP; la dedalera la bloqueja ============ */
+function makePump(hostId, roId, btnId, ecg) {
+  const host = document.getElementById(hostId), roHost = document.getElementById(roId), btn = document.getElementById(btnId);
+  const W = 480, H = 260;
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'viz-svg', role: 'img', 'aria-label': 'Bomba Na+/K+ a la membrana plasmàtica' }, host);
+  const defs = svgEl('defs', {}, svg), cp = svgEl('clipPath', { id: 'clipPump' }, defs);
+  svgEl('rect', { x: 0, y: 0, width: W, height: H, rx: 14 }, cp);
+  const bg = svgEl('g', { 'clip-path': 'url(#clipPump)' }, svg);
+  svgEl('rect', { x: 0, y: 0, width: W, height: H, fill: '#e6f0fb' }, bg);
+  svgEl('rect', { x: 0, y: 170, width: W, height: 90, fill: '#fff9ee' }, bg);
+  svgEl('rect', { x: 0, y: 124, width: W, height: 42, fill: '#f3ecd9' }, bg);
+  txt(svg, 12, 26, 'FORA · líquid extracel·lular', { 'font-size': 10, fill: '#4a6a8a' });
+  txt(svg, 12, 250, 'DINS · citosol', { 'font-size': 10, fill: '#8a6d3b' });
+  for (let x = 12; x < W; x += 16) {
+    svgEl('line', { x1: x, y1: 125, x2: x, y2: 165, stroke: '#d9c9a3', 'stroke-width': 2 }, svg);
+    svgEl('circle', { cx: x, cy: 120, r: 4.5, fill: '#8a6d3b' }, svg);
+    svgEl('circle', { cx: x, cy: 170, r: 4.5, fill: '#8a6d3b' }, svg);
+  }
+  for (const [x, l, c] of [[120, 'fuga de Na⁺', '#4a6a8a'], [360, 'canal de K⁺', '#4a6a8a']]) {
+    svgEl('rect', { x: x - 8, y: 112, width: 16, height: 68, rx: 3, fill: c }, svg);
+    txt(svg, x, 104, l, { 'text-anchor': 'middle', 'font-size': 10, fill: '#4a6a8a' });
+  }
+  const pumpBody = svgEl('rect', { x: 206, y: 104, width: 68, height: 82, rx: 14, fill: '#0e9488' }, svg);
+  const gate = svgEl('ellipse', { cx: 240, cy: 176, rx: 10, ry: 4, fill: '#fff', opacity: .9 }, svg);
+  const pumpLbl = txt(svg, 240, 96, 'bomba Na⁺/K⁺ (ATPasa)', { 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 700, fill: '#0b756c' });
+  const atpTxt = txt(svg, 282, 150, 'ATP → ADP + Pi', { 'font-size': 11, 'font-weight': 700, fill: '#0b756c', opacity: 0 });
+  atpTxt.setAttribute('style', 'transition:opacity .5s');
+  const rnd = rng(11);
+  const homeIn = () => [rnd() < .5 ? randIn(rnd, 30, 190) : randIn(rnd, 290, 450), randIn(rnd, 196, 246)];
+  const homeOut = () => [randIn(rnd, 30, 450), randIn(rnd, 50, 100)];
+  const mk = (n, fill, region) => Array.from({ length: n }, () => { const p = region === 'in' ? homeIn() : homeOut(); return { x: p[0], y: p[1], fill, region }; });
+  const caList = Array.from({ length: 8 }, () => { const p = homeIn(); return { x: p[0], y: p[1], fill: '#1f77b4', hidden: true, region: 'in' }; });
+  const all = makeTokens(svg, [...mk(7, C_COL.Na, 'in'), ...mk(7, C_COL.Na, 'out'), ...mk(5, C_COL.K, 'in'), ...mk(5, C_COL.K, 'out'), ...caList]);
+  const na = all.slice(0, 14), kk = all.slice(14, 24), ca = all.slice(24);
+  const caLbl = txt(svg, 300, 26, 'Ca²⁺', { 'font-size': 10, 'font-weight': 700, fill: '#1f77b4', 'text-anchor': 'middle', opacity: 0 });
+  const lg = document.createElement('div'); lg.className = 'legend';
+  lg.innerHTML = `<span><i style="background:${C_COL.Na}"></i>Na⁺</span><span><i style="background:${C_COL.K}"></i>K⁺</span><span><i style="background:#1f77b4"></i>Ca²⁺ (amb la bomba bloquejada)</span><span>Cicle: 3 Na⁺ fora + 2 K⁺ dins = 1 ATP</span>`;
+  host.appendChild(lg);
+  const chip = {}; for (const n of ['na', 'k', 'ca', 'atp']) { const s = document.createElement('span'); s.className = 'chip'; roHost.appendChild(s); chip[n] = s; }
+  const ebW = document.getElementById('eb-w'), ebQ = document.getElementById('eb-q'), ebWL = document.getElementById('eb-w-l'), ebQL = document.getElementById('eb-q-l');
+
+  let raf = 0, last = 0, blocked = false, atp = 0, gateY = 176, extraNa = null, caLoop = null;
+  const bag = new Set();
+  function gateTo(y) { const y0 = gateY; tween(300, k => { gateY = lerp(y0, y, k); gate.setAttribute('cy', gateY); }); }
+  function flash() { atp++; atpTxt.setAttribute('opacity', 1); after(700, () => atpTxt.setAttribute('opacity', 0), bag); }
+  function cycle() {
+    if (blocked) return;
+    const out = pickN(na.filter(d => d.region === 'in'), 3), inn = pickN(kk.filter(d => d.region === 'out'), 2);
+    out.forEach((d, i) => after(i * 120, () => travel(d, [[d.x, d.y], [240 + (i - 1) * 18, 215], [240 + (i - 1) * 10, 176]], 700), bag));
+    after(650, () => { gateTo(112); flash(); }, bag);
+    after(900, () => out.forEach((d, i) => { d.region = 'out'; travel(d, [[240 + (i - 1) * 10, 112], [240 + (i - 1) * 18, 88], homeOut()], 600, dd => setHome(dd, dd.x, dd.y)); }), bag);
+    after(1000, () => inn.forEach((d, i) => travel(d, [[d.x, d.y], [240 + (i - 1) * 14, 88], [240 + (i - 1) * 8, 112]], 600)), bag);
+    after(1600, () => gateTo(176), bag);
+    after(1750, () => inn.forEach((d, i) => { d.region = 'in'; travel(d, [[240 + (i - 1) * 8, 176], [240 + (i - 1) * 14, 215], homeIn()], 600, dd => setHome(dd, dd.x, dd.y)); }), bag);
+  }
+  function leakNa() { const d = pickIdle(na.filter(t => t.region === 'out')); if (d) travel(d, [[d.x, d.y], [120, 95], [120, 146], [120, 200], homeIn()], 900, dd => { dd.region = 'in'; setHome(dd, dd.x, dd.y); }); }
+  function leakK() { const d = pickIdle(kk.filter(t => t.region === 'in')); if (d) travel(d, [[d.x, d.y], [360, 200], [360, 146], [360, 95], homeOut()], 900, dd => { dd.region = 'out'; setHome(dd, dd.x, dd.y); }); }
+  function showCa() { const d = ca.find(t => t.hidden); if (d) { showTok(d, d.x, d.y, true); caLbl.setAttribute('x', d.x); caLbl.setAttribute('y', d.y - 10); caLbl.setAttribute('opacity', 1); } }
+  function resetTokens() {
+    [...na, ...kk, ...ca].forEach(d => showTok(d, d.x, d.y, false));
+    na.slice(0, 7).forEach(d => { d.region = 'in'; const p = homeIn(); showTok(d, p[0], p[1], true); setHome(d, p[0], p[1]); });
+    na.slice(7).forEach(d => { d.region = 'out'; const p = homeOut(); showTok(d, p[0], p[1], true); setHome(d, p[0], p[1]); });
+    kk.slice(0, 5).forEach(d => { d.region = 'in'; const p = homeIn(); showTok(d, p[0], p[1], true); setHome(d, p[0], p[1]); });
+    kk.slice(5).forEach(d => { d.region = 'out'; const p = homeOut(); showTok(d, p[0], p[1], true); setHome(d, p[0], p[1]); });
+    caLbl.setAttribute('opacity', 0); atp = 0; gateY = 176; gate.setAttribute('cy', 176);
+  }
+  function setBlocked(on) {
+    blocked = on; btn.setAttribute('aria-pressed', String(on));
+    pumpBody.setAttribute('fill', on ? '#9aa7b4' : '#0e9488');
+    pumpLbl.textContent = on ? 'bomba BLOQUEJADA per la dedalera (foxglove)' : 'bomba Na⁺/K⁺ (ATPasa)';
+    pumpLbl.setAttribute('fill', on ? '#c8392b' : '#0b756c');
+    ecg.arrhythmia = on;
+    if (on) { extraNa = loop(600, leakNa, bag); caLoop = loop(700, showCa, bag); }
+    else { if (extraNa) extraNa(); if (caLoop) caLoop(); extraNa = caLoop = null; resetTokens(); }
+  }
+  function readouts() {
+    const set = (el, s, hot) => { if (el.textContent !== s) el.textContent = s; el.classList.toggle('hot', !!hot); };
+    if (blocked) {
+      set(chip.na, '[Na⁺]i ↑ s\'acumula dins', true); set(chip.k, '[K⁺]i ↓ baixa'); set(chip.ca, '[Ca²⁺]i ↑ ALT: extrasístoles', true); set(chip.atp, 'ATP: la bomba no en gasta (està aturada)');
+    } else {
+      set(chip.na, '[Na⁺]i 12 mM · [Na⁺]e 145 mM'); set(chip.k, '[K⁺]i 140 mM · [K⁺]e 4 mM'); set(chip.ca, '[Ca²⁺]i baix (l\'intercanviador Na⁺/Ca²⁺ funciona)'); set(chip.atp, 'ATP consumits: ' + atp);
+    }
+  }
+  function bar() {
+    const w = isSolved('w3'), q = isSolved('q3'), pw = KEY.W3 / DG_ATP * 100, pq = Math.abs(KEY.Q3) / DG_ATP * 100;
+    ebW.style.width = w ? pw + '%' : '0'; ebQ.style.left = w ? pw + '%' : '0'; ebQ.style.width = q ? pq + '%' : '0';
+    ebWL.textContent = w ? `treball útil W = ${fmt(KEY.W3)} kJ (${fmt(KEY.eff3)} %)` : 'treball útil W = ?';
+    ebQL.textContent = q ? `calor Q = ${fmt(KEY.Q3)} kJ` : 'calor Q = ?';
+  }
+  onStatus(bar);
+  btn.addEventListener('click', () => setBlocked(!blocked));
+  function frame(now) {
+    if (!raf) return;
+    const dt = Math.min(.05, (now - last) / 1000) || 0; last = now;
+    stepTokens(all, dt, 30); readouts(); raf = requestAnimationFrame(frame);
+  }
+  return {
+    start() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); loop(2200, cycle, bag); loop(733, leakNa, bag); loop(1100, leakK, bag); if (blocked) { extraNa = loop(600, leakNa, bag); caLoop = loop(700, showCa, bag); } } },
+    stop() { cancelAnimationFrame(raf); raf = 0; clearBag(bag); extraNa = caLoop = null; },
+  };
+}
+
+
+/* ============ mitocondri: cadena respiratòria → gradient de H⁺ → ATP-sintasa; el desacoplador ho converteix tot en calor ============ */
+function makeMito(hostId, roId, btnId) {
+  const host = document.getElementById(hostId), roHost = document.getElementById(roId), btn = document.getElementById(btnId);
+  const W = 480, H = 320, IMS = '#dbeafe', MEM = '#8a6d3b';
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'viz-svg', role: 'img', 'aria-label': 'Mitocondri amb la cadena respiratòria i l\'ATP-sintasa' }, host);
+  const shimmer = [0, 1, 2].map(i => svgEl('path', { d: `M${150 + i * 70},26 q8,-10 16,0 t16,0 t16,0 t16,0`, fill: 'none', stroke: '#e67e22', 'stroke-width': 3, 'stroke-linecap': 'round', class: 'heat', display: 'none' }, svg));
+  svgEl('rect', { x: 30, y: 30, width: 410, height: 280, rx: 50, fill: IMS, stroke: MEM, 'stroke-width': 3 }, svg);
+  svgEl('rect', { x: 65, y: 120, width: 340, height: 150, rx: 24, fill: '#fff8ec', stroke: MEM, 'stroke-width': 3 }, svg);
+  const FOLDS = [150, 240, 330];
+  FOLDS.forEach(x => svgEl('path', { d: `M${x - 30},120 a30,30 0 0 0 60,0 Z`, fill: IMS, stroke: MEM, 'stroke-width': 3 }, svg));
+  const PUMPS = [100, 195, 285];
+  PUMPS.forEach(x => svgEl('rect', { x: x - 12, y: 106, width: 24, height: 36, rx: 4, fill: '#0e9488' }, svg));
+  txt(svg, 192, 98, 'cadena respiratòria (bomba H⁺)', { 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 700, fill: '#0b756c' });
+  const leakRect = svgEl('rect', { x: 372, y: 106, width: 16, height: 36, rx: 3, fill: '#e67e22', opacity: 0 }, svg);
+  const leakLbl = txt(svg, 380, 98, 'desacoplador', { 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 700, fill: '#e67e22', opacity: 0 }, svg);
+  svgEl('rect', { x: 233, y: 262, width: 14, height: 14, rx: 2, fill: '#7b5cd6' }, svg);
+  svgEl('circle', { cx: 240, cy: 250, r: 12, fill: '#7b5cd6' }, svg);
+  const rotor = svgEl('line', { x1: 240, y1: 250, x2: 248, y2: 250, stroke: '#fff', 'stroke-width': 2.5, 'stroke-linecap': 'round' }, svg);
+  txt(svg, 258, 254, 'ATP-sintasa', { 'font-size': 10, 'font-weight': 700, fill: '#7b5cd6' });
+  const atpTxt = txt(svg, 262, 236, 'ATP', { 'font-size': 11, 'font-weight': 700, fill: '#7b5cd6', opacity: 0 });
+  atpTxt.setAttribute('style', 'transition:opacity .4s');
+  txt(svg, 42, 52, 'espai intermembrana', { 'font-size': 10, fill: '#2b5f8a' });
+  txt(svg, 76, 262, 'matriu', { 'font-size': 10, fill: '#8a6d3b' });
+  /* termòmetre */
+  const TX = 452, yT = T => 296 - (T - 36) / 5 * 236;
+  svgEl('rect', { x: TX - 4, y: 60, width: 8, height: 236, rx: 4, fill: '#fff', stroke: '#9fb0c0', 'stroke-width': 1.5 }, svg);
+  const merc = svgEl('rect', { x: TX - 2, y: yT(37), width: 4, height: 296 - yT(37), rx: 2, fill: '#c8392b' }, svg);
+  svgEl('circle', { cx: TX, cy: 302, r: 9, fill: '#c8392b' }, svg);
+  [[41, 64], [37, yT(37) + 3], [36, 300]].forEach(p => txt(svg, TX + 11, p[1], p[0] + '°', { 'font-size': 9, fill: '#5b6b7c' }));
+  txt(svg, TX, 50, 'T', { 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 700, fill: '#5b6b7c' });
+  /* protons */
+  const rnd = rng(23), homeM = () => { let p; do { p = [randIn(rnd, 80, 400), randIn(rnd, 165, 255)]; } while (p[0] > 222 && p[0] < 258 && p[1] > 232); return p; };
+  const homeTop = () => [randIn(rnd, 45, 425), randIn(rnd, 52, 100)];
+  const homeFold = () => { const c = FOLDS[Math.floor(rnd() * 3)], a = rnd() * Math.PI, rr = 16 * Math.sqrt(rnd()); return [c + rr * Math.cos(a), 120 + rr * Math.sin(a) * .9]; };
+  const homeBottom = () => [randIn(rnd, 110, 370), randIn(rnd, 284, 302)];
+  const list = [];
+  for (let i = 0; i < 6; i++) list.push({ x: 0, y: 0, fill: '#e04e3a', region: 'IMS', gen: homeTop });
+  for (let i = 0; i < 2; i++) list.push({ x: 0, y: 0, fill: '#e04e3a', region: 'IMS', gen: homeFold });
+  for (let i = 0; i < 2; i++) list.push({ x: 0, y: 0, fill: '#e04e3a', region: 'IMS', gen: homeBottom });
+  for (let i = 0; i < 20; i++) list.push({ x: 0, y: 0, fill: '#e04e3a', region: 'M', gen: homeM });
+  const prots = makeTokens(svg, list);
+  function place(d, gen) { const p = gen(); showTok(d, p[0], p[1], true); setHome(d, p[0], p[1]); d.region = gen === homeM ? 'M' : 'IMS'; }
+  prots.forEach(d => place(d, d.gen));
+  const lg = document.createElement('div'); lg.className = 'legend';
+  lg.innerHTML = '<span><i style="background:#e04e3a"></i>H⁺</span><span><i style="background:#0e9488"></i>bombes de la cadena respiratòria</span><span><i style="background:#7b5cd6"></i>ATP-sintasa (3 H⁺ = 1 ATP)</span><span><i style="background:#e67e22"></i>desacoplador (càpsules): fuga de H⁺</span>';
+  host.appendChild(lg);
+  const chip = {}; for (const n of ['atp', 'rate', 'temp', 'ims', 'note']) { const s = document.createElement('span'); s.className = 'chip'; roHost.appendChild(s); chip[n] = s; }
+
+  let raf = 0, last = 0, dnp = false, atp = 0, hCount = 0, temp = 37, theta = 0, synthLoop = null, leakLoop = null;
+  const atpTimes = [], bag = new Set();
+  const imsCount = () => prots.filter(d => !d.hidden && d.region === 'IMS').length;
+  function pumpTick(x) {
+    const d = pickIdle(prots.filter(t => t.region === 'M')); if (!d) return;
+    const p = [x + randIn(rnd, -30, 30), randIn(rnd, 60, 100)];
+    travel(d, [[d.x, d.y], [x, 160], [x, 140], [x, 124], [x, 96], p], 700, dd => { dd.region = 'IMS'; setHome(dd, p[0], p[1]); });
+  }
+  function synthTick() {
+    const d = pickIdle(prots.filter(t => t.region === 'IMS')); if (!d) return;
+    const p = homeM();
+    travel(d, [[d.x, d.y], [240, 296], [240, 280], [240, 262], [240, 250], p], dnp ? 900 : 450, dd => { dd.region = 'M'; setHome(dd, p[0], p[1]); hCount++; if (hCount % 3 === 0) { atp++; atpTimes.push(performance.now()); atpTxt.setAttribute('opacity', 1); after(600, () => atpTxt.setAttribute('opacity', 0), bag); } });
+  }
+  function leakTick() {
+    const d = pickIdle(prots.filter(t => t.region === 'IMS')); if (!d) return;
+    const p = homeM();
+    travel(d, [[d.x, d.y], [380, 100], [380, 124], [380, 150], p], 280, dd => { dd.region = 'M'; setHome(dd, p[0], p[1]); });
+  }
+  function setDnp(on) {
+    dnp = on; btn.setAttribute('aria-pressed', String(on));
+    leakRect.setAttribute('opacity', on ? 1 : 0); leakLbl.setAttribute('opacity', on ? 1 : 0);
+    shimmer.forEach(s => s.setAttribute('display', on ? '' : 'none'));
+    if (synthLoop) synthLoop(); synthLoop = loop(on ? 1000 : 215, synthTick, bag);
+    if (leakLoop) leakLoop(); leakLoop = on ? loop(85, leakTick, bag) : null;
+    if (!on) { prots.forEach(d => place(d, d.gen)); temp = 37; }
+  }
+  function readouts() {
+    const now = performance.now(); while (atpTimes.length && atpTimes[0] < now - 3000) atpTimes.shift();
+    const set = (el, s, hot) => { if (el.textContent !== s) el.textContent = s; el.classList.toggle('hot', !!hot); };
+    set(chip.atp, 'ATP fets: ' + atp); set(chip.rate, `ritme: ${fmt(atpTimes.length / 3, 1)} ATP/s`, dnp);
+    set(chip.temp, 'T: ' + fmt(temp, 1) + ' °C', temp >= 38); set(chip.ims, 'H⁺ a l\'espai intermembrana: ' + imsCount(), dnp);
+    set(chip.note, dnp ? 'els H⁺ tornen sense passar per l\'ATP-sintasa: tot és calor, no ATP' : 'els H⁺ només tornen per l\'ATP-sintasa', dnp);
+  }
+  btn.addEventListener('click', () => setDnp(!dnp));
+  function frame(now) {
+    if (!raf) return;
+    const dt = Math.min(.05, (now - last) / 1000) || 0; last = now;
+    stepTokens(prots, dt, 40);
+    temp += ((dnp ? 39.6 : 37) - temp) * (1 - Math.exp(-dt / 2.5));
+    merc.setAttribute('y', yT(temp)); merc.setAttribute('height', 296 - yT(temp));
+    theta += dt * (dnp ? 2 : 9); rotor.setAttribute('x2', 240 + 8 * Math.cos(theta)); rotor.setAttribute('y2', 250 + 8 * Math.sin(theta));
+    readouts(); raf = requestAnimationFrame(frame);
+  }
+  return {
+    start() {
+      if (raf) return; last = performance.now(); raf = requestAnimationFrame(frame);
+      if (dnp) { synthLoop = loop(1000, synthTick, bag); leakLoop = loop(85, leakTick, bag); }
+      else synthLoop = loop(215, synthTick, bag);
+      PUMPS.forEach((x, i) => after(i * 217, () => loop(650, () => pumpTick(x), bag), bag));
+    },
+    stop() { cancelAnimationFrame(raf); raf = 0; clearBag(bag); synthLoop = leakLoop = null; },
+  };
+}
+
+
+/* ============ SGLT: 2 Na⁺ + 1 glucosa entren junts a favor del gradient de Na⁺ ============ */
+function makeSglt(hostId, roId) {
+  const host = document.getElementById(hostId), roHost = document.getElementById(roId);
+  const W = 480, H = 280;
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'viz-svg', role: 'img', 'aria-label': 'Cotransport SGLT a la membrana de l\'enteròcit' }, host);
+  const defs = svgEl('defs', {}, svg), cp = svgEl('clipPath', { id: 'clipSglt' }, defs);
+  svgEl('rect', { x: 0, y: 0, width: W, height: H, rx: 14 }, cp);
+  const bg = svgEl('g', { 'clip-path': 'url(#clipSglt)' }, svg);
+  svgEl('rect', { x: 0, y: 0, width: W, height: H, fill: '#e6f0fb' }, bg);
+  svgEl('rect', { x: 0, y: 0, width: 240, height: H, fill: '#fff9ee' }, bg);
+  for (let y = 12; y < H; y += 16) {
+    svgEl('line', { x1: 234, y1: y, x2: 246, y2: y, stroke: '#d9c9a3', 'stroke-width': 2 }, svg);
+    svgEl('circle', { cx: 232, cy: y, r: 4.5, fill: '#8a6d3b' }, svg);
+    svgEl('circle', { cx: 248, cy: y, r: 4.5, fill: '#8a6d3b' }, svg);
+  }
+  txt(svg, 12, 26, 'DINS · enteròcit', { 'font-size': 10, 'font-weight': 700, fill: '#8a6d3b' });
+  txt(svg, 468, 26, 'FORA · lumen intestinal', { 'font-size': 10, 'font-weight': 700, fill: '#4a6a8a', 'text-anchor': 'end' });
+  svgEl('rect', { x: 224, y: 118, width: 32, height: 56, rx: 10, fill: '#0e9488' }, svg);
+  txt(svg, 240, 110, 'SGLT: 2 Na⁺ + 1 glucosa', { 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 700, fill: '#0b756c' });
+  const rnd = rng(31), homeIn = () => [randIn(rnd, 30, 190), randIn(rnd, 45, 265)], homeOut = () => [randIn(rnd, 290, 455), randIn(rnd, 45, 265)];
+  const list = [];
+  for (let i = 0; i < 7; i++) list.push({ x: 0, y: 0, fill: C_COL.Na, region: 'out', r: 6 });
+  list.push({ x: 0, y: 0, fill: C_COL.Na, region: 'in', r: 6 });
+  for (let i = 0; i < 3; i++) list.push({ x: 0, y: 0, fill: '#d9a441', region: 'out', r: 7 });
+  for (let i = 0; i < 3; i++) list.push({ x: 0, y: 0, fill: '#d9a441', region: 'out', r: 7, hidden: true });
+  const T = makeTokens(svg, list), na = T.slice(0, 8), gl = T.slice(8);
+  function place(d) { const p = d.region === 'in' ? homeIn() : homeOut(); showTok(d, p[0], p[1], !d.startHidden); setHome(d, p[0], p[1]); }
+  T.forEach(d => { d.startHidden = d.hidden; place(d); });
+  const lg = document.createElement('div'); lg.className = 'legend';
+  lg.innerHTML = `<span><i style="background:${C_COL.Na}"></i>Na⁺ (fora 120 mM · dins 12 mM)</span><span><i style="background:#d9a441"></i>glucosa (fora 4 mM)</span><span>VM = −40 mV</span>`;
+  host.appendChild(lg);
+  const chip = {}; for (const n of ['cyc', 'dg', 'gmax']) { const s = document.createElement('span'); s.className = 'chip'; roHost.appendChild(s); chip[n] = s; }
+  let raf = 0, last = 0, cycles = 0; const bag = new Set();
+  function recycle(kind) { const inside = kind.filter(d => !d.hidden && d.region === 'in' && !d.mv); if (!inside.length) return null; const d = inside[0]; d.region = 'out'; const p = homeOut(); showTok(d, p[0], p[1], true); setHome(d, p[0], p[1]); return d; }
+  function take(kind) { return pickIdle(kind.filter(d => d.region === 'out')) || recycle(kind); }
+  function cycle() {
+    const a = take(na), g = take(gl), b = take(na); if (!a || !g || !b) return;
+    [[a, 136], [g, 146], [b, 156]].forEach(([d, y], i) => after(i * 120, () => travel(d, [[d.x, d.y], [262, y]], 450), bag));
+    after(700, () => [[a, 136], [g, 146], [b, 156]].forEach(([d, y]) => travel(d, [[262, y], [240, y], [218, y]], 600)), bag);
+    after(1350, () => { cycles++; [a, g, b].forEach(d => { d.region = 'in'; const p = homeIn(); travel(d, [[218, d.y], p], 500, dd => setHome(dd, p[0], p[1])); }); }, bag);
+  }
+  function readouts() {
+    const set = (el, s, q) => { if (el.textContent !== s) el.textContent = s; el.classList.toggle('q', !!q); };
+    set(chip.cyc, 'cicles de transport: ' + cycles);
+    set(chip.dg, isSolved('dg2na') ? `ΔG dels 2 Na⁺ = ${fmt(KEY.dG_2Na)} kJ/mol (a favor!)` : 'energia que aporten els 2 Na⁺: ?', !isSolved('dg2na'));
+    set(chip.gmax, isSolved('gmax') ? `màxim teòric de [glucosa]i ≈ ${fmt(KEY.Gmax, 0)} mM (≈ 9 M)` : 'màxim teòric de [glucosa]i: ?', !isSolved('gmax'));
+  }
+  onStatus(readouts);
+  function frame(now) {
+    if (!raf) return;
+    const dt = Math.min(.05, (now - last) / 1000) || 0; last = now;
+    stepTokens(T, dt, 30); readouts(); raf = requestAnimationFrame(frame);
+  }
+  return {
+    start() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); loop(1800, cycle, bag); } },
+    stop() { cancelAnimationFrame(raf); raf = 0; clearBag(bag); },
+  };
+}
+
+
+/* ============ exemple resolt: model, esquema amb estequiometria i simulador amb lliscadors ============ */
+const EX_COL = { na: '#c8392b', k: '#4a6a8a', atp: '#d9a441', atpD: '#a8821f', membrane: '#0e9488', dins: '#fff9ee', fora: '#e6f0fb' };
+
+function makeExModel(hostId) {
+  const host = document.getElementById(hostId); if (!host) return;
+  const W = 480, H = 240;
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'viz-svg', role: 'img', 'aria-label': 'Model fisiològic: cèl·lula amb bombes Na/K i mitocondri' }, host);
+  svgEl('rect', { x: 0, y: 0, width: W, height: H, rx: 14, fill: EX_COL.fora }, svg);
+  txt(svg, 12, 22, 'FORA · líquid extracel·lular (sal alta)', { 'font-size': 10, 'font-weight': 700, fill: '#4a6a8a' });
+  svgEl('rect', { x: 90, y: 34, width: 300, height: 178, rx: 46, fill: EX_COL.dins, stroke: EX_COL.membrane, 'stroke-width': 3.5 }, svg);
+  txt(svg, 112, 58, 'DINS · citosol', { 'font-size': 10, 'font-weight': 700, fill: '#8a6d3b' });
+  /* alguns ions d'ambientació (sota de tot, per no tapar ATP ni el mitocondri) */
+  const rnd = rng(11);
+  for (let i = 0; i < 6; i++) svgEl('circle', { cx: 20 + rnd() * 60, cy: 40 + rnd() * 160, r: 6, fill: EX_COL.na, opacity: .8 }, svg);
+  for (let i = 0; i < 5; i++) svgEl('circle', { cx: 120 + rnd() * 240, cy: 76 + rnd() * 90, r: 6, fill: EX_COL.k, opacity: .8 }, svg);
+  for (let i = 0; i < 4; i++) svgEl('circle', { cx: 410 + rnd() * 55, cy: 44 + rnd() * 150, r: 6, fill: EX_COL.na, opacity: .8 }, svg);
+  /* mitocondri amb crestes */
+  svgEl('ellipse', { cx: 175, cy: 128, rx: 52, ry: 30, fill: '#f4d488', stroke: '#c9a227', 'stroke-width': 2 }, svg);
+  svgEl('path', { d: 'M138 128 q10 -12 20 0 q10 12 20 0 q10 -12 20 0 q10 12 14 0', fill: 'none', stroke: '#a8821f', 'stroke-width': 2 }, svg);
+  txt(svg, 175, 172, 'mitocondri: fabrica ATP', { 'text-anchor': 'middle', 'font-size': 9.5, fill: '#a8821f', 'font-weight': 700 });
+  /* ATP viatja cap a la bomba */
+  svgEl('defs', {}, svg);
+  const mk = svgEl('marker', { id: 'exM-atp', markerWidth: 8, markerHeight: 8, refX: 6, refY: 3, orient: 'auto' }, svg);
+  svgEl('path', { d: 'M0,0 L7,3 L0,6 z', fill: EX_COL.atpD }, mk);
+  svgEl('line', { x1: 232, y1: 128, x2: 344, y2: 128, stroke: EX_COL.atpD, 'stroke-width': 2, 'stroke-dasharray': '5 4', 'marker-end': 'url(#exM-atp)' }, svg);
+  svgEl('circle', { cx: 288, cy: 112, r: 11, fill: EX_COL.atp }, svg);
+  txt(svg, 288, 116, 'ATP', { 'text-anchor': 'middle', 'font-size': 8.5, 'font-weight': 700, fill: '#5b4a12' });
+  /* bombes a la membrana */
+  [[210, 200], [258, 200], [306, 200]].forEach(([x, y]) => svgEl('rect', { x, y, width: 22, height: 16, rx: 5, fill: EX_COL.membrane }, svg));
+  txt(svg, 268, 230, 'bombes Na⁺/K⁺ (treballen sempre)', { 'text-anchor': 'middle', 'font-size': 9.5, fill: '#0b756c', 'font-weight': 700 });
+}
+
+function makeExSchema(hostId) {
+  const host = document.getElementById(hostId); if (!host) return;
+  const W = 480, H = 330;
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'viz-svg', role: 'img', 'aria-label': 'Esquema de la bomba: direcció de transport i estequiometria' }, host);
+  svgEl('rect', { x: 0, y: 0, width: W, height: H, rx: 14, fill: '#fff' }, svg);
+  svgEl('rect', { x: 0, y: 14, width: W, height: 120, fill: EX_COL.dins }, svg);
+  svgEl('rect', { x: 0, y: 178, width: W, height: 138, fill: EX_COL.fora }, svg);
+  svgEl('rect', { x: 0, y: 0, width: W, height: H, rx: 14, fill: 'none', stroke: '#d9e1ea' }, svg);
+  txt(svg, 14, 32, 'DINS · citosol', { 'font-size': 10, 'font-weight': 700, fill: '#8a6d3b' });
+  txt(svg, 466, 32, '[Na⁺]i = 12 mM · [K⁺]i = 140 mM', { 'text-anchor': 'end', 'font-size': 10, fill: '#8a6d3b', 'font-weight': 700 });
+  txt(svg, 14, 96, 'VM = −70 mV (el dins és negatiu)', { 'font-size': 10, fill: '#8a6d3b' });
+  txt(svg, 14, 310, 'FORA · líquid extracel·lular', { 'font-size': 10, 'font-weight': 700, fill: '#4a6a8a' });
+  txt(svg, 466, 310, '[Na⁺]e = 145 mM · [K⁺]e = 4 mM', { 'text-anchor': 'end', 'font-size': 10, fill: '#4a6a8a', 'font-weight': 700 });
+  /* membrana */
+  svgEl('rect', { x: 40, y: 136, width: 400, height: 42, rx: 21, fill: '#e1f3f1', stroke: EX_COL.membrane, 'stroke-width': 2.5 }, svg);
+  /* markers */
+  const defs = svgEl('defs', {}, svg);
+  const mNa = svgEl('marker', { id: 'exS-na', markerWidth: 9, markerHeight: 9, refX: 7, refY: 3.5, orient: 'auto' }, defs);
+  svgEl('path', { d: 'M0,0 L8,3.5 L0,7 z', fill: EX_COL.na }, mNa);
+  const mK = svgEl('marker', { id: 'exS-k', markerWidth: 9, markerHeight: 9, refX: 7, refY: 3.5, orient: 'auto' }, defs);
+  svgEl('path', { d: 'M0,0 L8,3.5 L0,7 z', fill: EX_COL.k }, mK);
+  const mAtp = svgEl('marker', { id: 'exS-atp', markerWidth: 9, markerHeight: 9, refX: 7, refY: 3.5, orient: 'auto' }, defs);
+  svgEl('path', { d: 'M0,0 L8,3.5 L0,7 z', fill: EX_COL.atpD }, mAtp);
+  /* la bomba */
+  svgEl('rect', { x: 214, y: 126, width: 52, height: 62, rx: 12, fill: EX_COL.membrane }, svg);
+  txt(svg, 240, 212, 'Na⁺/K⁺-ATPasa', { 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 700, fill: '#0b756c' });
+  /* 2 K⁺ entren (fora → dins): fletxes cap amunt */
+  [176, 190].forEach(x => svgEl('line', { x1: x, y1: 202, x2: x, y2: 112, stroke: EX_COL.k, 'stroke-width': 3, 'marker-end': 'url(#exS-k)' }, svg));
+  txt(svg, 183, 230, '2 K⁺ entren', { 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 700, fill: EX_COL.k });
+  txt(svg, 183, 242, 'fora → dins', { 'text-anchor': 'middle', 'font-size': 8.5, fill: EX_COL.k });
+  /* 3 Na⁺ surten (dins → fora): fletxes cap avall */
+  [294, 308, 322].forEach(x => svgEl('line', { x1: x, y1: 112, x2: x, y2: 202, stroke: EX_COL.na, 'stroke-width': 3, 'marker-end': 'url(#exS-na)' }, svg));
+  txt(svg, 308, 230, '3 Na⁺ surten', { 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 700, fill: EX_COL.na });
+  txt(svg, 300, 242, 'dins → fora', { 'text-anchor': 'middle', 'font-size': 8.5, fill: EX_COL.na });
+  /* ATP: l'únic subministrament d'energia */
+  svgEl('circle', { cx: 240, cy: 92, r: 15, fill: EX_COL.atp }, svg);
+  txt(svg, 240, 96, 'ATP', { 'text-anchor': 'middle', 'font-size': 9, 'font-weight': 700, fill: '#5b4a12' });
+  svgEl('line', { x1: 240, y1: 108, x2: 240, y2: 122, stroke: EX_COL.atpD, 'stroke-width': 2.5, 'marker-end': 'url(#exS-atp)' }, svg);
+  txt(svg, 240, 70, '1 ATP → ADP + Pᵢ  (ΔG = −56 kJ/mol)', { 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 700, fill: '#a8821f' });
+  /* caixa d'estequiometria */
+  svgEl('rect', { x: 330, y: 238, width: 136, height: 62, rx: 10, fill: '#e1f3f1', stroke: EX_COL.membrane, 'stroke-width': 1.5 }, svg);
+  txt(svg, 398, 258, 'ESTEQUIOMETRIA', { 'text-anchor': 'middle', 'font-size': 9, 'font-weight': 700, fill: '#0b756c' });
+  txt(svg, 398, 274, '3 Na⁺ : 2 K⁺ : 1 ATP', { 'text-anchor': 'middle', 'font-size': 11.5, 'font-weight': 700, fill: '#152a4a' });
+  txt(svg, 398, 290, 'per cicle — res més', { 'text-anchor': 'middle', 'font-size': 9, fill: '#0b756c' });
+  txt(svg, 20, 262, 'Els dos transports són endergònics:', { 'font-size': 9.5, fill: '#5b6b7c' });
+  txt(svg, 20, 276, 'cap no passa sol. El cicle acoblat', { 'font-size': 9.5, fill: '#5b6b7c' });
+  txt(svg, 20, 290, 'els paga l\'ATP.', { 'font-size': 9.5, fill: '#5b6b7c' });
+}
+
+function makeExSim(hostId, roId) {
+  const host = document.getElementById(hostId), ro = document.getElementById(roId);
+  if (!host) return { start() {}, stop() {} };
+  const P = { na_i: 12, na_e: 145, k_i: 140, k_e: 4, vm: -70 };
+  const defs = [
+    ['na_i', '[Na⁺]i dins', 5, 30, 1],
+    ['na_e', '[Na⁺]e fora', 100, 200, 1],
+    ['k_i', '[K⁺]i dins', 100, 180, 1],
+    ['k_e', '[K⁺]e fora', 2, 10, 0.5],
+    ['vm', 'VM', -90, -40, 1],
+  ];
+  const wrap = document.createElement('div'); wrap.className = 'controls'; wrap.style.flexDirection = 'column'; wrap.style.alignItems = 'stretch';
+  const rows = {};
+  defs.forEach(([k, lbl, min, max, step]) => {
+    const row = document.createElement('label');
+    row.style.cssText = 'display:flex;gap:.4rem .6rem;align-items:center;flex-wrap:wrap;max-width:34rem';
+    row.innerHTML = `<span style="flex:1 0 8rem">${lbl}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${P[k]}" aria-label="${lbl}"><b class="slv" style="flex:0 0 5rem;text-align:right"></b>`;
+    const inp = row.querySelector('input'), val = row.querySelector('.slv');
+    inp.addEventListener('input', () => { P[k] = +inp.value; update(); });
+    rows[k] = { inp, val };
+    wrap.appendChild(row);
+  });
+  host.appendChild(wrap);
+  const bar = document.createElement('div'); bar.className = 'ebar';
+  bar.innerHTML = '<div class="ebar-wrap"><i class="w"></i><i class="q"></i></div>' +
+    '<div class="ebar-legend"><span>1 ATP = 56 kJ/mol</span><span class="wl"></span><span class="ql"></span></div>';
+  host.appendChild(bar);
+  const chips = {}; ['vnna', 'vnk', 'dgna', 'dgk', 'w', 'eta', 'q'].forEach(n => { const s = document.createElement('span'); s.className = 'chip q'; ro.appendChild(s); chips[n] = s; });
+  const verdict = document.createElement('p'); verdict.className = 'small'; ro.appendChild(verdict);
+  const set = (el, s, hot) => { if (el.textContent !== s) el.textContent = s; el.classList.toggle('hot', !!hot); el.classList.toggle('q', !hot); };
+  function update() {
+    for (const k in rows) rows[k].val.textContent = fmt(P[k], k === 'k_e' ? 1 : 0) + (k === 'vm' ? ' mV' : ' mM');
+    const vnNa = RT_mV * Math.log(P.na_e / P.na_i), vnK = RT_mV * Math.log(P.k_e / P.k_i);
+    const dgNa = mV2kJ(vnNa - P.vm), dgK = mV2kJ(P.vm - vnK);
+    const W = 3 * dgNa + 2 * dgK, eta = W / DG_ATP * 100, Q = W - DG_ATP;
+    set(chips.vnna, `VN,Na = ${fmt(vnNa, 1)} mV`); set(chips.vnk, `VN,K = ${fmt(vnK, 1)} mV`);
+    set(chips.dgna, `ΔG(1 Na⁺ dins→fora) = ${fmt(dgNa, 1)} kJ/mol`, dgNa < 0);
+    set(chips.dgk, `ΔG(1 K⁺ fora→dins) = ${fmt(dgK, 1)} kJ/mol`, dgK < 0);
+    set(chips.w, `W cicle = ${fmt(W, 1)} kJ/mol ATP`, W > DG_ATP);
+    set(chips.eta, `η = ${fmt(eta, 1)} %`);
+    set(chips.q, `Q = ${fmt(Q, 1)} kJ/mol (calor)`);
+    const pw = Math.max(0, Math.min(100, W / DG_ATP * 100)), pq = Math.max(0, Math.min(100 - pw, Math.abs(Q) / DG_ATP * 100));
+    const ebW = bar.querySelector('.w'), ebQ = bar.querySelector('.q');
+    ebW.style.width = pw + '%'; ebQ.style.left = pw + '%'; ebQ.style.width = pq + '%';
+    ebW.style.background = W > DG_ATP ? 'var(--red)' : '';
+    bar.querySelector('.wl').textContent = `treball útil W = ${fmt(W, 1)} kJ/mol`;
+    bar.querySelector('.ql').textContent = `calor Q = ${fmt(Q, 1)} kJ/mol`;
+    let v;
+    if (W > DG_ATP) v = `⚠ Amb aquestes condicions W = ${fmt(W, 1)} kJ supera els 56 kJ/mol de l'ATP: el cicle seria endergònic i la bomba NO pot funcionar amb 1 ATP. (El citosol real no ho permet: si la bomba frena, els gradients es dissipen.)`;
+    else {
+      v = `ΔG_cicle = W + ΔG_ATP = ${fmt(W, 1)} + (−56) = ${fmt(Q, 1)} kJ/mol < 0 → el cicle acoblat és espontani ✓. Rendiment ${fmt(eta, 1)} %; la resta (${fmt(Math.abs(Q), 1)} kJ/mol) surt com a calor.`;
+      if (dgK < 0) v += ' Nota: amb aquestes dades el K⁺ entraria a favor del gradient tot sol (ΔG < 0): la bomba el «pagaria» sense necessitat.';
+      if (dgNa < 0) v += ' Nota: el Na⁺ ja sortiria sol (ΔG < 0): no calaria bomba per a ell.';
+    }
+    verdict.textContent = v;
+  }
+  update();
+  return { start() {}, stop() {} };
+}
+
+function makeExample() {
+  makeExModel('ex-model');
+  makeExSchema('ex-schema');
+  return makeExSim('ex-sim', 'ex-ro');
+}
+
+/* ============ simuladors per als problemes: mateixa mecànica, física de cada pestanya ============ */
+function makeSliderSim(hostId, roId, opts) {
+  const host = document.getElementById(hostId), ro = document.getElementById(roId);
+  if (!host || !ro) return { start() {}, stop() {} };
+  const P = Object.assign({}, opts.params);
+  const wrap = document.createElement('div'); wrap.className = 'controls'; wrap.style.flexDirection = 'column'; wrap.style.alignItems = 'stretch';
+  const rows = {};
+  opts.defs.forEach(([k, lbl, min, max, step, dec, unit]) => {
+    const row = document.createElement('label');
+    row.style.cssText = 'display:flex;gap:.4rem .6rem;align-items:center;flex-wrap:wrap;max-width:34rem';
+    row.innerHTML = `<span style="flex:1 0 8rem">${lbl}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${P[k]}" aria-label="${lbl}"><b class="slv" style="flex:0 0 5.6rem;text-align:right"></b>`;
+    const inp = row.querySelector('input'), val = row.querySelector('.slv');
+    inp.addEventListener('input', () => { P[k] = +inp.value; update(); });
+    rows[k] = { val, dec, unit };
+    wrap.appendChild(row);
+  });
+  host.appendChild(wrap);
+  const chips = {}; opts.chips.forEach(n => { const s = document.createElement('span'); s.className = 'chip q'; ro.appendChild(s); chips[n] = s; });
+  const verdict = document.createElement('p'); verdict.className = 'small'; ro.appendChild(verdict);
+  const set = (el, s, hot) => { if (el.textContent !== s) el.textContent = s; el.classList.toggle('hot', !!hot); el.classList.toggle('q', !hot); };
+  function update() {
+    for (const k in rows) rows[k].val.textContent = fmt(P[k], rows[k].dec) + ' ' + rows[k].unit;
+    opts.update(P, set, chips, verdict);
+  }
+  update();
+  return { start() { update(); }, stop() {} };
+}
+
+/* Problema 1: EED de Donnan amb canals oberts — quant més solut hi ha dins? */
+function makeSimDonnan(hostId, roId) {
+  return makeSliderSim(hostId, roId, {
+    params: { A: 300, na_e: 460, k_e: 20, cl_e: 480 },
+    defs: [
+      ['A', 'proteïnes [A⁻]i atrapades dins', 100, 500, 10, 0, 'mM'],
+      ['na_e', '[Na⁺]e fora', 300, 600, 10, 0, 'mM'],
+      ['k_e', '[K⁺]e fora', 5, 40, 1, 0, 'mM'],
+      ['cl_e', '[Cl⁻]e fora', 300, 600, 10, 0, 'mM'],
+    ],
+    chips: ['q', 'cl', 'na', 'k', 'vm', 'osm'],
+    update(P, set, chips, verdict) {
+      const d = donnanOpen(P.A, P.na_e, P.k_e, P.cl_e);
+      set(chips.q, `q = ${fmt(d.q, 3)}`);
+      set(chips.cl, `[Cl⁻]i = ${fmt(d.Cl_i, 1)} mM`);
+      set(chips.na, `[Na⁺]i = ${fmt(d.Na_i, 0)} mM`);
+      set(chips.k, `[K⁺]i = ${fmt(d.K_i, 1)} mM`);
+      set(chips.vm, `VM = ${fmt(d.VM, 1)} mV`);
+      set(chips.osm, `osmòtica dins ${fmt(d.osmI, 0)} vs fora ${fmt(d.osmE, 0)} mosmol/L`, d.osmI > d.osmE);
+      verdict.textContent = `A l'EED, a dins hi ha ${fmt(d.osmI - d.osmE, 0)} mosmol/L més que a fora: l'aigua hi entra i la cèl·lula s'infla fins lisar-se. Com més proteïnes atrapades ([A⁻]i alta), més grans els gradients que la bomba haurà de mantenir després.`;
+    },
+  });
+}
+
+/* Problema 2: la bomba fixa [Na⁺]i; K⁺ i Cl⁻ tornen a l'equilibri amb el nou VM */
+function makeSimPumpFix(hostId, roId) {
+  return makeSliderSim(hostId, roId, {
+    params: { na_i: 65, na_e: 460, k_e: 20, cl_e: 480 },
+    defs: [
+      ['na_i', '[Na⁺]i que fixa la bomba', 40, 120, 5, 0, 'mM'],
+      ['na_e', '[Na⁺]e fora', 300, 600, 10, 0, 'mM'],
+      ['k_e', '[K⁺]e fora', 5, 40, 1, 0, 'mM'],
+      ['cl_e', '[Cl⁻]e fora', 300, 600, 10, 0, 'mM'],
+    ],
+    chips: ['q', 'k', 'cl', 'vm', 'w'],
+    update(P, set, chips, verdict) {
+      const d = donnanPump(P.na_i, 300, P.na_e, P.k_e, P.cl_e);
+      set(chips.q, `q = ${fmt(d.q, 2)}`);
+      set(chips.k, `[K⁺]i = ${fmt(d.K_i, 1)} mM`);
+      set(chips.cl, `[Cl⁻]i = ${fmt(d.Cl_i, 1)} mM`);
+      set(chips.vm, `VM = ${fmt(d.VM, 1)} mV`);
+      set(chips.w, `expulsar 1 Na⁺ = ${fmt(d.W_Na, 1)} kJ/mol`, d.W_Na < 0);
+      verdict.textContent = `Amb la bomba fixant [Na⁺]i = ${fmt(P.na_i, 0)} mM: VM = ${fmt(d.VM, 1)} mV i cada mol de Na⁺ expulsat costa ${fmt(d.W_Na, 1)} kJ/mol (químic ${fmt(RT_kJ * Math.log(P.na_e / P.na_i), 1)} + elèctric ${fmt(F * (-d.VM / 1000) / 1000, 1)}). Com més baix el Na⁺ interior, més negatiu el VM — i més cara cada expulsió.`;
+    },
+  });
+}
+
+/* Problema 4: el gradient de protons del mitocondri — quan paga un ATP? */
+function makeSimMito(hostId, roId) {
+  return makeSliderSim(hostId, roId, {
+    params: { ph_i: 7.8, ph_e: 7.3, vm: -189.2 },
+    defs: [
+      ['ph_i', 'pH de la matriu (dins)', 7.0, 8.2, 0.05, 2, ''],
+      ['ph_e', 'pH de l\'espai intermembrana (fora)', 6.8, 7.6, 0.05, 2, ''],
+      ['vm', 'VM', -230, -140, 1, 1, ' mV'],
+    ],
+    chips: ['chem', 'elec', 'dh', 'e3', 'q'],
+    update(P, set, chips, verdict) {
+      const chem = RT_kJ * 2.303 * (P.ph_e - P.ph_i), elec = mV2kJ(P.vm), dh = chem + elec, e3 = 3 * dh, q = e3 + DG_ATP;
+      set(chips.chem, `terme químic = ${fmt(chem, 1)} kJ/mol`);
+      set(chips.elec, `terme elèctric = ${fmt(elec, 1)} kJ/mol`);
+      set(chips.dh, `ΔG(1 H⁺ fora→dins) = ${fmt(dh, 1)} kJ/mol`);
+      set(chips.e3, `energia dels 3 H⁺ = ${fmt(e3, 1)} kJ/mol ATP`);
+      set(chips.q, `Q = ${fmt(q, 1)} kJ/mol`, q > 0);
+      verdict.textContent = q > 0
+        ? `⚠ Amb aquest gradient els 3 H⁺ només alliberen ${fmt(-e3, 1)} kJ/mol i fabricar 1 ATP en costa 56: no n'hi ha prou (falten ${fmt(q, 1)} kJ/mol). El mitocondri no pot fer ATP; tot el que entra es perd com a calor.`
+        : `Els 3 H⁺ alliberen ${fmt(-e3, 1)} kJ/mol: paguen l'ATP (56) i sobren ${fmt(-q, 1)} kJ/mol → aquesta diferència és la calor potencial. Si el desacoplador deixa passar els H⁺ sense fer ATP, els ${fmt(-e3, 1)} kJ/mol sencers es tornen calor.`;
+    },
+  });
+}
+
+/* Problema 5: cotransport SGLT — fins on empeny el gradient de Na⁺? */
+function makeSimSglt(hostId, roId) {
+  return makeSliderSim(hostId, roId, {
+    params: { na_i: 12, na_e: 120, vm: -40, gl_e: 4 },
+    defs: [
+      ['na_i', '[Na⁺]i dins', 5, 30, 1, 0, 'mM'],
+      ['na_e', '[Na⁺]e fora', 60, 160, 5, 0, 'mM'],
+      ['vm', 'VM', -70, -10, 1, 0, ' mV'],
+      ['gl_e', '[glucosa]e fora', 1, 10, 0.5, 1, ' mM'],
+    ],
+    chips: ['dn', 'd2', 'gm'],
+    update(P, set, chips, verdict) {
+      const dn = RT_kJ * Math.log(P.na_i / P.na_e) + F * (P.vm / 1000) / 1000, d2 = 2 * dn, gm = P.gl_e * Math.exp(-d2 / RT_kJ);
+      set(chips.dn, `ΔG(1 Na⁺ fora→dins) = ${fmt(dn, 1)} kJ/mol`, dn > 0);
+      set(chips.d2, `ΔG(2 Na⁺) = ${fmt(d2, 1)} kJ/mol`, d2 > 0);
+      set(chips.gm, `[glucosa]i màx ≈ ${fmt(gm, 0)} mM`);
+      verdict.textContent = d2 >= 0
+        ? `⚠ Els 2 Na⁺ ja no entren a favor (ΔG = ${fmt(d2, 1)} kJ/mol ≥ 0): el cotransport s'atura i la glucosa no pot pujar (màxim ${fmt(P.gl_e, 1)} mM). Prova de fer el VM més negatiu o el Na⁺ exterior més alt.`
+        : `Els 2 Na⁺ entren alliberant ${fmt(-d2, 1)} kJ/mol: prou per pujar la glucosa des de ${fmt(P.gl_e, 1)} mM fins a ~${fmt(gm, 0)} mM a l'equilibri (límit teòric). La feina, com sempre, la paga la bomba Na⁺/K⁺.`;
+    },
+  });
+}
+
+
+/* ============ enllaç de les animacions amb les pestanyes ============ */
+function initViz() {
+  const ecg0 = makeEcg(document.getElementById('ecg0'), true);
+  const ecg3 = makeEcg(document.getElementById('ecg3'), false);
+  const cell1 = makeCell('cell1', 'cell1-ro', 'cell1-go', {
+    aria: 'Cèl·lula sense bomba: equilibri de Donnan', seed: 7,
+    start: { conc: { Na: 65, K: KEY.K_i2, Cl: KEY.Cl_i2 }, r: 1, vm: KEY.VM2, pumpOn: true },
+    end: { conc: { Na: KEY.Na_i1, K: KEY.K_i1, Cl: KEY.Cl_i1 }, r: 1.28, vm: KEY.VM1 },
+    hide: { Na: 'na1', K: 'k1', Cl: 'cl1', VM: 'vm1' },
+    goLabel: '▶ Atura la bomba i deixa passar el temps', resetLabel: '↺ Torna a l\'inici (bomba en marxa)',
+  });
+  const cell2 = makeCell('cell2', 'cell2-ro', 'cell2-go', {
+    aria: 'Cèl·lula amb la bomba en marxa', seed: 19, pumpRun: true,
+    start: { conc: { Na: KEY.Na_i1, K: KEY.K_i1, Cl: KEY.Cl_i1 }, r: 1.28, vm: KEY.VM1, pumpOn: false },
+    end: { conc: { Na: 65, K: KEY.K_i2, Cl: KEY.Cl_i2 }, r: 1, vm: KEY.VM2 },
+    hide: { K: 'k2', Cl: 'cl2', VM: 'vm2' },
+    goLabel: '▶ Engega la bomba', resetLabel: '↺ Torna a l\'inici (cèl·lula inflada)',
+  });
+  const pump = makePump('pump', 'pump-ro', 'pump-digital', ecg3);
+  const mito = makeMito('mito', 'mito-ro', 'mito-dnp');
+  const sglt = makeSglt('sglt', 'sglt-ro');
+  const ex = makeExample();
+  /* simulador amb lliscadors a cada pestanya (la bomba del exemple es reutilitza a P3 i al cas final) */
+  const sim1 = makeSimDonnan('sim1', 'sim1-ro');
+  const sim2 = makeSimPumpFix('sim2', 'sim2-ro');
+  const sim3 = makeExSim('sim3', 'sim3-ro');
+  const sim4 = makeSimMito('sim4', 'sim4-ro');
+  const sim5 = makeSimSglt('sim5', 'sim5-ro');
+  const sim6 = makeExSim('sim6', 'sim6-ro');
+  const VIZ = { 0: [ex], 1: [cell1, sim1], 2: [cell2, sim2], 3: [pump, ecg3, sim3], 4: [mito, sim4], 5: [sglt, sim5], 6: [ecg0, sim6] };
+  syncViz = n => { for (const s in VIZ) { const on = +s === n; VIZ[s].forEach(m => (on ? m.start() : m.stop())); } };
+}
+init();
+
+</script>
+</body>
+</html>
