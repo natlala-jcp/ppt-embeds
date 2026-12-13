@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Práctica 12 · Caso H-79 — Laboratorio forense del impulso bioeléctrico</title>
+<style>
+:root{box-sizing:border-box;
+--bg:#f6f7f9;--card:#fff;--tx:#1b2430;--mut:#667085;--bd:#dde1e8;--a:#1c7ed6;--b:#d9480f;--c:#2f9e44;--d:#9c36b5;--warn:#e8590c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161c;--card:#1b222b;--tx:#e6e9ee;--mut:#98a2b3;--bd:#2b3441;--a:#5aa9ff;--b:#ff8a5b;--c:#5fd07a;--d:#d48bf0;--warn:#ff8a5b}}
+html{scroll-padding-top:12px}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:920px;margin:0 auto;padding:16px}
+h1{font-size:21px;margin:0 0 2px}p.s{color:var(--mut);margin:0 0 12px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+nav button{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px 11px;cursor:pointer;font:inherit}
+nav button.on{background:var(--a);color:#fff;border-color:var(--a)}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+.pr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center}
+.pr button{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:5px 9px;cursor:pointer;font:inherit;font-size:13px}
+.pr button.on{background:var(--c);color:#fff;border-color:var(--c)}
+.pr button.oni{background:var(--b);color:#fff;border-color:var(--b)}
+button.go{background:var(--a);color:#fff;border:1px solid var(--a);border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit;font-weight:600}
+button.ghost{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:5px 9px;cursor:pointer;font:inherit;font-size:13px}
+.r{display:grid;grid-template-columns:minmax(150px,220px) 1fr 58px;gap:8px;align-items:center;margin:4px 0;font-size:13px}
+.r output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}
+input[type=text]{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:7px 10px;font:inherit;width:min(260px,100%)}
+canvas{width:100%;display:block}
+#cvGen0{height:150px}#cvGen{height:250px}#cvGen2{height:150px}
+#cvRef{height:250px}#cvRef2{height:170px}
+#cvProp0{height:130px}#cvProp{height:250px}
+#cvAnes{height:250px}#cvAnesAxon{height:170px}
+#cvMap{height:270px;cursor:crosshair}#cvInt{height:190px}#cvPat{height:110px}
+.nt{color:var(--mut);font-size:13px;margin:0 0 8px}
+.msg{font-weight:600;min-height:1.4em;margin:6px 0 0}
+small{color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+td,th{padding:4px 6px;border-bottom:1px solid var(--bd);text-align:left}
+.pg{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.pc{border:1px solid var(--bd);border-radius:10px;padding:8px 10px;font-size:13px}
+.pc b{display:block;margin-bottom:2px}
+.pc .sy{color:var(--mut)}
+.kv{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed var(--bd);padding:4px 0;font-size:13px}
+.kv span{color:var(--mut)}
+.ok{color:var(--c)}.bad{color:var(--b)}
+.fb{margin-top:8px;font-size:14px;min-height:1.3em}
+.hint{margin-top:10px}
+.hint .hb{border:1px dashed var(--bd);border-radius:8px;padding:8px 10px;font-size:13px;margin-top:6px;background:var(--card)}
+.hint .hb .strong{border-left:3px solid var(--b);padding-left:8px}
+</style></head><body><main>
+<h1>🏥 Práctica 12 · Caso H-79 — laboratorio forense del impulso bioeléctrico</h1>
+<p class="s">Biofísica Médica · Fisiología Celular — Práctica 12, simulación (2 h): generación, propagación e integración. Cada módulo trae <b>💡 pista</b> y un <b>caso control</b> con el que comparar.</p>
+<nav id="nav"></nav>
+
+<!-- ============ TAB CASO ============ -->
+<div class="c" id="tab-caso">
+  <p class="nt"><b>Práctica 12 · Expediente H-79 (07:40 h).</b> Cinco personas ingresan en la UCI tras un incidente con un banquete de mariscos y una fuga industrial contigua — la quinta (P5) es la operaria de la fuga, que ingresa de nuevo a medianoche tras ingerir sales de potasio en un intento autolítico. El equipo forense aísla un nervio de cada paciente y reparte las muestras codificadas: se han mezclado. En cada experimento verás superpuesta, <b>en gris discontinuo, la respuesta del nervio control sano</b>: compárala siempre con la tuya. Tu grupo recibe <b>una</b> muestra: caracterízala con los experimentos, calcula y emite el veredicto.</p>
+  <div class="pg" id="patients"></div>
+  <div style="margin-top:12px">
+    <div class="r" style="grid-template-columns:auto 1fr auto;max-width:640px">
+      <label for="stName"><b>Tu nombre o código</b></label>
+      <input type="text" id="stName" placeholder="Escribe tu nombre…" onkeydown="if(event.key==='Enter')openSample()">
+      <button class="go" onclick="openSample()">🔓 Abrir mi muestra</button>
+    </div>
+    <div class="kv"><span>Código de caso asignado</span><b id="caseCode">—</b></div>
+    <div class="kv"><span>Estado</span><b id="caseState">sin abrir</b></div>
+  </div>
+  <p class="nt" style="margin-top:10px">El mismo nombre abre siempre la misma muestra (semilla). Anota el código S-xxx: sin él no hay informe. Los experimentos de las siguientes pestañas rellenan solos la <b>ficha de medidas</b> (pestaña Veredicto), que te sirve de registro de toda la sesión.</p>
+</div>
+
+<!-- ============ TAB GENERACIÓN ============ -->
+<div class="c" id="tab-gen" hidden>
+  <p class="nt"><b>Experimento A · Generación.</b> Estímulo de 0.4 ms en la membrana de tu muestra. Sube la intensidad hasta el umbral (todo o nada) y mide pico, dV/dt máx y duración al 50 %. La traza gris discontinua superpuesta es el <b>control sano</b>: compárala con la tuya. Abajo: los iones se mueven según las conductancias instantáneas — arriba es el exterior.</p>
+  <div class="pr" id="genPre"></div>
+  <div class="r"><label>Intensidad I (µA/cm²)</label><input type="range" id="gI" min="0" max="100" step="1" value="10"><output>10</output></div>
+  <div class="pr" style="margin-top:6px">
+    <button class="go" id="genPlay">▶ Reproducir</button>
+    <button class="ghost" id="genThr">🔎 Buscar umbral (bisección)</button>
+  </div>
+  <div class="fb" id="genThrOut"></div>
+</div>
+<div class="c" id="tab-gen2" hidden><canvas id="cvGen0"></canvas><small style="display:block;margin-top:4px">Na⁺ (rojo) entra · K⁺ (verde) sale · el ritmo del flujo sigue gNa y gK en cada instante</small></div>
+<div class="c" id="tab-gen3" hidden><canvas id="cvGen"></canvas><div id="genMsg" class="msg"></div></div>
+<div class="c" id="tab-gen4" hidden><canvas id="cvGen2"></canvas><small>Conductancias: gNa (rojo) · gK (verde)</small></div>
+
+<!-- ============ TAB REFRACTARIO ============ -->
+<div class="c" id="tab-ref" hidden>
+  <p class="nt"><b>Experimento B · Refractariedad.</b> Par de estímulos S1–S2 separados Δt. Mueve Δt y encuentra cuándo vuelve a disparar S2, con qué pico y qué latencia. La traza inferior muestra la compuerta h: los canales con la bola tapada están inactivados.</p>
+  <div class="r"><label>Δt entre S1 y S2 (ms)</label><input type="range" id="rDt" min="1" max="20" step="0.5" value="5"><output>5</output></div>
+  <div class="r"><label>Intensidad de S2 (µA/cm²)</label><input type="range" id="rI2" min="10" max="90" step="1" value="70"><output>70</output></div>
+  <div class="pr" style="margin-top:6px">
+    <button class="go" id="refPlay">▶ Reproducir</button>
+    <span style="font-size:13px;color:var(--mut)">Tren de 10 estímulos:</span>
+    <button class="ghost" onclick="trainRun(50)">50 Hz</button>
+    <button class="ghost" onclick="trainRun(100)">100 Hz</button>
+    <button class="ghost" onclick="trainRun(200)">200 Hz</button>
+    <button class="ghost" onclick="trainRun(400)">400 Hz</button>
+  </div>
+</div>
+<div class="c" id="tab-ref2" hidden><canvas id="cvRef"></canvas><div id="refMsg" class="msg"></div></div>
+<div class="c" id="tab-ref3" hidden><canvas id="cvRef2"></canvas><small>Compuerta h (traza) y fila de canales Na⁺: las bolas responden sólo a S1 y quedan congeladas con lo que encuentra S2 — esa es la razón de que S2 dispare o no</small></div>
+
+<!-- ============ TAB PROPAGACIÓN ============ -->
+<div class="c" id="tab-prop" hidden>
+  <p class="nt"><b>Experimento C · Propagación.</b> Cable de Hodgkin–Huxley: estimula el extremo izquierdo y registra en 6 electrodos. Calcula v = Δx/Δt con los electrodos extremos y compáralo con lo que ves viajar arriba (el color indica el potencial en cada tramo). Las tres fibras: <b>A</b> mielínica sana — el <b>control</b> —, <b>B</b> amielínica fina de 1 µm (sin mielina pero sana: fisiología normal de un axón desnudo) y <b>C</b> desmielinizada, la patología (una fibra que perdió su mielina). Compara v de B y C contra el control.</p>
+  <div class="pr" id="propPre"></div>
+  <div class="pr"><button class="go" id="propPlay">▶ Reproducir</button></div>
+</div>
+<div class="c" id="tab-prop2" hidden><canvas id="cvProp0"></canvas><small>Marcas = electrodos · mielina en gris · zonas desnudas en rojo (fibra C)</small></div>
+<div class="c" id="tab-prop3" hidden><canvas id="cvProp"></canvas><div id="propMsg" class="msg"></div></div>
+
+<!-- ============ TAB INTEGRACIÓN ============ -->
+<div class="c" id="tab-int" hidden>
+  <p class="nt"><b>Experimento D · Integración sináptica.</b> Haz clic en la dendrita para crear sinapsias (el modo decide EPSP o IPSP; clic sobre una existente la silencia o reactiva). Cada PPSE llega al soma atenuado e⁻ˣ/λ y decae con τ = 15 ms. Los puntos verdes/rojos son la señal viajando.</p>
+  <div class="pr">
+    <button class="prb on" id="mE">➕ modo EPSP</button>
+    <button class="prb" id="mI">➖ modo IPSP</button>
+    <button class="ghost" onclick="intPreset([30,60,90])">3 proximales</button>
+    <button class="ghost" onclick="intPreset([280,310,340])">3 distales</button>
+    <button class="ghost" onclick="intPreset([40,120,200,300],[150])">Mixta + inhibitoria</button>
+    <button class="ghost" onclick="intPreset([])">Vaciar</button>
+    <button class="ghost" id="intCtl" title="λ = 150 µm · umbral 15 mV · Δt = 0">🎛 Valores control</button>
+  </div>
+  <div class="r"><label>λ: constante de espacio (µm)</label><input type="range" id="iLam" min="60" max="400" step="10" value="150"><output>150</output></div>
+  <div class="r"><label>Umbral de disparo (mV sobre reposo)</label><input type="range" id="iTh" min="5" max="20" step="1" value="15"><output>15</output></div>
+  <div class="r"><label>Δt entre ráfagas (ms; 0 = una sola)</label><input type="range" id="iDt" min="0" max="40" step="1" value="0"><output>0</output></div>
+  <div class="pr" style="margin-top:6px"><button class="go" id="intGo">▶ Activar sinapsis</button></div>
+</div>
+<div class="c" id="tab-int2" hidden><canvas id="cvMap"></canvas><small>Clic = crear · clic en una sinapsis = silenciar/reactivar · el número es su amplitud en el soma (mV)</small></div>
+<div class="c" id="tab-int3" hidden><canvas id="cvInt"></canvas><div id="intMsg" class="msg"></div></div>
+<div class="c" id="tab-int4" hidden><b style="font-size:13px">Función del mapa:</b> cada cuadro es una combinación de sinapsis activas (verde = el soma dispara)<canvas id="cvPat" style="margin-top:6px"></canvas><div id="patTxt" style="font-size:13px;color:var(--mut)"></div></div>
+
+<!-- ============ TAB ANESTESIA ============ -->
+<div class="c" id="tab-anes" hidden>
+  <p class="nt"><b>Experimento E · Anestesia regional (opcional/avanzado).</b> Dosis <b>fija</b> de anestésico en el punto de dolor: baña la fibra desde x = 0 hasta una distancia de bloqueo <b>L</b>. Dentro de la zona los nódulos están bloqueados y el potencial del dolor solo avanza de forma electrotónica: V(x) = Vmax·e^(−x/λ). La anestesia se consigue cuando al <b>primer nódulo sano</b> le llega menos que su umbral: L &gt; λ·ln(Vmax/Vumbral). La λ cambia con la fibra (mielínica 1,2 cm · amielínica 0,5 cm) y el Vumbral con el nodo (sano 10 mV · hiperK⁺ 5 mV).</p>
+  <div class="pr" id="anesFib"></div>
+  <div class="pr" id="anesEst"></div>
+  <div class="r"><label>L distancia de bloqueo (cm)</label><input type="range" id="anL" min="0.2" max="3.5" step="0.05" value="1"><output>1</output></div>
+  <div class="fb" id="anesMsg"></div>
+  <div class="pr" style="margin-top:10px;border-top:1px solid var(--bd);padding-top:8px" id="anesProb">
+    <b>📝 Problema tipo — resuélvelo en tu libreta y escribe la respuesta (3 intentos)</b>
+    <p class="nt" style="margin-top:4px">En una fibra mielínica sana el potencial del dolor nace en el receptor (x = 0) con amplitud <b>Vmax = 40 mV</b>. La constante electrotónica de la fibra es <b>λ = 1,2 cm</b>, los nódulos de Ranvier distan entre sí <b>d = 2 mm</b> y el anestésico bloquea la zona de x = 0 a x = L: dentro de ella el potencial solo avanza electrotónicamente, V(x) = Vmax·e^(−x/λ). El primer nódulo sano dispara solo si le llega <b>V ≥ Vumbral = 10 mV</b>. ¿Qué <b>distancia mínima L</b> hay que cubrir desde el punto de dolor y <b>cuántos nódulos</b>? ¿Y si el nodo es <b>hiperK⁺</b> (Vumbral = 5 mV)?</p>
+    <div style="margin-top:6px;font-size:13px">Mielínica sana (Vumbral = 10 mV): L = <input id="pL1" style="width:64px"> cm · nódulos = <input id="pN1" style="width:64px"> <button class="ghost" id="pGo1">Comprobar</button></div>
+    <div class="fb" id="pFb1"></div>
+    <div style="margin-top:4px;font-size:13px">Mielínica hiperK⁺ (Vumbral = 5 mV): L = <input id="pL2" style="width:64px"> cm · nódulos = <input id="pN2" style="width:64px"> <button class="ghost" id="pGo2">Comprobar</button></div>
+    <div class="fb" id="pFb2"></div>
+  </div>
+</div>
+<div class="c" id="tab-anes2" hidden><canvas id="cvAnes"></canvas><small>V(x) = Vmax·e^(−x/λ): la mielínica decae despacio (λ = 1,2 cm) y la amielínica rápido (λ = 0,5 cm); los umbrales del nodo (sano 10 mV · hiperK⁺ 5 mV) deciden dónde muere el dolor</small></div>
+<div class="c" id="tab-anes3" hidden><canvas id="cvAnesAxon"></canvas><small>El dolor (rojo) nace en el receptor e intenta llegar al SNC; la zona sombreada es el bloqueo anestésico</small></div>
+
+<!-- ============ TAB VEREDICTO ============ -->
+<div class="c" id="tab-ver" hidden>
+  <p class="nt"><b>Veredicto.</b> Con tus datos de los experimentos A–E: ¿a qué paciente pertenece tu muestra y qué mecanismo lo explica?</p>
+  <div class="pr" id="verP"><span style="font-size:13px;color:var(--mut)">Paciente:</span></div>
+  <div class="pr" id="verM"><span style="font-size:13px;color:var(--mut)">Mecanismo:</span></div>
+  <div class="pr"><button class="go" onclick="emitVerdict()">⚖️ Emitir veredicto</button></div>
+  <div class="fb" id="verFb"></div>
+</div>
+<div class="c" id="tab-ver2" hidden>
+  <b style="font-size:13px">Ficha de medidas de la sesión (se rellena sola)</b>
+  <div style="margin-top:6px" id="ficha"></div>
+  <div class="pr" style="margin-top:8px">
+    <button class="ghost" onclick="DATA={};renderFicha()">🗑 Vaciar ficha</button>
+  </div>
+</div>
+
+<footer style="color:var(--mut);font-size:12px;margin-top:8px">
+  Práctica 12 · Caso H-79 · modelo Hodgkin–Huxley (dt = 0.002 ms) con variantes farmacológicas verificadas numéricamente.
+  La clave de corrección y el mapeo semilla→muestra están en la guía del profesorado.
+</footer>
+</main>
+
+<script>
+const $=s=>document.querySelector(s),css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+/* ---------- muestras del caso (verificadas) ---------- */
+const CASES={
+ P0:{gna:120,gk:36, gl:.3,gp:0, ek:-77,T:60},
+ P1:{gna:60, gk:36, gl:.3,gp:0, ek:-77,T:60},
+ P2:{gna:120,gk:10.8,gl:.3,gp:0, ek:-77,T:85},
+ P3:{gna:120,gk:36, gl:.3,gp:20,ek:-77,T:85},
+ P4:{gna:120,gk:36, gl:.3,gp:0, ek:-60,T:160},
+ P5:{gna:120,gk:36, gl:.3,gp:0, ek:-50,T:160}};
+const CONTROL=CASES.P0;   // nervio control sano: NO es una muestra — se superpone en gris para comparar
+function hhCtl(T,P){const s=M;M=CONTROL;const r=hh(T,P);M=s;return r}
+function apMetrics(V,t){let vmax=0;for(let i=1;i<V.length;i++){const dv=(V[i]-V[i-1])/.002;if(dv>vmax)vmax=dv}
+ const ipk=V.indexOf(Math.max(...V)),base=-70,pk=Math.max(...V.slice(Math.floor(2.45/.002))),half=base+(pk-base)/2;
+ let a=-1,b=-1;for(let i=ipk;i<V.length;i++){if(V[i]>=half){if(a<0)a=i;b=i}}
+ return{pk,vmax,dur50:a<0?0:t[b]-t[a]}}
+const PATIENTS=[
+ ["P1","Pescador","Debilidad ascendente que progresa a parálisis"],
+ ["P2","Cocinero","Calambres y arritmias con repolarización cardíaca tardía"],
+ ["P3","Comensal","Contracciones sostenidas que no ceden (espasmo «en mesa»)"],
+ ["P4","Operaria","Confusión y convulsiones tras la fuga industrial (K⁺ 8,4 mM · 18:00 h)"],
+ ["P5","Operaria","La misma paciente 4 h después: parálisis flácida, QRS ancho (K⁺ 21,5 mM · 22:00 h)"]];
+let M=CASES.P0,SAMPLE=null;
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+
+/* ---------- Hodgkin–Huxley ---------- */
+function hh(T,P){
+ const dt=.002;let V=-70,m=.0529,h=.5961,n=.3177;
+ const o={t:[],V:[],na:[],k:[],h:[]};
+ for(let i=0;i<T/dt;i++){const t=i*dt;let I=0;for(const p of P)if(t>=p.t&&t<p.t+p.d)I+=p.a;
+  const f=x=>Math.abs(x)<1e-4?10:x/(1-Math.exp(-x/10));
+  const am=.1*f(V+40),bm=4*Math.exp(-(V+65)/18),ah=.07*Math.exp(-(V+65)/20),bh=1/(1+Math.exp(-(V+35)/10)),an=.01*f(V+55),bn=.125*Math.exp(-(V+65)/80);
+  m+=dt*(am*(1-m)-bm*m);h+=dt*(ah*(1-h)-bh*h);n+=dt*(an*(1-n)-bn*n);
+  const gna=M.gna*m*m*m*h+M.gp*m*m*m,gk=M.gk*n**4;
+  V+=dt*(I-gna*(V-50)-gk*(V-M.ek)-M.gl*(V+54.4));
+  o.t.push(t);o.V.push(V);o.na.push(gna);o.k.push(gk);o.h.push(h);}
+ return o}
+function countAP(V){let n=0;for(let i=1;i<V.length;i++)if(V[i-1]<=0&&V[i]>0)n++;return n}
+
+/* ---------- trazador (revelado progresivo, estilo neuron-animaciones) ---------- */
+function plot(cv,x,S,y0,y1,H=[],pr=1,xl="ms"){
+ const d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(!w)return;
+ cv.width=w*d;cv.height=h*d;const c=cv.getContext("2d");c.setTransform(d,0,0,d,0,0);
+ const L=44,B=22,T=8,R=10,pw=w-L-R,ph=h-B-T,xm=x[x.length-1],X=v=>L+v/xm*pw,Y=v=>T+(1-(v-y0)/(y1-y0))*ph;
+ c.strokeStyle=css("--bd");c.fillStyle=css("--mut");c.font="11px system-ui";c.strokeRect(L,T,pw,ph);c.textAlign="right";
+ for(let i=0;i<=4;i++){const v=y0+(y1-y0)*i/4;c.fillText(v.toFixed(y1-y0<3?1:0),L-4,Y(v)+4)}
+ c.textAlign="center";for(let i=0;i<=5;i++)c.fillText((xm*i/5).toFixed(xm<10?1:0),X(xm*i/5),h-8);
+ c.textAlign="right";c.fillText(xl,w-R-2,T-1);
+ for(const l of H){c.setLineDash([5,4]);c.strokeStyle=css("--mut");c.beginPath();c.moveTo(L,Y(l.v));c.lineTo(L+pw,Y(l.v));c.stroke();c.setLineDash([]);c.textAlign="left";c.fillStyle=css("--mut");c.fillText(l.l,L+4,Y(l.v)-3)}
+ S.forEach((s,k)=>{c.strokeStyle=css(s.c);c.lineWidth=s.w||2;if(s.dsh)c.setLineDash([6,4]);c.beginPath();const N=Math.floor(pr*s.y.length);
+  for(let i=0;i<N;i++)i?c.lineTo(X(x[i]),Y(s.y[i])):c.moveTo(X(x[i]),Y(s.y[i]));c.stroke();c.setLineDash([]);
+  c.fillStyle=css(s.c);c.textAlign="left";c.fillText(s.l||"",L+6+k*118,T+13)})}
+
+/* ---------- pestañas ---------- */
+const TABS=[
+ ["📋 Caso",["tab-caso"],()=>{}],
+ ["⚡ Generación",["tab-gen","tab-gen2","tab-gen3","tab-gen4"],()=>{genPlay()}],
+ ["🔁 Refractario",["tab-ref","tab-ref2","tab-ref3"],()=>{refPlay()}],
+ ["🚀 Propagación",["tab-prop","tab-prop2","tab-prop3"],()=>{propPlay()}],
+ ["🧩 Integración",["tab-int","tab-int2","tab-int3","tab-int4"],()=>{intDraw();patDraw()}],
+ ["💉 Anestesia",["tab-anes","tab-anes2","tab-anes3"],()=>{anesRes?anesDraw(1):anesUpdate(false,false)}],
+ ["⚖️ Veredicto",["tab-ver","tab-ver2"],()=>renderFicha()]];
+let cur=0;
+function selTab(i){cur=i;TABS.forEach((t,k)=>t[1].forEach(id=>$("#"+id).hidden=k!=i));
+ document.querySelectorAll("nav button").forEach((b,k)=>b.classList.toggle("on",k==i));TABS[i][2]()}
+TABS.forEach((t,i)=>{const b=document.createElement("button");b.textContent=t[0];b.onclick=()=>selTab(i);$("#nav").append(b)});
+
+/* ---------- tab caso ---------- */
+PATIENTS.forEach(([id,who,sy])=>{const d=document.createElement("div");d.className="pc";
+ d.innerHTML=`<b>${id} · ${who}</b><span class="sy">${sy}</span>`;$("#patients").append(d)});
+function openSample(){
+ const name=$("#stName").value.trim();
+ if(!name){alert("Escribe tu nombre o código primero.");return}
+ const h=hashStr(name);SAMPLE="P"+(h%5+1);M=CASES[SAMPLE];
+ $("#caseCode").textContent="S-"+(h%900+100);
+ $("#caseState").innerHTML="muestra <b>abierta</b> — ¿de quién es? Averígualo";
+ selTab(1);refreshHints()}
+
+/* ============================================================
+   TAB GENERACIÓN
+   ============================================================ */
+let genRes=null,genAmp=10,dots=[];
+[["0","I = 0",0],["10","10",10],["20","20",20],["28","28",28],["30","30",30],["50","50",50],["70","70",70]].forEach(([k,l,v])=>{
+ const b=document.createElement("button");b.textContent=l;b.onclick=()=>setGen(v);$("#genPre").append(b)});
+function setGen(v){genAmp=v;$("#gI").value=v;$("#gI").nextElementSibling.textContent=v;genPlay()}
+$("#gI").oninput=e=>{genAmp=+e.target.value;e.target.nextElementSibling.textContent=genAmp};
+$("#genPlay").onclick=()=>genPlay();
+$("#genThr").onclick=()=>{ if(!SAMPLE){alert("Abre tu muestra en la pestaña Caso primero.");return}
+ const out=$("#genThrOut");
+ if(SAMPLE=="P5"){out.innerHTML="🔎 <b>Inexcitable</b>: la bisección no encuentra umbral porque no hay — tras el AP de apertura todos los estímulos (hasta 100+ µA/cm²) son subumbrales. Anótalo: «umbral indefinido (muestra inexcitable)» y registra el bloqueo despolarizante (V ≈ −41 mV, h ≈ 0.06).";DATA.thr={v:null,inexcitable:true};return}
+ const esp=countAP(hh(M.T,[]).V);   // ¿dispara espontáneamente, sin estímulo?
+ const fires=I=>countAP(hh(20,[{t:2,d:.4,a:I}]).V)>0;
+ let lo=.5,hi=120;
+ while(hi-lo>.25){const mid=(lo+hi)/2;if(fires(mid))hi=mid;else lo=mid}
+ const th=(lo+hi)/2;
+ if(esp>0){const f=esp/(M.T/1000);
+  out.innerHTML=`🔎 <b>Umbral ≈ ${th.toFixed(1)} µA/cm²</b> (casi cualquier estímulo) — pero cuidado: esta muestra <b>dispara espontáneamente</b> (${esp} AP en ${M.T} ms sin estímulo ≈ ${f.toFixed(0)} Hz). Anota ambos: «umbral ≈ ${th.toFixed(1)} · descarga espontánea ≈ ${f.toFixed(0)} Hz». He puesto I = 0 para que veas la descarga.`;
+  DATA.thr={v:+th.toFixed(1),espont:+f.toFixed(0)};setGen(0);return}
+ out.innerHTML=`🔎 <b>Umbral ≈ ${th.toFixed(1)} µA/cm²</b> — con I = ${lo.toFixed(1)} no dispara y con I = ${hi.toFixed(1)} sí. He ajustado la intensidad a ${Math.ceil(hi)}: mira el AP aparecer. Anótalo; luego sube a 2× el umbral y registra pico, dV/dt y dur50.<br><small>Control sano (gris): umbral 16.5 · pico 42.1 · dV/dt 331 · dur50 1.3 — ¿en qué se diferencia el tuyo?</small>`;
+ DATA.thr={v:+th.toFixed(1)};
+ setGen(Math.ceil(hi))};
+let genCtl=null;
+function genPlay(){
+ if(!SAMPLE){M=CASES.P0;genCtl=null}
+ const T=M.T;
+ genRes=hh(T,[{t:2,d:.4,a:genAmp}]);
+ if(SAMPLE)genCtl=hhCtl(T,[{t:2,d:.4,a:genAmp}]);
+ const V=genRes.V,t=genRes.t;
+ const{pk,vmax,dur50}=apMetrics(V,t);
+ const cm=genCtl?apMetrics(genCtl.V,t):null;
+ const aps=countAP(V),noStim=genAmp===0;
+ let msg;
+ if(!SAMPLE){msg=`⚠️ Sin muestra abierta — estás viendo el <b>control sano</b>. Abre tu muestra en la pestaña «Caso». I = ${genAmp} · pico ${pk.toFixed(1)} mV · dV/dt ${vmax.toFixed(0)} mV/ms`}
+ else if(noStim){msg=aps>0
+   ?`I = 0 · <b>descarga espontánea</b>: ${aps} AP en ${T} ms (¡anótalo!) · V final ${V[V.length-1].toFixed(1)} mV`
+   :`I = 0 · reposo estable en ${V[V.length-1].toFixed(1)} mV`}
+ else if(SAMPLE=="P5"&&aps<=1){msg=`I = ${genAmp} · <b>muestra inexcitable</b>: tras el AP de apertura la membrana queda clavada en ${V[V.length-1].toFixed(1)} mV con h ≈ ${genRes.h[genRes.h.length-1].toFixed(2)} (bloqueo despolarizante). Ningún estímulo vuelve a disparar — anótalo.`}
+ else if(aps>0){msg=(SAMPLE=="P5"
+   ?`AP de apertura (${aps} en total; luego silencio — inexcitable)`
+   :`AP disparado`)+` · <b>pico ${pk.toFixed(1)} mV</b> · dV/dt máx ${vmax.toFixed(0)} mV/ms · dur50 ${dur50.toFixed(1)} ms · V final ${V[V.length-1].toFixed(1)} mV`}
+ else{msg=`Sin disparo (subumbral): respuesta local de ${pk.toFixed(1)} mV`}
+ if(cm)msg+=`<br><small>Control sano (gris discontinuo): pico ${cm.pk.toFixed(1)} · dV/dt ${cm.vmax.toFixed(0)} · dur50 ${cm.dur50.toFixed(1)} — compara con tu muestra.</small>`;
+ $("#genMsg").innerHTML=msg;
+ DATA.gen={I:genAmp,fired:aps>0,pico:+pk.toFixed(1),vmax:+vmax.toFixed(0),dur50:+dur50.toFixed(1),Vend:+V[V.length-1].toFixed(1),espont:noStim?aps:null,
+  inexcitable:(SAMPLE=="P5"&&genRes.h[genRes.h.length-1]<.15),
+  ctl:cm?{pico:+cm.pk.toFixed(1),vmax:+cm.vmax.toFixed(0),dur50:+cm.dur50.toFixed(1)}:null};
+ dots=[];play(genDraw);
+}
+function genDraw(pr){
+ if(!genRes)return;
+ const S=[];if(genCtl)S.push({y:genCtl.V,c:"--mut",l:"Control sano",w:1.5,dsh:1});
+ S.push({y:genRes.V,c:"--a",l:"Tu muestra"});
+ plot($("#cvGen"),genRes.t,S,-85,60,[{v:-55,l:"umbral aprox."}],pr);
+ plot($("#cvGen2"),genRes.t,[{y:genRes.na,c:"--b",l:"gNa"},{y:genRes.k,c:"--c",l:"gK"}],0,45,[],pr);
+ genDiagram(pr);
+}
+/* diagrama animado de la membrana con flujo de iones (estilo membrane-potential) */
+function genDiagram(pr){
+ if(!genRes||!genRes.V.length)return;
+ const cv=$("#cvGen0"),d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(!w)return;
+ cv.width=w*d;cv.height=h*d;const g=cv.getContext("2d");g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
+ const i=Math.max(0,Math.min(genRes.V.length-1,Math.floor(pr*genRes.V.length)));
+ const V=genRes.V[i]??genRes.V[genRes.V.length-1],gna=genRes.na[i]??0,gk=genRes.k[i]??0,my=h*.52;
+ g.fillStyle=css("--bg");g.fillRect(0,0,w,my-9);g.fillRect(0,my+9,w,h-my-9);
+ g.fillStyle=css("--bd");g.fillRect(0,my-9,w,18);
+ g.fillStyle=css("--mut");g.font="11px system-ui";g.textAlign="left";
+ g.fillText("EXTERIOR · alta [Na⁺]",8,14);g.fillText("INTERIOR · alta [K⁺]",8,h-6);
+ const NC=6,pos=k=>w*(k+.5)/NC;
+ for(let k=0;k<NC;k++){const na=k%2==0,x=pos(k);
+  g.fillStyle=css(na?"--b":"--c");g.fillRect(x-8,my-11,16,22);
+  g.fillStyle=css("--card");g.fillRect(x-3,my-11,6,22)}
+ // puntos: Na baja (entra), K sube (sale)
+ const rNa=Math.min(12,Math.abs(gna*(V-50))*.28),rK=Math.min(12,Math.abs(gk*(V-M.ek))*.12);
+ if(Math.random()<rNa*.15)dots.push({i:0,x:pos((Math.floor(Math.random()*3))*2)+ (Math.random()-.5)*12,y:my-16,dir:1});
+ if(Math.random()<rK*.15)dots.push({i:1,x:pos((Math.floor(Math.random()*3))*2+1)+(Math.random()-.5)*12,y:my+16,dir:-1});
+ dots=dots.filter(p=>{p.y+=p.dir*2.6;g.fillStyle=css(p.i==0?"--b":"--c");
+  g.beginPath();g.arc(p.x,p.y,4.5,0,7);g.fill();return p.y>8&&p.y<h-8});
+ g.fillStyle=css("--tx");g.font="600 12px system-ui";g.textAlign="right";
+ g.fillText(`V = ${V.toFixed(0)} mV · gNa ${gna.toFixed(1)} · gK ${gk.toFixed(1)} mS/cm²`,w-8,14);
+}
+
+/* ============================================================
+   TAB REFRACTARIO
+   ============================================================ */
+let refRes=null,refDt=5,refI2=70;
+$("#rDt").oninput=e=>{refDt=+e.target.value;e.target.nextElementSibling.textContent=refDt};
+$("#rI2").oninput=e=>{refI2=+e.target.value;e.target.nextElementSibling.textContent=refI2};
+$("#refPlay").onclick=refPlay;
+let refCtl=null;
+function refPlay(){
+ if(!SAMPLE){M=CASES.P0;refCtl=null}
+ const T=refDt+60;
+ refRes=hh(T,[{t:2,d:.4,a:70},{t:2+refDt,d:.4,a:refI2}]);
+ refCtl=SAMPLE?hhCtl(T,[{t:2,d:.4,a:70},{t:2+refDt,d:.4,a:refI2}]):null;
+ const idxS2=Math.max(0,refRes.t.findIndex(t=>t>=2+refDt));
+ refRes.iS2=idxS2;refRes.tS2=2+refDt;
+ const hS2=refRes.h[idxS2];
+ let peak=-999,tp=0;
+ refRes.t.forEach((t,i)=>{if(t>2+refDt+.2&&refRes.V[i]>peak){peak=refRes.V[i];tp=t}});
+ const fired=peak>-10,lat=fired?tp-(2+refDt):null;
+ let msg=`Δt = ${refDt} ms · <b>h en S2 = ${hS2.toFixed(2)}</b> (${Math.round(hS2/.596*100)} % Na⁺ disp.) · pico de S2: ${fired?`<b>${peak.toFixed(1)} mV</b> · latencia ${lat.toFixed(1)} ms${peak<35?" · AP menguado (relativo)":""}`:"— (solo respuesta local → refractario)"}`;
+ if(!SAMPLE)msg=`⚠️ Sin muestra abierta — estás viendo el control sano. Abre tu muestra en «Caso». `+msg;
+ if(refCtl){const hC=refCtl.h[idxS2];
+  let pkC=-999;refCtl.t.forEach((t,i)=>{if(t>2+refDt+.2&&refCtl.V[i]>pkC)pkC=refCtl.V[i]});
+  msg+=`<br><small>Control sano (gris): h(S2) = ${hC.toFixed(2)} · pico de S2 ${pkC>-20?pkC.toFixed(1)+" mV":"— (refractario)"} — compara.</small>`;
+  DATA.ref={dt:refDt,hS2:+hS2.toFixed(2),picoS2:fired?+peak.toFixed(1):null,lat:fired?+lat.toFixed(1):null,
+   ctl:{hS2:+hC.toFixed(2),picoS2:pkC>-20?+pkC.toFixed(1):null}}}
+ else DATA.ref={dt:refDt,hS2:+hS2.toFixed(2),picoS2:fired?+peak.toFixed(1):null,lat:fired?+lat.toFixed(1):null};
+ $("#refMsg").innerHTML=msg;
+ play(refDraw);
+}
+function refDraw(pr){
+ if(!refRes)return;
+ const S=[];if(refCtl)S.push({y:refCtl.V,c:"--mut",l:"Control sano",w:1.5,dsh:1});
+ S.push({y:refRes.V,c:"--a",l:"Tu muestra"});
+ plot($("#cvRef"),refRes.t,S,-85,60,[{v:-55,l:"umbral aprox."}],pr);
+ const cv=$("#cvRef2"),d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(!w)return;
+ cv.width=w*d;cv.height=h*d;const g=cv.getContext("2d");g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
+ const L=44,B=18,T=42,pw=w-L-10,ph=h-B-T,xm=refRes.t[refRes.t.length-1];
+ const X=t=>L+t/xm*pw,Y=v=>T+(1-v)*ph;
+ g.strokeStyle=css("--bd");g.strokeRect(L,T,pw,ph);
+ g.fillStyle=css("--mut");g.font="10px system-ui";g.textAlign="right";
+ [0,.5,1].forEach(v=>g.fillText(v.toFixed(1),L-4,Y(v)+3));
+ g.textAlign="center";for(let i=0;i<=4;i++)g.fillText((xm*i/4).toFixed(0),X(xm*i/4),h-5);
+ [["S1",2,"--a"],["S2",2+refDt,"--d"]].forEach(([l,t,c])=>{g.strokeStyle=css(c);g.setLineDash([3,3]);g.lineWidth=1.5;
+  g.beginPath();g.moveTo(X(t),T);g.lineTo(X(t),T+ph);g.stroke();g.setLineDash([]);
+  g.fillStyle=css(c);g.font="600 11px system-ui";g.fillText(l,Math.min(w-14,Math.max(L+8,X(t))),T-8)});
+ const N=Math.floor(pr*refRes.h.length);
+ g.strokeStyle=css("--c");g.lineWidth=2;g.beginPath();
+ for(let i=0;i<N;i++)i?g.lineTo(X(refRes.t[i]),Y(refRes.h[i])):g.moveTo(X(refRes.t[i]),Y(refRes.h[i]));
+ g.stroke();
+ g.fillStyle=css("--c");g.textAlign="left";g.fillText("h (Na⁺ disponibles)",L+6,T+12);
+ if(pr<1){g.strokeStyle=css("--tx");g.lineWidth=1;g.beginPath();const tt=xm*pr;g.moveTo(X(tt),T);g.lineTo(X(tt),T+ph);g.stroke()}
+ // nivel h(S2): lo que encuentra S2 al llegar
+ const iS2=refRes.iS2??refRes.h.length-1,hS2v=refRes.h[iS2];
+ g.setLineDash([3,3]);g.strokeStyle=css("--mut");g.lineWidth=1;g.beginPath();
+ g.moveTo(L,Y(hS2v));g.lineTo(L+pw,Y(hS2v));g.stroke();g.setLineDash([]);
+ g.fillStyle=css("--mut");g.font="10px system-ui";g.textAlign="right";g.fillText("h(S2)",L+pw-2,Y(hS2v)-3);
+ // bolas: responden SOLO a S1 — congeladas con lo que encuentra S2
+ const bi=Math.max(0,Math.min(N-1,iS2)),hn=N?refRes.h[bi]:.6,NC=12;
+ for(let k=0;k<NC;k++){const x=L+14+(pw-28)*k/(NC-1),cy=20;
+  g.fillStyle=css("--b");g.fillRect(x-5,cy-7,10,14);g.fillStyle=css("--card");g.fillRect(x-2,cy-7,4,14);
+  const plugged=(k+.5)/NC>hn;
+  g.strokeStyle=css("--mut");g.lineWidth=1;g.beginPath();g.moveTo(x,cy+7);g.lineTo(x,cy+(plugged?10:16));g.stroke();
+  g.beginPath();g.arc(x,cy+(plugged?9:18),4,0,7);
+  if(plugged){g.fillStyle=css("--b");g.fill()}else{g.strokeStyle=css("--mut");g.stroke()}}
+ g.fillStyle=css("--mut");g.font="10px system-ui";g.textAlign="left";
+ g.fillText(N-1>=iS2
+  ?`S2 encuentra ${Math.round(hn/.596*100)} % de canales Na⁺ listos (bolas congeladas en su llegada)`
+  :`canales tras S1: ${Math.round((1-hn)*100)} % inactivados — recuperándose (las bolas sólo responden a S1)`,L,10);
+}
+function trainRun(f){
+ if(!SAMPLE){M=CASES.P0}
+ const ISI=1000/f,T=Math.min(260,ISI*10+20),P=[];
+ for(let k=0;k<10;k++)P.push({t:2+k*ISI,d:.4,a:70});
+ const r=hh(T,P),aps=countAP(r.V);
+ let ctlTxt="",apc=null,rc=null;
+ if(SAMPLE){rc=hhCtl(T,P);apc=countAP(rc.V);ctlTxt=` · control sano: ${apc}/10`}
+ else ctlTxt=" ⚠️ sin muestra: esto ES el control sano";
+ refRes=r;refCtl=rc;refDt=Math.min(20,ISI);$("#rDt").value=refDt;$("#rDt").nextElementSibling.textContent=refDt;
+ $("#refMsg").innerHTML=`Tren a ${f} Hz (10 estímulos): <b>${Math.min(aps,10)}/10 AP</b>${aps>10?` (+${aps-10} espontáneos extra)`:""}${aps<10?` — ${10-Math.min(aps,10)} estímulos sin AP`:""} · frecuencia realmente seguida ≈ ${(Math.min(aps,10)*f/10).toFixed(0)} Hz${ctlTxt}`;
+ DATA.train={f,aps,ctl:apc};
+ const SS=[{y:r.V,c:"--a",l:"Vm muestra"},...(rc?[{y:rc.V,c:"--mut",dsh:true,w:1.5,l:"Vm control sano"}]:[])];
+ const SH=[{y:r.h,c:"--c",l:"h muestra"},...(rc?[{y:rc.h,c:"--mut",dsh:true,w:1.5,l:"h control sano"}]:[])];
+ play(pr=>{plot($("#cvRef"),r.t,SS,-85,60,[],pr);
+  plot($("#cvRef2"),r.t,SH,0,1,[],pr);
+  const cv=$("#cvRef2"),d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(!w)return;
+  const g=cv.getContext("2d");g.setTransform(d,0,0,d,0,0);
+  g.fillStyle=css("--mut");g.font="11px system-ui";g.textAlign="center";
+  g.fillText(`Tren a ${f} Hz — h de Na⁺: tu muestra frente al control sano (gris discontinuo)`,w/2,h-6)});
+}
+
+/* ============================================================
+   TAB PROPAGACIÓN (cable HH multi-electrodo, estilo sinapsis-toxinas)
+   ============================================================ */
+const FIBERS=[
+ {n:"Fibra A · mielínica sana (12 µm) — control",L:75,dx:1.25,k:42,  T:10,my:"A"},
+ {n:"Fibra B · amielínica fina (1 µm, normal: sin mielina)", L:10,dx:1/6, k:33.6,T:16,my:"B"},
+ {n:"Fibra C · desmielinizada (patología: fibra que perdió la mielina)",L:7.5,dx:.125,k:3.36,T:40,my:"C"}];
+let propF=0,propRes=null;
+FIBERS.forEach((F,i)=>{const b=document.createElement("button");b.textContent=F.n.split("·")[0].trim();b.title=F.n;
+ b.onclick=()=>{propF=i;document.querySelectorAll("#propPre button").forEach((x,k)=>x.classList.toggle("on",k==i));propPlay()};$("#propPre").append(b)});
+$("#propPlay").onclick=()=>propPlay();
+function cableRun(F){
+ const k=F.k,dt=.005,N=61,steps=Math.floor(F.T/dt);
+ const V=new Float64Array(N).fill(-65),m=new Float64Array(N).fill(.0529),h=new Float64Array(N).fill(.596),n=new Float64Array(N).fill(.318);
+ const el=[0,12,24,36,48,60],rec=el.map(()=>[]),t=[],snaps=[];
+ const SF=240,severy=Math.max(1,Math.floor(steps/SF));
+ const f=x=>Math.abs(x)<1e-4?10:x/(1-Math.exp(-x/10));
+ for(let s=0;s<steps;s++){const u=s*dt;t.push(u);el.forEach((j,q)=>rec[q].push(V[j]));
+  if(s%severy==0)snaps.push(Array.from(V));
+  const Vn=new Float64Array(N);
+  for(let i=0;i<N;i++){const v=V[i],a=i?V[i-1]:V[1],b=i<N-1?V[i+1]:V[N-2],I=(i<2&&u>.3&&u<.7)?150:0;
+   const am=.1*f(v+40),bm=4*Math.exp(-(v+65)/18),ah=.07*Math.exp(-(v+65)/20),bh=1/(1+Math.exp(-(v+35)/10)),an=.01*f(v+55),bn=.125*Math.exp(-(v+65)/80);
+   m[i]+=dt*(am*(1-m[i])-bm*m[i]);h[i]+=dt*(ah*(1-h[i])-bh*h[i]);n[i]+=dt*(an*(1-n[i])-bn*n[i]);
+   Vn[i]=v+dt*(I+k*(a+b-2*v)-120*m[i]**3*h[i]*(v-50)-36*n[i]**4*(v+77)-.3*(v+54.4))}
+  V.set(Vn)}
+ const lat=rec.map(y=>{const i=y.findIndex(v=>v>-20);return i<0?null:t[i]});
+ return{t,rec,lat,el,snaps,N,dx:F.dx,L:F.L}}
+function propPlay(){
+ propRes=cableRun(FIBERS[propF]);
+ const F=FIBERS[propF],{lat,el,dx}=propRes;
+ const lats=lat.map(l=>l==null?"∞":l.toFixed(2)).join(" · ");
+ let v=null;
+ if(lat[0]!=null&&lat[5]!=null&&lat[5]>lat[0])v=((el[5]-el[0])*dx)/(lat[5]-lat[0]);
+ const vc=propCtl();
+ $("#propMsg").innerHTML=`${F.n} · latencias en los 6 electrodos (ms): <b>${lats}</b><br>`+
+  (v?`v = Δx/Δt = ${(el[5]*dx).toFixed(1)} mm / ${(lat[5]-lat[0]).toFixed(2)} ms = <b>${v.toFixed(2)} m/s</b>`+
+     (propF?` · <b>caso control</b> (fibra A mielínica): ${vc} m/s — la tuya es ${(v/vc).toFixed(2)}× del control`:"")
+    :`<b>conducción bloqueada</b>: el AP no llega al último electrodo · <b>caso control</b> (fibra A): ${vc} m/s`);
+ DATA.props=DATA.props||{};DATA.props[F.my]={fibra:F.n.split("·")[0].trim(),v:v?+v.toFixed(2):0,lat:lats};
+ DATA.prop={fibra:F.n.split("·")[0].trim(),v:v?+v.toFixed(2):0,lat:lats};
+ play(propDraw);
+}
+function propDraw(pr){
+ if(!propRes)return;
+ const F=FIBERS[propF],{t,rec,el,snaps,N,dx}=propRes;
+ const cols=["--mut","--a","--c","--b","--d","--tx"];
+ plot($("#cvProp"),t,rec.map((y,q)=>({y,c:cols[q],l:(el[q]*dx).toFixed(1)+" mm"})),-85,60,[{v:0,l:"0 mV"}],pr);
+ const cv=$("#cvProp0"),d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(!w)return;
+ cv.width=w*d;cv.height=h*d;const g=cv.getContext("2d");g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
+ const X=x=>10+x/F.L*(w-20),ay=h*.55;
+ g.strokeStyle=css("--mut");g.lineWidth=10;g.lineCap="round";g.beginPath();g.moveTo(X(0),ay);g.lineTo(X(F.L),ay);g.stroke();
+ if(F.my=="A"){g.fillStyle=css("--card");g.strokeStyle=css("--mut");g.lineWidth=1.5;
+  for(let s=0;s<10;s++){const x0=F.L*(s+.08)/10,x1=F.L*(s+.86)/10;
+   g.beginPath();g.roundRect?g.roundRect(X(x0),ay-13,X(x1)-X(x0),26,6):g.rect(X(x0),ay-13,X(x1)-X(x0),26);g.fill();g.stroke()}}
+ if(F.my=="C"){g.strokeStyle=css("--b");g.lineWidth=2;
+  for(let s=0;s<10;s++){if(s%3==0)continue;const x0=F.L*(s+.1)/10,x1=F.L*(s+.7)/10;
+   g.beginPath();g.moveTo(X(x0),ay-13);g.lineTo(X(x1),ay-13);g.stroke()}}
+ if(!snaps.length)return;
+ const fi=Math.min(snaps.length-1,Math.floor(pr*snaps.length)),Vv=snaps[fi];
+ if(!Vv)return;
+ for(let i=1;i<N-1;i++){const v=Vv[i],x0=X((i-1)*dx),x1=X((i+1)*dx);
+  const q=Math.max(0,Math.min(1,(v+65)/105));
+  g.fillStyle=`rgba(217,72,15,${(q*.85).toFixed(3)})`;
+  g.fillRect(x0,ay-11,Math.max(1,x1-x0),22)}
+ el.forEach(j=>{const x=X(j*dx);g.strokeStyle=css("--a");g.lineWidth=2;
+  g.beginPath();g.moveTo(x,ay-20);g.lineTo(x,ay-26);g.stroke();
+  g.fillStyle=css("--mut");g.font="9px system-ui";g.textAlign="center";g.fillText((j*dx).toFixed(1),x,h-4)});
+ g.fillStyle=css("--mut");g.font="10px system-ui";g.textAlign="left";g.fillText("mm",4,h-4);
+}
+
+/* ============================================================
+   TAB INTEGRACIÓN (mapa sináptico clicable, estilo mapa-sinaptico)
+   ============================================================ */
+const LEN=400,V0=60,AM=8,tauR=1,tauD=15;
+const K0=Math.exp(-2.005/tauD)-Math.exp(-2.005/tauR);
+const shape=s=>s>0?(Math.exp(-s/tauD)-Math.exp(-s/tauR))/K0:0;
+let syn=[],act0=null,mode="E",iP={lam:150,th:15,dt:0};
+$("#mE").onclick=()=>{mode="E";$("#mE").classList.add("on");$("#mI").classList.remove("oni")};
+$("#mI").onclick=()=>{mode="I";$("#mI").classList.add("oni");$("#mE").classList.remove("on")};
+[["iLam","lam"],["iTh","th"],["iDt","dt"]].forEach(([id,k])=>{const g=$("#"+id);
+ g.oninput=()=>{iP[k]=+g.value;g.nextElementSibling.textContent=g.value;act0=null;intDraw();patDraw()}});
+function intPreset(xs,iis=[]){syn=[];
+ xs.forEach(x=>syn.push({x,on:true,t:"E",born:performance.now()-9999}));
+ iis.forEach(x=>syn.push({x,on:true,t:"I",born:performance.now()-9999}));
+ act0=null;intDraw();patDraw()}
+$("#intGo").onclick=()=>{act0=performance.now();animInt()};
+const Amp=s=>(s.t=="E"?1:-1)*AM*Math.exp(-s.x/iP.lam);
+function VmSoma(tt){let v=0;for(const s of syn)if(s.on){v+=Amp(s)*shape(tt-5-s.x/V0);
+ if(iP.dt>0)v+=Amp(s)*shape(tt-5-iP.dt-s.x/V0)}return v}
+function intDraw(){
+ const cv=$("#cvMap"),d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(!w)return 0;
+ cv.width=w*d;cv.height=h*d;const g=cv.getContext("2d");g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
+ const X0=100,X1=w-24,X=x=>X0+x/LEN*(X1-X0),Y=150;
+ const e=act0==null?40:Math.min(40,(performance.now()-act0)/25);
+ g.strokeStyle=css("--mut");g.lineWidth=6;g.lineCap="round";g.beginPath();g.moveTo(80,Y);g.lineTo(X1,Y);g.stroke();
+ const fire=e>5&&VmSoma(e)>iP.th;
+ g.fillStyle=fire?css("--b"):css("--card");g.strokeStyle=css("--mut");g.lineWidth=2;
+ g.beginPath();g.arc(50,Y,32,0,7);g.fill();g.stroke();
+ if(fire){g.strokeStyle=css("--b");g.lineWidth=2;
+  for(let k=0;k<8;k++){const a2=performance.now()/120+k*Math.PI/4;
+   g.beginPath();g.moveTo(50+20*Math.cos(a2),Y+20*Math.sin(a2));g.lineTo(50+30*Math.cos(a2),Y+30*Math.sin(a2));g.stroke()}}
+ g.fillStyle=css("--mut");g.font="12px system-ui";g.textAlign="center";g.fillText("soma",50,Y+4);
+ g.fillText("proximal",X(40),Y+62);g.fillText("distal",X(360),Y+62);
+ g.strokeStyle=css("--bd");g.lineWidth=1;g.beginPath();g.moveTo(X(0),Y+48);g.lineTo(X(LEN),Y+48);g.stroke();
+ g.fillText("0 µm",X(0),Y+44);g.fillText(LEN+" µm",X(LEN),Y+44);
+ syn.forEach(s=>{const x=X(s.x),age=Math.min(1,(performance.now()-s.born)/900),ap=Math.min(1,age*2);
+  g.strokeStyle=css(s.t=="E"?"--c":"--b");g.lineWidth=2;
+  g.beginPath();g.moveTo(x,10);g.lineTo(x,10+(Y-26-10)*ap);g.stroke();
+  g.fillStyle=css(s.t=="E"?"--c":"--b");g.globalAlpha=s.on?1:.25;
+  g.beginPath();g.arc(x,10+(Y-26-10)*ap,6,0,7);g.fill();g.globalAlpha=1;
+  g.fillStyle=css("--tx");g.font="10px system-ui";
+  g.fillText(s.on?(s.t=="E"?"+":"−")+Math.abs(Amp(s)).toFixed(1):"—",x,Y+24);
+  if(s.on&&e>5&&e<40){const el=(e-5)*V0;if(el<s.x){const p=s.x-el;
+   g.fillStyle=css(s.t=="E"?"--c":"--b");g.globalAlpha=.85;
+   g.beginPath();g.arc(X(p),Y,3.5,0,7);g.fill();g.globalAlpha=1}}});
+ if(!syn.length){g.fillStyle=css("--mut");g.font="13px system-ui";g.textAlign="center";
+  g.fillText("Haz clic en la dendrita para crear sinapsias",w/2,Y-70)}
+ intTrace(e);return e;
+}
+function intTrace(e){
+ const cv=$("#cvInt"),d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(!w)return;
+ cv.width=w*d;cv.height=h*d;const g=cv.getContext("2d");g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
+ const T=Array.from({length:401},(_,i)=>i*.1),L=44,B=20,Tp=8,pw=w-L-10,ph=h-B-Tp;
+ let mn=0,mx=0;T.forEach(t=>{const v=VmSoma(t);if(v>mx)mx=v;if(v<mn)mn=v});
+ const top=Math.max(iP.th+4,mx+3),bot=Math.min(-2,mn-2);
+ const X=t=>L+t/40*pw,Y=v=>Tp+(1-(v-bot)/(top-bot))*ph;
+ g.strokeStyle=css("--bd");g.strokeRect(L,Tp,pw,ph);
+ g.fillStyle=css("--mut");g.font="10px system-ui";g.textAlign="right";
+ [0,Math.round(top/2),Math.round(top)].forEach(v=>g.fillText(v,L-4,Y(v)+3));
+ g.textAlign="center";[0,10,20,30,40].forEach(t=>g.fillText(t,X(t),h-5));g.fillText("ms",w-14,h-5);
+ g.setLineDash([5,4]);g.strokeStyle=css("--mut");g.beginPath();g.moveTo(L,Y(iP.th));g.lineTo(L+pw,Y(iP.th));g.stroke();g.setLineDash([]);
+ g.textAlign="left";g.fillStyle=css("--mut");g.fillText("umbral "+iP.th,L+4,Y(iP.th)-3);
+ g.strokeStyle=css("--d");g.lineWidth=2;g.beginPath();
+ T.forEach((t,i)=>{if(t>e)return;i?g.lineTo(X(t),Y(VmSoma(t))):g.moveTo(X(t),Y(VmSoma(t)))});g.stroke();
+ g.fillStyle=css("--d");g.fillText("ΔVm en el soma (mV)",L+6,Tp+12);
+ if(e>=40){const pk=mx,dis=pk>iP.th;
+  if(!syn.length){$("#intMsg").innerHTML="Crea sinapsias haciendo clic en la dendrita y pulsa «Activar».";return}
+  $("#intMsg").innerHTML=(iP.dt>0?`Dos ráfagas separadas ${iP.dt} ms · `:"")+
+   (dis?`<b>El soma dispara</b>: pico de ${pk.toFixed(1)} mV (umbral ${iP.th})`
+       :`Sin disparo: pico de ${pk.toFixed(1)} mV · umbral ${iP.th}`);
+  DATA.int={nE:syn.filter(s=>s.on&&s.t=="E").length,nI:syn.filter(s=>s.on&&s.t=="I").length,
+   pk:+pk.toFixed(1),umbral:iP.th,dispara:dis,lam:iP.lam,dt:iP.dt}}
+}
+function animInt(){const f=()=>{const e=intDraw();if(e<40)requestAnimationFrame(f);else{intDraw();patDraw()}};f()}
+$("#cvMap").onclick=e=>{const r=$("#cvMap").getBoundingClientRect(),px=e.clientX-r.left;
+ const X0=100,X1=r.width-24,x=(px-X0)/(X1-X0)*LEN;if(x<0||x>LEN)return;
+ const hit=syn.find(s=>Math.abs(X0+s.x/LEN*(X1-X0)-px)<10);
+ if(hit)hit.on=!hit.on;else if(syn.length<8)syn.push({x,on:true,t:mode,born:performance.now()});
+ act0=null;intDraw();patDraw()};
+function patDraw(){
+ const cv=$("#cvPat"),d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(!w)return;
+ cv.width=w*d;cv.height=h*d;const g=cv.getContext("2d");g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
+ const on=syn.filter(s=>s.on),n=on.length,tot=1<<n;let k=0;
+ if(!n){$("#patTxt").textContent="Añade sinapsis para ver qué combinaciones disparan la neurona.";return}
+ const cs=9,cols=Math.max(1,Math.floor((w-4)/(cs+2)));
+ for(let m=0;m<tot;m++){let sum=0;for(let i=0;i<n;i++)if(m>>i&1)sum+=Amp(on[i]);const f=sum>iP.th;if(f)k++;
+  g.fillStyle=f?css("--c"):css("--bd");g.fillRect(2+(m%cols)*(cs+2),2+Math.floor(m/cols)*(cs+2),cs,cs)}
+ $("#patTxt").textContent=k+" de "+tot+" combinaciones de entrada hacen disparar la neurona.";
+}
+
+/* ============================================================
+   TAB ANESTESIA (experimento E — decaimiento electrotrónico V(x)=Vmax·e^(-x/λ) a través del bloqueo)
+   ============================================================ */
+const ANES={vm:40,vs:10,vh:5,lm:1.2,la:0.5,dn:0.2}; // mV: Vmax y umbrales de nodo · cm: λ mielínica/amielínica e internodo
+const FIBS=[
+ {n:"Mielínica", lam:ANES.lm, col:"--a", why:"la mielina eleva la resistencia de membrana: λ grande y el potencial aguanta más distancia"},
+ {n:"Amielínica", lam:ANES.la, col:"--b", why:"sin mielina λ es menor: el potencial decae antes y basta cubrir menos distancia"}];
+const ESTS=[
+ {n:"Sano", v:ANES.vs, col:"--c", why:"nodo sano: dispara solo si le llega V ≥ 10 mV"},
+ {n:"HiperK⁺ (fase 1, tipo P4)", v:ANES.vh, col:"--d", why:"despolarizado → muchos canales Na⁺ inactivados → el nodo dispara con la mitad de voltaje: más excitable, más difícil de anestesiar"}];
+let anesFib=0,anesEst=0,anL=1,anesRes=null;
+function mkRow(host,list,set){list.forEach((X,i)=>{const b=document.createElement("button");b.textContent=X.n;
+ b.onclick=()=>{set(i);[...host.children].forEach((x,k)=>x.classList.toggle("on",k==i));anesUpdate(true)};
+ if(i==0)b.classList.add("on");host.append(b)})}
+mkRow($("#anesFib"),FIBS,i=>anesFib=i);
+mkRow($("#anesEst"),ESTS,i=>anesEst=i);
+$("#anL").oninput=e=>{anL=+e.target.value;e.target.nextElementSibling.textContent=e.target.value;anesUpdate(false)};
+function anesLmin(lam,v){return ANES.vm>v?lam*Math.log(ANES.vm/v):0}
+function anesUpdate(anim,record=true){
+ const F=FIBS[anesFib],E=ESTS[anesEst];
+ const VL=ANES.vm*Math.exp(-anL/F.lam);            // potencial que llega al primer nódulo sano
+ const Lmin=anesLmin(F.lam,E.v),nod=Math.ceil(Lmin/ANES.dn);
+ const bloq=VL<E.v;
+ anesRes={F,E,lam:F.lam,vth:E.v,L:anL,VL,Lmin,nod,bloq};
+ let msg=bloq
+  ?`V(L) = 40·e^(−${anL.toFixed(2)}/${F.lam}) = <b>${VL.toFixed(1)} mV</b> &lt; Vumbral = ${E.v} mV → <b>✓ anestesia: el dolor muere dentro de la zona bloqueada</b>.`
+  :`V(L) = 40·e^(−${anL.toFixed(2)}/${F.lam}) = <b>${VL.toFixed(1)} mV</b> ≥ Vumbral = ${E.v} mV → <b>✗ el primer nódulo sano dispara: el dolor llega al SNC</b>.`;
+ msg+=`<br><small>Fibra ${F.n} (λ = ${F.lam} cm) · nodo ${E.n.split(" (")[0]} (Vumbral = ${E.v} mV). Mueve L hasta que cambie el veredicto: ese punto es la distancia mínima — calcúlala con λ·ln(Vmax/Vumbral) para el problema tipo.</small>`;
+ msg+=`<br><small>Mecanismo (${E.n}): ${E.why}.</small>`;
+ $("#anesMsg").innerHTML=msg;
+ if(record){DATA.anes={fibra:F.n.toLowerCase(),estado:E.n=="Sano"?"sano":"hiperk",L:anL,VL:+VL.toFixed(1),umbral:E.v,bloqueo:bloq};renderFicha()}
+ anim?play(anesDraw):anesDraw(1);
+}
+/* problema tipo: autocorrección con 3 intentos */
+const PROB={
+ q1:{L:anesLmin(ANES.lm,ANES.vs),n:Math.ceil(anesLmin(ANES.lm,ANES.vs)/ANES.dn)},
+ q2:{L:anesLmin(ANES.lm,ANES.vh),n:Math.ceil(anesLmin(ANES.lm,ANES.vh)/ANES.dn)}};
+const ATT={q1:0,q2:0};
+const SOL1=`L = λ·ln(Vmax/Vumbral) = 1,2·ln(40/10) = 1,2·ln 4 ≈ <b>1,66 cm</b>; nódulos = redondeo hacia arriba de 16,6 mm / 2 mm = 8,3 → <b>9 nódulos</b>.`;
+const SOL2=`L = 1,2·ln(40/5) = 1,2·ln 8 ≈ <b>2,50 cm</b>; nódulos = redondeo hacia arriba de 25,0 mm / 2 mm = 12,5 → <b>13 nódulos</b>.`;
+const EXPL=`El potencial (Vmax = 40 mV) cruza la zona bloqueada decaendo como e^(−x/λ) y el primer nódulo sano dispara solo si le llega por encima de su umbral. En HiperK⁺ el nodo es más excitable (umbral 5 mV): hay que cubrir más distancia y más nódulos — por eso la hiperkalemia hace el dolor más difícil de anestesiar.`;
+function anesCheck(q){
+ const L=parseFloat(($("#pL"+q).value||"").replace(",",".")),n=Math.round(parseFloat(($("#pN"+q).value||"").replace(",","."))||0);
+ const want=q==1?PROB.q1:PROB.q2,fb=$("#pFb"+q),k="q"+q;
+ if(!(L>0)||!(n>0)){fb.innerHTML='<span class="bad">Escribe los dos valores: distancia en cm y número de nódulos.</span>';return}
+ if(Math.abs(L-want.L)<=0.15&&n==want.n){fb.innerHTML=`<span class="ok">✓ ¡Correcto!</span> ${q==1?SOL1:SOL2} ${EXPL}`;ATT[k]=99}
+ else{ATT[k]++;
+  if(ATT[k]>=3)fb.innerHTML=`<span class="bad">3 intentos agotados — solución:</span> ${q==1?SOL1:SOL2} ${EXPL}`;
+  else if(ATT[k]==2)fb.innerHTML=`<span class="bad">Aún no (intento 2 de 3). Pista:</span> la distancia mínima cumple <b>L = λ·ln(Vmax/Vumbral)</b>; los nódulos salen de dividir L entre la distancia entre nódulos (d = 2 mm = 0,2 cm) y redondear <b>hacia arriba</b>.`;
+  else fb.innerHTML=`<span class="bad">Aún no (intento 1 de 3).</span> Revisa si usas el Vumbral del caso que toca (sano 10 mV · hiperK⁺ 5 mV) y pasa L a mm antes de contar nódulos.`}}
+$("#pGo1").onclick=()=>anesCheck(1);
+$("#pGo2").onclick=()=>anesCheck(2);
+anesUpdate(false,false);
+function anesDraw(pr){
+ if(!anesRes)return;
+ const{F,E,lam,vth,L,VL,bloq}=anesRes;
+ /* --- gráfica: dos exponenciales de potencial + dos umbrales de nodo --- */
+ const cv=$("#cvAnes"),dv=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(!w)return;
+ cv.width=w*dv;cv.height=h*dv;const g=cv.getContext("2d");g.setTransform(dv,0,0,dv,0,0);g.clearRect(0,0,w,h);
+ const Lm=46,Bm=26,Tm=14,Rm=14,pw=w-Lm-Rm,ph=h-Bm-Tm,xmax=3.5,ymax=45;
+ const X=x=>Lm+x/xmax*pw,Y=c=>Tm+(1-c/ymax)*ph;
+ g.strokeStyle=css("--bd");g.fillStyle=css("--mut");g.font="11px system-ui";g.strokeRect(Lm,Tm,pw,ph);
+ g.textAlign="right";for(let i=0;i<=3;i++)g.fillText((ymax*i/3).toFixed(0)+" mV",Lm-4,Y(ymax*i/3)+4);
+ g.textAlign="center";for(let i=0;i<=7;i++){const xv=xmax*i/7;g.fillText(xv.toFixed(1)+" cm",Lm+xv/xmax*pw,h-8)}
+ // dos curvas de potencial (la elegida gruesa, la otra tenue)
+ FIBS.forEach((FF,k)=>{const sel=k==anesFib;
+  g.strokeStyle=css(FF.col);g.lineWidth=sel?3:1.6;g.globalAlpha=sel?1:.5;g.beginPath();
+  for(let i=0;i<=200;i++){const x=xmax*i/200,c=ANES.vm*Math.exp(-x/FF.lam);
+   i?g.lineTo(X(x),Y(c)):g.moveTo(X(x),Y(c))}
+  g.stroke();g.globalAlpha=1;
+  g.fillStyle=css(FF.col);g.textAlign="left";g.font="600 12px system-ui";
+  g.fillText(`V(x) ${FF.n} · λ = ${FF.lam} cm`,Lm+8,Tm+14+k*20)});
+ // umbrales de nodo (sano e hiperK⁺)
+ ESTS.forEach((EE,k)=>{
+  g.strokeStyle=css(EE.col);g.lineWidth=1.5;g.setLineDash([6,4]);
+  g.beginPath();g.moveTo(Lm,Y(EE.v));g.lineTo(Lm+pw,Y(EE.v));g.stroke();g.setLineDash([]);
+  g.fillStyle=css(EE.col);g.font="11px system-ui";g.textAlign="left";
+  g.fillText(`Vumbral ${EE.n.split(" (")[0]} = ${EE.v} mV`,Lm+pw-176,Y(EE.v)-4)});
+ // anillos en las distancias mínimas (curva × umbral); el de la combinación activa destacado
+ FIBS.forEach((FF,k)=>ESTS.forEach((EE,j)=>{const lm=anesLmin(FF.lam,EE.v);
+  if(lm<=0||lm>xmax)return;const sel=k==anesFib&&j==anesEst;
+  g.strokeStyle=css(sel?"--tx":"--mut");g.lineWidth=sel?2:1;g.globalAlpha=sel?1:.4;
+  g.beginPath();g.arc(X(lm),Y(EE.v),sel?6:3,0,7);g.stroke();g.globalAlpha=1}));
+ // vertical en L y punto V(L)
+ const xpx=X(L);
+ g.strokeStyle=css("--tx");g.lineWidth=1.5;g.beginPath();g.moveTo(xpx,Tm);g.lineTo(xpx,Tm+ph);g.stroke();
+ g.setLineDash([3,3]);g.beginPath();g.moveTo(xpx,Y(VL));g.lineTo(Lm,Y(VL));g.stroke();g.setLineDash([]);
+ g.fillStyle=css(bloq?"--c":"--b");g.beginPath();g.arc(xpx,Y(VL),5,0,7);g.fill();
+ g.fillStyle=css("--tx");g.font="600 11px system-ui";g.textAlign="left";
+ g.fillText(`L = ${L.toFixed(2)} cm`,Math.min(w-70,xpx+6),Tm+34);
+ g.fillText(`V(L) = ${VL.toFixed(1)} mV`,Math.min(w-90,xpx+6),Math.max(Tm+48,Y(VL)+14));
+ /* --- axón: receptor (x = 0) → SNC, nodos cada d = 2 mm --- */
+ const cv2=$("#cvAnesAxon"),d2=devicePixelRatio||1,w2=cv2.clientWidth,h2=cv2.clientHeight;
+ if(!w2)return;cv2.width=w2*d2;cv2.height=h2*d2;const a=cv2.getContext("2d");a.setTransform(d2,0,0,d2,0,0);a.clearRect(0,0,w2,h2);
+ const XA=x=>14+x/xmax*(w2-28),ay=h2*.4;
+ // zona bloqueada 0..L (gradiente) + nervio + nodos
+ const grad=a.createLinearGradient(XA(0),0,XA(L),0);
+ grad.addColorStop(0,"rgba(140,150,165,.7)");grad.addColorStop(1,"rgba(140,150,165,.12)");
+ a.fillStyle=grad;a.fillRect(XA(0),ay-24,XA(L)-XA(0),48);
+ a.strokeStyle=css("--mut");a.lineWidth=8;a.lineCap="round";
+ a.beginPath();a.moveTo(XA(0),ay);a.lineTo(XA(xmax),ay);a.stroke();
+ const NN=Math.round(xmax/ANES.dn);
+ for(let k=0;k<=NN;k++){const x=XA(ANES.dn*k);
+  a.strokeStyle=css(ANES.dn*k<=L?"--bd":"--tx");a.lineWidth=2.5;
+  a.beginPath();a.moveTo(x,ay-5);a.lineTo(x,ay+5);a.stroke()}
+ // curva del potencial decaeando dentro de la zona (arriba del axón) y nivel del umbral
+ const amp=30,yV=x=>ay-10-amp*Math.exp(-x/lam);
+ a.strokeStyle=css(F.col);a.lineWidth=2.2;a.beginPath();
+ for(let i=0;i<=150;i++){const x=L*i/150;i?a.lineTo(XA(x),yV(x)):a.moveTo(XA(0),yV(0))}
+ a.stroke();
+ const yth=ay-10-amp*vth/ANES.vm;
+ a.strokeStyle=css(E.col);a.lineWidth=1.2;a.setLineDash([4,4]);
+ a.beginPath();a.moveTo(XA(0),yth);a.lineTo(XA(Math.min(xmax,L+0.9)),yth);a.stroke();a.setLineDash([]);
+ // receptor y SNC
+ a.fillStyle=css("--b");a.beginPath();a.arc(XA(0),ay,8,0,7);a.fill();
+ a.fillStyle=css("--tx");a.font="600 11px system-ui";a.textAlign="left";a.fillText("🔫 dolor (x = 0)",XA(0)-8,ay+26);
+ a.fillStyle=css("--d");a.beginPath();a.arc(XA(xmax),ay,9,0,7);a.fill();
+ a.fillStyle=css("--tx");a.textAlign="right";a.fillText("🧠 SNC",XA(xmax)+10,ay+26);
+ a.textAlign="center";a.fillStyle=css("--mut");a.font="10px system-ui";
+ a.fillText(`zona bloqueada: L = ${L.toFixed(2)} cm ≈ ${Math.round(L/ANES.dn)} nódulos`,XA(L/2),ay+40);
+ // reencendido en el primer nódulo sano (si supera el umbral) o muerte del potencial
+ const xe=XA(L);
+ if(!bloq){
+  a.strokeStyle=css("--b");a.lineWidth=2;a.beginPath();
+  a.moveTo(xe,ay-4);a.lineTo(xe-4,ay-14);a.lineTo(xe+4,ay-24);a.lineTo(xe,ay-34);a.stroke();
+  const prog=Math.max(0,(pr-.1)/.9),sx=XA(L+(xmax-L)*prog);
+  a.fillStyle=css("--b");a.beginPath();a.arc(Math.min(sx,XA(xmax)),ay,5,0,7);a.fill();
+ }else{
+  a.strokeStyle=css("--mut");a.lineWidth=2;a.beginPath();
+  a.moveTo(xe-5,ay-36);a.lineTo(xe+5,ay-27);a.moveTo(xe+5,ay-36);a.lineTo(xe-5,ay-27);a.stroke()}
+ // veredicto al final de la animación
+ if(pr>=.98){a.font="600 13px system-ui";a.textAlign="center";
+  a.fillStyle=css(bloq?"--c":"--b");
+  a.fillText(bloq?"✓ Bloqueado: el dolor muere en la zona — no llega al SNC":"✗ El dolor renciende en el primer nódulo sano y llega al SNC",w2/2,h2-8)}
+}
+
+/* ============================================================
+   TAB VEREDICTO
+   ============================================================ */
+const MECHS=["Pérdida de canales Na⁺ (tipo TTX)","Bloqueo de canales K⁺ (tipo TEA)","Corriente Na⁺ persistente (α-escorpión)","Despolarización del reposo (K⁺ alto / isquemia)","Inactivación masiva de Na⁺: bloqueo despolarizante"];
+let verP=null,verM=null;
+PATIENTS.forEach(([id])=>{const b=document.createElement("button");b.textContent=id;
+ b.onclick=()=>{verP=id;document.querySelectorAll("#verP button").forEach(x=>x.classList.toggle("on",x.textContent==id))};$("#verP").append(b)});
+MECHS.forEach(m=>{const b=document.createElement("button");b.textContent=m;
+ b.onclick=()=>{verM=m;document.querySelectorAll("#verM button").forEach(x=>x.classList.toggle("on",x.textContent==m))};$("#verM").append(b)});
+const CLUES={
+ P1:"umbral casi duplicado (~33) y dV/dt a media altura (~210): falta gNa",
+ P2:"umbral bajísimo (≈0.6) y dur50 ~70 ms (×50): la repolarización K⁺ falla (además dispara espontáneamente ~59 Hz)",
+ P3:"umbral bajo (~8.8) y tras el AP la membrana queda clavada en −20.7 mV (bloqueo despolarizante)",
+ P4:"reposo despolarizado y descarga espontánea sostenida (~75 Hz) sin estímulo",
+ P5:"un único AP al principio y después silencio total: V clavado en −41 mV con h ≈ 0.06 → inexcitable (bloqueo despolarizante por K⁺ muy alto)"};
+function emitVerdict(){
+ const fb=$("#verFb");
+ if(!SAMPLE){fb.innerHTML='<span class="bad">Abre primero tu muestra en la pestaña «Caso».</span>';return}
+ if(!verP||!verM){fb.innerHTML='<span class="bad">Elige paciente y mecanismo.</span>';return}
+ const okP=verP==SAMPLE,okM=MECHS.indexOf(verM)==["P1","P2","P3","P4","P5"].indexOf(SAMPLE);
+ if(okP&&okM){fb.innerHTML=`<span class="ok">✓ VEREDICTO CORRECTO: la muestra ${$("#caseCode").textContent} era de ${verP}.</span> Pistas que lo demuestran: ${CLUES[SAMPLE]}.`;
+  DATA.verdict={paciente:verP,mecanismo:verM,correcto:true};renderFicha()}
+ else if(okP){fb.innerHTML=`<span class="bad">Paciente correcto, pero el mecanismo no encaja.</span> Revisa: ${CLUES[SAMPLE]}.`}
+ else{fb.innerHTML='<span class="bad">✗ El veredicto no coincide con tu muestra. Vuelve a los experimentos: umbral y dV/dt (Generación), dur50 y tren (Refractario), meseta o espontaneidad.</span>'}
+}
+
+/* ---------- ficha de medidas ---------- */
+let DATA={};
+function renderFicha(){
+ const rows=[];
+ if(DATA.thr)rows.push(["A · Umbral",DATA.thr.inexcitable
+   ?"indefinido — inexcitable (bloqueo despolarizante)"
+   :DATA.thr.espont?`≈ ${DATA.thr.v} µA/cm² + descarga espontánea ≈ ${DATA.thr.espont} Hz (anota ambos)`
+   :`≈ ${DATA.thr.v} µA/cm² (control sano: 16.5)`]);
+ if(DATA.gen)rows.push(["A · Generación",`I=${DATA.gen.I} µA/cm² · ${DATA.gen.inexcitable?"INEXCITABLE (bloqueo despolarizante)":DATA.gen.fired?"dispara":"no dispara"} · pico ${DATA.gen.pico} mV · dV/dt ${DATA.gen.vmax} mV/ms · dur50 ${DATA.gen.dur50} ms · V final ${DATA.gen.Vend}${DATA.gen.espont?` · espontáneos: ${DATA.gen.espont}`:""}${DATA.gen.ctl?` · control: pico ${DATA.gen.ctl.pico} · dV/dt ${DATA.gen.ctl.vmax} · dur50 ${DATA.gen.ctl.dur50}`:""}`]);
+ if(DATA.ref)rows.push(["B · Par S1–S2",`Δt=${DATA.ref.dt} ms · h(S2)=${DATA.ref.hS2} · pico S2 ${DATA.ref.picoS2!=null?DATA.ref.picoS2+" mV":"— (refractario)"} · latencia ${DATA.ref.lat!=null?DATA.ref.lat+" ms":"—"}${DATA.ref.ctl?` · control: h(S2)=${DATA.ref.ctl.hS2} · pico ${DATA.ref.ctl.picoS2!=null?DATA.ref.ctl.picoS2+" mV":"— (refractario)"}`:""}`]);
+ if(DATA.train)rows.push(["B · Tren",`${DATA.train.f} Hz → ${DATA.train.aps}/10 AP${DATA.train.ctl!=null?` · control sano: ${DATA.train.ctl}/10`:""}`]);
+ if(DATA.props)rows.push(["C · Propagación",Object.keys(DATA.props).map(k=>`${DATA.props[k].fibra}: v = ${DATA.props[k].v} m/s`).join(" · ")]);
+ if(DATA.int)rows.push(["D · Integración",`${DATA.int.nE} EPSP + ${DATA.int.nI} IPSP · λ=${DATA.int.lam} · pico ${DATA.int.pk} mV (umbral ${DATA.int.umbral})${DATA.int.dt?` · Δt ráfagas ${DATA.int.dt} ms`:""} · ${DATA.int.dispara?"dispara":"no dispara"}`]);
+ if(DATA.anes)rows.push(["E · Anestesia",`${DATA.anes.fibra} · nodo ${DATA.anes.estado} · L = ${DATA.anes.L} cm · V(L) = ${DATA.anes.VL} mV (umbral ${DATA.anes.umbral}) → ${DATA.anes.bloqueo?"bloqueado":"pasa"}`]);
+ if(DATA.verdict)rows.push(["Veredicto",`${DATA.verdict.paciente} · ${DATA.verdict.mecanismo} · correcto`]);
+ const el=$("#ficha");
+ if(!rows.length){el.innerHTML='<p class="nt" style="margin:6px 0 0">Aún no hay medidas: ve ejecutando los experimentos y vuelve.</p>';return}
+ el.innerHTML="<table>"+rows.map(r=>`<tr><th style="width:130px">${r[0]}</th><td>${r[1]}</td></tr>`).join("")+"</table>";
+}
+
+/* ---------- motor de reproducción ---------- */
+let playRaf=null;
+function play(drawFn){const t0=performance.now();
+ if(playRaf)cancelAnimationFrame(playRaf);
+ const f=n=>{const p=Math.min(1,(n-t0)/2400);drawFn(p);if(p<1)playRaf=requestAnimationFrame(f)};
+ playRaf=requestAnimationFrame(f)}
+
+/* ============================================================
+   PISTAS POR MÓDULO + CASO CONTROL (Práctica 12)
+   ============================================================ */
+const HINT1={
+ gen:`<b>Caso control</b>: ya va simulado y superpuesto — la traza <b>gris discontinua</b> es el control sano (referencia: umbral 16.5 · pico 42.1 · dV/dt 331 · dur50 1.3). Corre la <b>🔎 bisección</b> en tu muestra y pon tus cuatro cifras al lado de las del control: ahí está el dato anómalo.`,
+ ref:`<b>Caso control</b>: se simula contigo — la traza <b>gris</b> es el control sano para el <i>mismo</i> Δt; compara pico de S2 y h(S2). En los trenes (50–400 Hz) la traza <b>gris discontinua</b> es el control para el mismo tren y el mensaje da los dos recuentos (tuyos vs control).`,
+ prop:`<b>Caso control</b>: es la <b>fibra A mielínica sana</b> (≈ 19 m/s). Mide B y C contra ella — el mensaje te recuerda su v y cuántas veces mayor o menor es la tuya en cada medición.`,
+ int:`<b>Caso control</b>: el soma sano por defecto — <b>λ = 150 µm · umbral 15 mV · Δt = 0</b>. El botón <b>🎛 Valores control</b> te devuelve a ellos en un clic: compara cuántas combinaciones del mapa disparan con tus valores frente a los de control.`,
+ anes:`<b>Caso control</b>: la <b>fibra mielínica sana</b> (λ = 1,2 cm · Vumbral = 10 mV). Fija una L, mira el veredicto y repite la <i>misma</i> L en la amielínica y en el nodo hiperK⁺: la misma distancia no bloquea lo mismo cuando la fibra decae antes o el nodo dispara con menos.`};
+const ANOM={
+ gen:{
+  P1:`Dato anómalo: tu <b>umbral sale ≈ 33</b> (el doble del control) y el <b>dV/dt máx ≈ 210</b> (media altura); el pico también queda por debajo de 42.1. ¿Qué conductancia limita la subida?`,
+  P2:`Datos anómalos: disparas con casi nada (<b>umbral ≈ 0.6</b>) pero el AP dura <b>≈ 70 ms (×50)</b>. Mira también I = 0: ¿dispara sola? (~59 Hz).`,
+  P3:`Datos anómalos: <b>umbral bajo ≈ 8.8</b> y, tras el AP, la membrana <b>no vuelve al reposo: queda clavada ≈ −20.7 mV</b> (meseta).`,
+  P4:`Datos anómalos: el <b>reposo ya está despolarizado (~−60 mV)</b> y con I = 0 hay <b>descarga espontánea ≈ 75 Hz</b>.`,
+  P5:`Dato anómalo: tras el AP de apertura, <b>silencio total</b> — V clavado ≈ −41 mV con h ≈ 0.06; ningún estímulo vuelve a disparar (muestra inexcitable).`},
+ ref:{
+  P1:`Fíjate en el <b>pico de S2 frente al control</b> con el mismo h(S2): tus picos salen más bajos y la ventana refractaria se cierra antes. Relaciónalo con el módulo A (dV/dt a media altura).`,
+  P2:`Fíjate en la <b>cola del AP</b> tras S1 (repolarización lentísima, dur50 ×50): h tarda muchísimo en recuperar → tu ventana refractaria relativa es enorme; en los trenes se pierden AP a frecuencias que el control sostiene.`,
+  P3:`Fíjate en <b>V tras S1</b>: no repolariza del todo (meseta ≈ −20 mV) — h queda deprimido mucho más tiempo que en el control.`,
+  P4:`Fíjate en la <b>línea de base</b>: partes de un reposo despolarizado (~−60 mV) con descarga espontánea — el tren se monta sobre ella; compara la h de partida con la del control.`,
+  P5:`Fíjate en que <b>solo hay un S1 posible</b>: tras el AP de apertura la muestra queda inexcitable — no hay S2 que estudiar. Anótalo como bloqueo despolarizante.`},
+ prop:{any:`La propagación <b>no depende de tu muestra</b> (el cable usa el modelo HH estándar): si mides otra v es porque estás en otra fibra, no por la patología. Anota las tres velocidades y explica: el salto A→B (mielina = conducción saltatoria) y por qué C (desmielinizada) es más lenta todavía y puede bloquearse.`},
+ int:{any:`Este módulo tampoco usa tu muestra: el soma es el modelo por defecto. La anomalía la fijas tú con λ y el umbral: baja λ (p. ej. 60) o el umbral y observa cómo colapsa el mapa de combinaciones — eso es lo que hace una neuropatía dendro-somática.`},
+ anes:{any:`Fíjate en las <b>dos exponenciales</b> y los <b>dos umbrales</b>: la amielínica (λ = 0,5 cm) decae el doble de rápido que la mielínica (1,2 cm), y el nodo hiperK⁺ dispara con la mitad de voltaje (5 mV frente a 10 mV). El anillo que marca la distancia mínima se aleja cuanto más excitable es el nodo — la enfermedad <b>baja el umbral</b> y obliga a cubrir más distancia y más nódulos.`}};
+["gen","ref","prop","int","anes"].forEach(k=>{const host=document.getElementById("tab-"+k);if(!host)return;
+ const d=document.createElement("div");d.className="hint";d.dataset.k=k;
+ d.innerHTML=`<button class="ghost" type="button">💡 Pista</button><div class="hb" style="display:none"></div>`;
+ d.querySelector("button").onclick=()=>{const b=d.querySelector(".hb"),open=b.style.display=="none";
+  b.style.display=open?"block":"none";if(open)renderHint(k,b)};
+ host.append(d)});
+function renderHint(k,b){
+ let html=`<div>${HINT1[k]}</div>`;
+ const a=ANOM[k],l2=a&&(SAMPLE?(a[SAMPLE]||a.any):a.any);
+ if(l2)html+=`<div style="margin-top:6px"><button class="ghost h2b" type="button">🔍 Pista fuerte${SAMPLE?"":" · abre tu muestra en «Caso»"}</button><div style="display:none;margin-top:6px" class="strong">${l2}</div></div>`;
+ b.innerHTML=html;
+ const tb=b.querySelector(".h2b");if(tb)tb.onclick=()=>{const s=b.querySelector(".strong");s.style.display=s.style.display=="none"?"block":"none"}}
+function refreshHints(){document.querySelectorAll(".hint").forEach(d=>{const b=d.querySelector(".hb");if(b.style.display!="none")renderHint(d.dataset.k,b)})}
+let PROPCTL=null;
+function propCtl(){if(PROPCTL===null){const r=cableRun(FIBERS[0]),l=r.lat;
+  PROPCTL=(l[0]!=null&&l[5]!=null&&l[5]>l[0])?+(((r.el[5]-r.el[0])*r.dx)/(l[5]-l[0])).toFixed(2):0}
+ return PROPCTL}
+$("#intCtl").onclick=()=>{[["iLam",150],["iTh",15],["iDt",0]].forEach(([id,v])=>{const g=$("#"+id);g.value=v;g.dispatchEvent(new Event("input"))});
+ intPreset([30,60,90]);
+ $("#intMsg").innerHTML="🎛 <b>Caso control cargado</b>: soma sano — λ = 150 µm · umbral 15 mV · Δt = 0 — con tres sinapsis proximales de referencia (30/60/90 µm). Pulsa «▶ Activar sinapsis» y mira el mapa: es el patrón contra el que comparas tus valores."};
+
+/* ---------- init ---------- */
+selTab(0);
+addEventListener("resize",()=>{if(cur==1&&genRes)genDraw(1);if(cur==2&&refRes)refDraw(1);if(cur==3&&propRes)propDraw(1);if(cur==4){intDraw();patDraw()}if(cur==5&&anesRes)anesDraw(1)});
+</script>
+</body></html>

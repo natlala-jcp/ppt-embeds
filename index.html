@@ -3,8 +3,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Natlala · Simulaciones y materiales</title>
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--tx:#1b2430;--mut:#667085;--bd:#dde1e8;--a:#1c7ed6;--w:#d9480f;--g:#2f9e44}
-@media (prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1b222b;--tx:#e6e9ee;--mut:#98a2b3;--bd:#2b3441;--a:#5aa9ff;--w:#ff8a5b;--g:#5fd07a}}
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b2430;--mut:#667085;--bd:#dde1e8;--a:#1c7ed6;--w:#d9480f;--g:#2f9e44;--d:#9c36b5}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1b222b;--tx:#e6e9ee;--mut:#98a2b3;--bd:#2b3441;--a:#5aa9ff;--w:#ff8a5b;--g:#5fd07a;--d:#d48bf0}}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:980px;margin:0 auto;padding:24px 16px 48px}
 h1{font-size:26px;margin:0 0 4px}.sub{color:var(--mut);margin:0 0 20px}
@@ -16,7 +16,7 @@ a.k{display:block;background:var(--card);border:1px solid var(--bd);border-radiu
 a.k:hover{border-color:var(--a);transform:translateY(-2px)}
 a.k b{display:block;color:var(--a);margin-bottom:4px}a.k span{font-size:14px;color:var(--mut)}
 .t{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;border-radius:6px;padding:1px 6px;margin-bottom:6px;border:1px solid var(--bd);color:var(--mut)}
-.t.HTML{color:var(--a);border-color:var(--a)}.t.DOCX{color:var(--w);border-color:var(--w)}.t.XLSX{color:var(--g);border-color:var(--g)}
+.t.HTML{color:var(--a);border-color:var(--a)}.t.DOCX{color:var(--w);border-color:var(--w)}.t.XLSX{color:var(--g);border-color:var(--g)}.t.PDF{color:var(--d);border-color:var(--d)}
 .em{color:var(--mut);font-style:italic;font-size:14px}
 footer{margin-top:40px;color:var(--mut);font-size:13px}
 </style></head><body><main>
@@ -39,11 +39,12 @@ const SECCIONES=[
  {t:"Práctica 11 · Energética de membranas",d:"Cuánto cuesta mantener un gradiente: bomba Na⁺/K⁺, ATP y el caso de la fiebre y la arritmia (en catalán).",items:[
   {u:"P11_cas_interactiu.html",n:"El caso de la fiebre y de la arritmia (alumno)",x:"Ejemplo resuelto de la bomba Na⁺/K⁺ y cinco problemas (sin bomba, con bomba, coste y veneno, caldera de protones, cotransporte), con 3 intentos por apartado, simuladores de deslizadores e informe final copiable."},
   {u:"P11_guia_professor.html",n:"Guía del profesor",x:"Estructura de la práctica, soluciones de cada problema, errores típicos, tiempos orientativos y convenciones físicas."}]},
- {t:"Práctica 12 · Bioelectricidad (Caso H-79)",d:"Caso guiado de 2 horas: generación, propagación e integración del impulso nervioso.",items:[
-  {u:"caso_h79_simulador (1).html",n:"Simulador del Caso H-79",x:"Laboratorio forense del impulso bioeléctrico: umbral, período refractario, velocidad de conducción y sumación sináptica para identificar a cada paciente."},
-  {u:"guia_estudiante_caso_h79.docx",n:"Guía del estudiante",x:"Caso, objetivos y protocolo paso a paso de los experimentos y del veredicto final."},
-  {u:"excel_caso_h79_estudiante (1).xlsx",n:"Hoja de registro del estudiante",x:"Hojas Datos, Generación, Refractario, Propagación e Integración para pegar la ficha del simulador y calcular."},
-  {u:"clave_docente_caso_h79.docx",n:"Clave del profesorado",x:"Soluciones, huellas numéricas de las cinco muestras y rúbrica de corrección."}]},
+ {t:"Práctica 12 · Bioelectricidad (Caso H-79)",d:"Laboratorio forense del impulso bioeléctrico: generación, propagación e integración (práctica guiada de 2 horas).",items:[
+  {u:"Practica12_caso_H79_simulador.html",n:"Simulador del Caso H-79",x:"Siete pestañas: caso, generación del potencial de acción, refractario (S1–S2 y trenes), propagación en tres fibras, integración sináptica, anestesia regional y veredicto, siempre con el nervio control superpuesto."},
+  {u:"Practica12_guia_estudiante.docx",n:"Guía del estudiante (Word)",x:"El caso, fundamento teórico, protocolo paso a paso, ejemplo resuelto del control sano, entregables y rúbrica."},
+  {u:"Practica12_guia_estudiante.pdf",n:"Guía del estudiante (PDF)",x:"La misma guía en PDF, lista para leer o imprimir."},
+  {u:"Practica12_clave_docente.docx",n:"Clave del profesorado (Word)",x:"Huellas numéricas de las cinco muestras, resultados esperados por experimento, mapeo de semillas y rúbrica de 100 puntos."},
+  {u:"Practica12_clave_docente.pdf",n:"Clave del profesorado (PDF)",x:"La clave en PDF."}]},
  {t:"Membrana, neurona y sinapsis",d:"Simulaciones sobre excitabilidad, conducción y transmisión sináptica.",items:[
   {u:"RC_membrane.html",n:"Membrana como circuito RC",x:"Abre canales de Na⁺ o K⁺ y observa cómo el flujo iónico carga la bicapa, la corriente axial y la respuesta de las fugas de K⁺ vecinas."},
   {u:"neuron-animaciones.html",n:"Animaciones de neurofisiología",x:"Potencial de acción, período refractario, propagación en dendritas y sumación temporal e integración sináptica."},
@@ -77,7 +78,7 @@ const SECCIONES=[
 {t:"Investigación",d:"Herramientas y visualizaciones asociadas a mis líneas de investigación.",grupos:[]}
 ];
 const root=document.getElementById("root"),esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
-const tipo=u=>({docx:"DOCX",xlsx:"XLSX"}[u.split(".").pop()]||"HTML");
+const tipo=u=>({docx:"DOCX",xlsx:"XLSX",pdf:"PDF"}[u.split(".").pop()]||"HTML");
 SECCIONES.forEach(s=>{const h=document.createElement("section");let o=`<h2>${esc(s.t)}</h2><p class="sd">${esc(s.d)}</p>`;
  if(!s.grupos.length)o+='<p class="em">Próximamente.</p>';
  s.grupos.forEach(g=>{if(g.t)o+=`<h3>${esc(g.t)}</h3>`+(g.d?`<p class="sd">${esc(g.d)}</p>`:"");
